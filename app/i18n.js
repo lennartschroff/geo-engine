@@ -435,7 +435,7 @@ window.makeStrings = (b) => {
       scoreRing: 'GEO score',
       scopeKey: 'Key', scopeMore: 'More', scopeCustom: 'Yours', toggleOff: 'Switch off',
       chip: { cited: 'Cited', mentioned: 'Named', absent: 'Absent' },
-      polish: { sub: e => e + ' turns the blocks into a flowing article. It may not invent anything: step 3 checks every number, name and quote against your blocks.',
+      polish: { sub: e => e + ' turns the blocks into a flowing article. It may not invent anything: step 3 checks every number, name and quote against your blocks.' + (e === 'Claude' ? ' Written with Claude Opus, about 5–10 cents per article, takes up to 2 minutes.' : ''),
         btn: e => 'Write the article with ' + e, again: e => 'Write it again with ' + e, busy: e => e + ' is writing the article…', failed: 'The answer could not be used. Please try again.' },
       gaps: {
         title: 'Read by the assistants, but without you',
@@ -1091,7 +1091,7 @@ window.makeStrings = (b) => {
       scoreRing: 'GEO-Score',
       scopeKey: 'Kernfragen', scopeMore: 'Weitere', scopeCustom: 'Eigene', toggleOff: 'Ausschalten',
       chip: { cited: 'Zitiert', mentioned: 'Genannt', absent: 'Fehlt' },
-      polish: { sub: e => e + ' macht aus den Bausteinen einen zusammenhängenden Artikel. Erfinden darf er nichts: Schritt 3 prüft jede Zahl, jeden Namen und jedes Zitat gegen deine Bausteine.',
+      polish: { sub: e => e + ' macht aus den Bausteinen einen zusammenhängenden Artikel. Erfinden darf er nichts: Schritt 3 prüft jede Zahl, jeden Namen und jedes Zitat gegen deine Bausteine.' + (e === 'Claude' ? ' Geschrieben mit Claude Opus, etwa 5–10 Cent pro Artikel, dauert bis zu 2 Minuten.' : ''),
         btn: e => 'Artikel mit ' + e + ' ausformulieren', again: e => 'Neu ausformulieren mit ' + e, busy: e => e + ' schreibt den Artikel…', failed: 'Mit der Antwort ließ sich nichts anfangen. Bitte versuch es noch einmal.' },
       gaps: {
         title: 'Von den Assistenten gelesen, aber ohne dich',

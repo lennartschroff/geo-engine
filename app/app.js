@@ -1815,6 +1815,11 @@
     // The answer lands in the same field as a pasted rewrite, so step 3's fact
     // check runs on it unchanged.
     const polishEngine = () => ['claude', 'gpt', 'gemini'].find(x => KEYS[x]) || null;
+    // Writing gets Claude's strongest model: in a test on 2026-12-04 the
+    // monitoring model still invented small claims about the company and
+    // ignored "no FAQ section"; Opus with thinking kept to the material.
+    // Thinking is always on for Opus 5.5, so it needs room for it.
+    const WRITE_CFG = { claude: { model: 'claude-opus-5-5', thinking: 'adaptive', max_tokens: 16000 } };
     async function polishArticle(sel, composed) {
       const id = polishEngine();
       if (!id || POLISH_AI.busy) return;
@@ -1823,7 +1828,7 @@
       render();
       let text = '', err = null;
       try {
-        const r = await MONITOR.callEngine(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), CORE.buildPolishPrompt(composed, state.lang), KEYS[id]);
+        const r = await MONITOR.callEngine(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 3000 }, WRITE_CFG[id] || {}), CORE.buildPolishPrompt(composed, state.lang), KEYS[id], { timeoutMs: 240000 });
         text = CORE.cleanPolished(r.answer_text);
       } catch (e) { err = e; }
       if (token !== POLISH_AI.token) return;

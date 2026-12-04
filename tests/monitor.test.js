@@ -44,6 +44,9 @@ describe('provider requests and responses', () => {
   });
   test('Claude without searches sends no tools', () => {
     assert.equal(JSON.parse(M.request('claude', { model: 'm', max_searches: 0 }, 'Q', 'k').init.body).tools, undefined);
+    // Thinking stays off (billed as output) unless a call asks for it, as writing with Opus does.
+    assert.deepEqual(JSON.parse(M.request('claude', { model: 'm' }, 'Q', 'k').init.body).thinking, { type: 'disabled' });
+    assert.deepEqual(JSON.parse(M.request('claude', { model: 'm', thinking: 'adaptive' }, 'Q', 'k').init.body).thinking, { type: 'adaptive' });
   });
   test('Gemini: key in a header, never in the URL; grounding chunks become citations', () => {
     const { url, init } = M.request('gemini', { model: 'gemini-3.5-flash-lite', grounding: false }, 'Q?', 'secret');

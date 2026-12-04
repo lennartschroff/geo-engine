@@ -57,7 +57,7 @@
   function request(engine, cfg, prompt, key) {
     const json = body => JSON.stringify(body);
     if (engine === 'claude') {
-      const body = { model: cfg.model, max_tokens: cfg.max_tokens || 1024, thinking: { type: 'disabled' }, messages: [{ role: 'user', content: prompt }] };
+      const body = { model: cfg.model, max_tokens: cfg.max_tokens || 1024, thinking: { type: cfg.thinking || 'disabled' }, messages: [{ role: 'user', content: prompt }] };
       if (cfg.max_searches > 0) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: cfg.max_searches }];
       // Site check: Anthropic fetches the pages named in the prompt.
       if (cfg.fetch_pages > 0) body.tools = (body.tools || []).concat([{ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: cfg.fetch_pages }]);
