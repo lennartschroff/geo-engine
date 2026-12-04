@@ -958,3 +958,9 @@ button.ins-row:hover { background: var(--hover); }
 .site-dev { margin-top: 16px; }
 .site-dev summary { cursor: pointer; padding: 6px 0; }
 .site-dev[open] summary { margin-bottom: 10px; }
+
+/* Text for visitors without JavaScript (index.html); app.js replaces it. */
+.static-intro { max-width: 720px; margin: 0 auto; padding: 48px 20px; font-size: 16px; line-height: 1.65; animation: static-in .3s .5s both; }
+.static-intro h1 { font-size: 30px; line-height: 1.2; }
+.static-intro h2 { margin-top: 28px; font-size: 19px; }
+@keyframes static-in { from { opacity: 0; } }

@@ -17,9 +17,40 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <link rel="canonical" href="https://lennartschroff.github.io/geo-engine/">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "GEO Engine",
+   "applicationCategory": "BusinessApplication", "operatingSystem": "Web browser",
+   "description": "Free, open-source tool that checks whether ChatGPT, Claude and Gemini mention a brand, which sources they cite, and helps write content they can quote.",
+   "url": "https://lennartschroff.github.io/geo-engine/", "license": "https://opensource.org/licenses/MIT",
+   "codeRepository": "https://github.com/lennartschroff/geo-engine",
+   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
+  </script>
 </head>
 <body>
-  <div id="app"><noscript>GEO Engine needs JavaScript to run.</noscript></div>
+  <!-- Readable without JavaScript: AI assistants and crawlers that fetch this
+       page see this text. app.js replaces it on start; the fade-in delay keeps
+       visitors from seeing it flash before that. -->
+  <div id="app"><main class="static-intro" lang="en">
+    <h1>GEO Engine: check whether ChatGPT, Claude and Gemini mention your brand</h1>
+    <p><strong>GEO Engine is a free, open-source tool for generative engine optimization (GEO).</strong> It asks ChatGPT, Claude and Gemini the questions your customers ask, through their official APIs with your own key, and shows for every question whether your brand is cited with a link, named or missing, which competitors are named instead and which websites the answers rely on.</p>
+    <h2>What it does</h2>
+    <ul>
+      <li><strong>Checks:</strong> asks each question up to three times per assistant, because answers vary from run to run, and reports for example "named in 2 of 3 answers".</li>
+      <li><strong>Questions:</strong> suggests groups of people who ask about your offer and questions for each group, in their language.</li>
+      <li><strong>Sources:</strong> lists the websites the assistants cite and which of them don't mention your brand yet.</li>
+      <li><strong>Website check:</strong> the assistant reads your key pages and says what makes them hard to quote, for example no direct answer at the top or no FAQ.</li>
+      <li><strong>Writing:</strong> turns gaps into answer pages built from checked facts, with a GEO score for what makes text easy to quote.</li>
+    </ul>
+    <h2>Free and private</h2>
+    <p>The app runs in your browser. Questions, results and API keys stay there and keys are sent only to the provider they belong to. Checks with Gemini's free API key cost nothing; Claude and ChatGPT cost a few cents per question. The code is open source under the MIT licence: <a href="https://github.com/lennartschroff/geo-engine">github.com/lennartschroff/geo-engine</a>.</p>
+    <h2>Guides</h2>
+    <ul>
+      <li><a href="guides/check-if-chatgpt-mentions-your-brand.html">How can I check if ChatGPT mentions my brand?</a></li>
+      <li lang="de"><a href="guides/pruefen-ob-chatgpt-deine-marke-nennt.html">Wie prüfe ich, ob ChatGPT meine Marke erwähnt?</a></li>
+    </ul>
+    <noscript><p>The app itself needs JavaScript.</p></noscript>
+  </main></div>
   <script src="data.js"></script>
   <script src="i18n.js"></script>
   <script src="core.js"></script>
