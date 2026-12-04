@@ -2829,7 +2829,7 @@
       state.fx = null;
       const curGroup = GROUP_OF[state.tab];
       const counts = navCounts(ctx);
-      const navItem = id => '<button class="nav-item' + (state.tab === id ? ' on' : '') + '"' + (state.tab === id ? ' aria-current="page"' : '') + ' ' + click(() => set({ tab: id })) + '>' +
+      const navItem = id => '<button class="nav-item' + (state.tab === id ? ' on' : '') + '"' + (state.tab === id ? ' aria-current="page"' : '') + ' ' + click(() => set({ tab: id, navOpen: false })) + '>' +
         ic(id) + '<span>' + esc(l.tabs[id]) + '</span>' +
         (counts[id] ? '<span class="nav-count' + (counts[id].warn ? ' warn' : '') + '" data-tt="' + esc(counts[id].tip) + '">' + counts[id].n + '</span>' : '') + '</button>';
       const nav = navItem('overview') + Object.keys(GROUPS).map(g => '<div class="nav-group">' + esc(l.groups[g]) + '</div>' + GROUPS[g].map(navItem).join('')).join('');
