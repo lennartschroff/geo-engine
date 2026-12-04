@@ -944,9 +944,17 @@
       Object.keys(ANSWERS).forEach(k => (ANSWERS[k] || []).forEach(a => { if (a.date && a.date > d) d = a.date; }));
       return d || (D.demo.audit_meta && D.demo.audit_meta.date) || '';
     }
-    function deltaBadge(n, l) {
-      const cls = n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
-      return '<span class="delta ' + cls + '" data-tt="' + esc(l.ui.vsPrev) + '">' + (n > 0 ? '↑ ' : n < 0 ? '↓ ' : '') + esc(l.ui.upPp(n)) + '</span>';
+    // noise: the 95% ranges of the two weeks overlap, so the change may be chance.
+    function deltaBadge(n, l, noise) {
+      const cls = noise ? 'flat' : n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
+      return '<span class="delta ' + cls + '" data-tt="' + esc(noise ? l.impNoise : l.ui.vsPrev) + '">' + (noise && n ? '≈ ' : n > 0 ? '↑ ' : n < 0 ? '↓ ' : '') + esc(l.ui.upPp(n)) + '</span>';
+    }
+    // Before and after one published page: only a change whose 95% ranges don't
+    // overlap is shown as a change; anything else may still be chance.
+    function effectClear(eff) {
+      if (!eff || !eff.after.total || !eff.before.total) return false;
+      const a = MONITOR.wilson(eff.before.named, eff.before.total), b = MONITOR.wilson(eff.after.named, eff.after.total);
+      return !CORE.intervalsOverlap({ lo: a[0], hi: a[1] }, { lo: b[0], hi: b[1] });
     }
     const infoTip = text => '<button class="info" aria-label="' + esc(text) + '" data-tt="' + esc(text) + '">' + ic('info', 14) + '</button>';
 
@@ -956,6 +964,11 @@
       const vals = T.values;
       const delta = vals.length > 1 ? vals[vals.length - 1] - vals[vals.length - 2] : 0;
       const keyQs = QUESTIONS.filter(q => q.key);
+      // Without stored ranges (demo), estimate them from this week's number of answers.
+      const nAns = keyQs.length * Math.max(1, ENGINES.length);
+      const range = v => { const w = MONITOR.wilson(Math.round(v / 100 * nAns), nAns); return { lo: w[0] * 100, hi: w[1] * 100 }; };
+      const noise = vals.length > 1 && (T.CI ? CORE.intervalsOverlap(T.CI[T.CI.length - 2], T.CI[T.CI.length - 1])
+        : CORE.intervalsOverlap(range(vals[vals.length - 2]), range(vals[vals.length - 1])));
       const perEngine = ENGINES.map((e, i) => {
         const c = { cited: 0, mentioned: 0, absent: 0, other: 0 };
         keyQs.forEach(q => { const k = status(q, e.id).k; if (c[k] !== undefined) c[k]++; else c.other++; });
@@ -968,14 +981,14 @@
 
       const banner = '<div class="banner"><span class="pulse" aria-hidden="true"></span>' +
         (date ? '<span class="item"><b style="font-weight:600;color:var(--fg)">' + esc(l.ui.lastData(date)) + '</b></span><span class="sep"></span>' : '') +
-        '<span class="item">' + esc(l.ui.kpiVis) + ' ' + deltaBadge(delta, l) + '<span class="muted">' + esc(l.ui.vsPrev) + '</span></span><span class="sep"></span>' +
+        '<span class="item">' + esc(l.ui.kpiVis) + ' ' + deltaBadge(delta, l, noise) + '<span class="muted">' + esc(l.ui.vsPrev) + '</span></span><span class="sep"></span>' +
         '<span class="item">' + esc(l.ui.bannerGaps(ctx.gapQs.length)) + '</span>' +
         (ctx.fullGapCount ? '<span class="sep"></span><span class="item warn">' + esc(l.ui.bannerKeyFull(keyQs.filter(isFullGap).length)) + '</span>' : '') + '</div>';
 
       const tile = (label, tip, value, sub, side) => '<div class="kpi-tile"><div class="top"><span>' + esc(label) + ' ' + infoTip(tip) + '</span></div>' +
         '<div class="mid"><span class="n">' + value + '</span>' + (side || '') + '</div><span class="l">' + sub + '</span></div>';
       const kpis = '<div class="kpis">' +
-        tile(l.ui.kpiVis, l.ui.kpiVisTip, ctx.nowPct + '<span style="font-size:18px;color:var(--muted)">%</span>', deltaBadge(delta, l) + ' <span>' + esc(l.ui.vsPrev) + '</span>', CH.sparkline(vals, { w: 104, h: 34 })) +
+        tile(l.ui.kpiVis, l.ui.kpiVisTip, ctx.nowPct + '<span style="font-size:18px;color:var(--muted)">%</span>', deltaBadge(delta, l, noise) + ' <span>' + esc(l.ui.vsPrev) + '</span>', CH.sparkline(vals, { w: 104, h: 34 })) +
         tile(l.ui.kpiCited, l.ui.kpiCitedTip, citedPct + '<span style="font-size:18px;color:var(--muted)">%</span>', esc(l.ui.kpiCitedSub), '<div style="width:110px">' + CH.stackBar([{ value: citedTotal, color: 'var(--st-cited)', label: l.dot.cited }, { value: perEngine.reduce((a, x) => a + x.c.mentioned, 0), color: 'var(--st-mentioned)', label: l.dot.mentioned }, { value: perEngine.reduce((a, x) => a + x.c.absent, 0), color: 'var(--st-absent)', label: l.dot.absent }]) + '</div>') +
         tile(l.ui.kpiGaps, l.ui.kpiGapsTip, '<span class="warn">' + ctx.gapQs.length + '</span>', esc(l.fullGap(ctx.fullGapCount)),
           '<span class="small muted" style="white-space:nowrap">' + esc(l.ui.gapSplit(ctx.gapQs.filter(q => q.key).length, ctx.gapQs.filter(q => !q.key).length)) + '</span>') +
@@ -1437,7 +1450,7 @@
         const d = p.after - p.before;
         return '<div class="row igrid"><span class="mark">' + p.mark + '</span><div style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-weight:500">' + esc(p[state.lang]) + '</span><span class="small muted">' + (p.date ? esc(l.ui.pub.meta(p.date)) + (p.url ? ' · <a class="link" target="_blank" rel="noopener noreferrer" href="' + esc(p.url) + '">' + esc(p.url.replace(/^https?:\/\//, '').slice(0, 60)) + '</a>' : '') : esc(l.pieceMeta(l.ptypes[p.type], ago))) + '</span></div>' +
           '<span class="s13" style="color:var(--fg2)">' + esc(qs) + '</span><span class="mono s13">' + (p.eff ? esc(l.ui.pub.ba(p.eff.before.named, p.eff.before.total, p.eff.after.named, p.eff.after.total)) : p.before + '% → ' + p.after + '%') + '</span>' +
-          '<span>' + (early ? '<span class="delta flat">' + esc(p.date ? l.ui.pub.waiting : l.tooEarly) + '</span>' : '<span class="delta ' + (d > 0 ? 'up' : d < 0 ? 'down' : 'flat') + '">' + esc(l.pp(d)) + '</span>') + '</span></div>';
+          '<span>' + (early ? '<span class="delta flat">' + esc(p.date ? l.ui.pub.waiting : l.tooEarly) + '</span>' : p.eff && !effectClear(p.eff) ? '<span class="delta flat" data-tt="' + esc(l.ui.pub.unsureTip) + '">' + esc(l.ui.pub.unsure(l.pp(d))) + '</span>' : '<span class="delta ' + (d > 0 ? 'up' : d < 0 ? 'down' : 'flat') + '">' + esc(l.pp(d)) + '</span>') + '</span></div>';
       }).join('');
       const totalDelta = ctx.nowPct - trend[0];
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.impact) + '</h1><p>' + esc(l.impSub) + '</p></div></div>' +
