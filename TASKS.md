@@ -31,10 +31,12 @@ the browser, not stored in the repo) and found bugs; fixed and pushed the same d
 - Weekly monitoring switched on (Mondays), Claude and Gemini: about $1.50 a run for Claude.
 
 Open:
-1. Claude website check tested on the project site ($0.10): works, and showed that the
-   app's own pages have no text without JavaScript (now its own to-do item). The answer
-   pages in `app/guides/` are plain HTML.
-2. **E2 GIF** not recorded: the browser window could not be resized to a desktop width.
+1. Claude website check tested on the project site ($0.10–0.24 per check): it first found
+   no text (the app draws everything with JavaScript); index.html now carries a readable
+   description, guide links and a sitemap. Second check found and scored the guide (86).
+2. **E2 GIF** recorded (write studio, score to 75) and downloaded as
+   `geo-engine-write-studio.gif`; move it to `docs/media/write-studio.gif`, then link it
+   in the README.
 3. **H5 events:** code done; `targets/geo-engine/radar.json` events stay empty until
    there is a sourced event.
 
