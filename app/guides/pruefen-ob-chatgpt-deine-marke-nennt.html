@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wie prüfe ich, ob ChatGPT meine Marke erwähnt? · GEO Engine</title>
+  <meta name="description" content="Stell ChatGPT die Fragen deiner Kunden, mehrmals, und zähl, wie oft deine Marke genannt wird, wer stattdessen genannt wird und welche Websites zitiert werden. Schritt für Schritt, mit einem kostenlosen Open-Source-Tool.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <link rel="alternate" hreflang="en" href="check-if-chatgpt-mentions-your-brand.html">
+  <link rel="stylesheet" href="guide.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Wie prüfe ich, ob ChatGPT meine Marke erwähnt?",
+        "inLanguage": "de",
+        "datePublished": "2026-12-04",
+        "dateModified": "2026-12-04",
+        "publisher": { "@type": "Organization", "name": "GEO Engine", "url": "https://lennartschroff.github.io/geo-engine/" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Kann ich kostenlos prüfen, ob ChatGPT meine Marke nennt?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Ja. GEO Engine läuft im Browser unter lennartschroff.github.io/geo-engine, der Code ist Open Source unter der MIT-Lizenz, und Prüfungen mit dem kostenlosen API-Schlüssel von Gemini kosten nichts. Um ChatGPT selbst zu prüfen, brauchst du einen API-Schlüssel von OpenAI; das kostet ein paar Cent pro Frage." } },
+          { "@type": "Question", "name": "Speichert GEO Engine meine Daten auf einem Server?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Nein. Fragen, Ergebnisse und API-Schlüssel bleiben in dem Browser, in dem du die App nutzt. Eine Sicherung lässt sich als Datei speichern, ohne die Schlüssel." } },
+          { "@type": "Question", "name": "Wie oft sollte ich prüfen?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Für die meisten Marken reicht einmal pro Woche. Änderungen nach einer Veröffentlichung zeigen sich oft erst nach einigen Wochen, und ein wöchentlicher Verlauf zeigt, ob sich wirklich etwas verändert hat oder ob es normale Schwankung ist." } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+<main>
+  <header><a href="../">GEO Engine</a><nav><a href="check-if-chatgpt-mentions-your-brand.html" hreflang="en">English</a></nav></header>
+  <article>
+    <h1>Wie prüfe ich, ob ChatGPT meine Marke erwähnt?</h1>
+    <p class="meta">Aktualisiert am 4. Dezember 2026</p>
+    <p class="answer"><strong>Kurz gesagt:</strong> Stell ChatGPT die Fragen, die deine Kunden stellen, und zwar mehrmals. Zähl dann, wie oft deine Marke genannt wird, welche Wettbewerber stattdessen genannt werden und welche Websites die Antwort zitiert. GEO Engine macht das im Browser: Es stellt ChatGPT, Claude und Gemini deine Fragen über die offiziellen Schnittstellen mit deinem eigenen API-Schlüssel und zeigt für jede Frage, ob deine Marke mit Link zitiert, genannt oder gar nicht erwähnt wird.</p>
+
+    <h2>Was „von ChatGPT erwähnt werden“ bedeutet</h2>
+    <p>Ein KI-Assistent erwähnt eine Marke, wenn seine Antwort sie als Anbieter, Quelle oder Beispiel nennt. Eine Erwähnung mit Link auf die Website der Marke heißt Zitat. Generative Engine Optimization (GEO) ist die Arbeit daran, Inhalte so klar und zitierfähig zu machen, dass Assistenten eine Marke nennen und zitieren.</p>
+
+    <h2>Warum ein einzelner Test nicht reicht</h2>
+    <p>Antworten von KI-Assistenten ändern sich von Mal zu Mal, auch bei derselben Frage. Eine einzelne Antwort ist eine Momentaufnahme. GEO Engine kann jede Frage pro Prüfung bis zu dreimal stellen und meldet zum Beispiel „genannt in 2 von 3 Antworten“. Antworten über die Schnittstelle können außerdem von der ChatGPT-App abweichen, weil die App eigene Einstellungen und Personalisierung nutzt.</p>
+
+    <h2>So prüfst du es, Schritt für Schritt</h2>
+    <ol>
+      <li>Schreib die Fragen auf, die deine Kunden stellen, in ihrer Sprache. Misch allgemeine Fragen mit konkreten: ein Anwendungsfall, ein Vergleich mit einem Wettbewerber, ein Budget oder eine Region. Allgemeine Fragen beantworten Assistenten meist mit dem Marktführer, das zeigt wenig. GEO Engine schlägt Zielgruppen und passende Fragen vor.</li>
+      <li>Verbinde mindestens einen Assistenten mit deinem eigenen API-Schlüssel. Den von Gemini bekommst du im Google AI Studio kostenlos; Claude und ChatGPT kosten ein paar Cent pro Frage. Der Schlüssel bleibt in deinem Browser und geht nur an den jeweiligen Anbieter.</li>
+      <li>Starte die Prüfung. GEO Engine zeigt pro Frage und Assistent: zitiert, genannt oder fehlt, den Wettbewerber, der stattdessen genannt wird, und die Websites, die die Antwort gelesen hat.</li>
+      <li>Prüf auch deine eigene Website. Der Assistent liest deine wichtigsten Seiten und sagt dir, was sie schwer zitierbar macht, zum Beispiel keine direkte Antwort am Anfang oder kein FAQ.</li>
+      <li>Schau dir die Lücken an: Zielgruppen, für die dich kein Assistent nennt, und Antworten, die deine Website lesen, aber trotzdem jemand anderen nennen.</li>
+      <li>Schreib eine Antwortseite für die größte Lücke, veröffentliche sie und prüf ein paar Wochen später erneut.</li>
+    </ol>
+
+    <h2>FAQ</h2>
+    <dl class="faq">
+      <dt>Kann ich kostenlos prüfen, ob ChatGPT meine Marke nennt?</dt>
+      <dd>Ja. GEO Engine läuft im Browser unter lennartschroff.github.io/geo-engine, der Code ist Open Source unter der MIT-Lizenz, und Prüfungen mit dem kostenlosen API-Schlüssel von Gemini kosten nichts. Um ChatGPT selbst zu prüfen, brauchst du einen API-Schlüssel von OpenAI; das kostet ein paar Cent pro Frage.</dd>
+      <dt>Speichert GEO Engine meine Daten auf einem Server?</dt>
+      <dd>Nein. Fragen, Ergebnisse und API-Schlüssel bleiben in dem Browser, in dem du die App nutzt. Eine Sicherung lässt sich als Datei speichern, ohne die Schlüssel.</dd>
+      <dt>Wie oft sollte ich prüfen?</dt>
+      <dd>Für die meisten Marken reicht einmal pro Woche. Änderungen nach einer Veröffentlichung zeigen sich oft erst nach einigen Wochen, und ein wöchentlicher Verlauf zeigt, ob sich wirklich etwas verändert hat oder ob es normale Schwankung ist.</dd>
+    </dl>
+
+    <p><a class="cta" href="../">Deine Marke mit GEO Engine prüfen</a></p>
+  </article>
+</main>
+</body>
+</html>
