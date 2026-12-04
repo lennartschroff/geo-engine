@@ -2,7 +2,7 @@
   "_comment": "Settings for monitoring/run.py and the scheduled GitHub Action (.github/workflows/monitoring.yml). Edit this file to change cadence, runs, variants, engines or budget; CLI flags on run.py still override it for a single manual run.",
   "schedule": {
     "_comment": "frequency: off | daily | weekly | biweekly | monthly. off = no automatic runs, start them by hand (Actions -> Scheduled monitoring -> Run workflow, or the app's Run page). weekday is used by weekly/biweekly/monthly (monthly = first <weekday> of the month). The Action wakes daily ~06:00 Berlin time and exits immediately (no API calls) unless a run is due.",
-    "frequency": "off",
+    "frequency": "weekly",
     "weekday": "monday"
   },
   "target": "targets/geo-engine",
@@ -15,7 +15,7 @@
     "per_question": 1
   },
   "engines": {
-    "claude": { "enabled": true, "model": "claude-sonnet-5", "max_searches": 1 },
+    "claude": { "_comment": "Off for the weekly schedule since 2026-12-04: about $1.50 per run (15 key questions + 15 variants), more than the remaining credit. Set enabled to true once there is budget.", "enabled": false, "model": "claude-sonnet-5", "max_searches": 1 },
     "gpt": { "enabled": false, "model": "gpt-5-mini", "reasoning_effort": "low" },
     "gemini": {
       "_comment": "grounding=false: plain generation, works on the free tier (no citations). grounding=true needs a billed Google account (429 on free tier, tested 2026-11-19).",
