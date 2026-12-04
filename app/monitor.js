@@ -621,6 +621,8 @@
     const blocked = (Array.isArray(j.robots_blocked) ? j.robots_blocked : []).map(x => str(x, 40)).filter(x => AI_BOTS.includes(x));
     return { homeOk: j.home_ok !== false, links: [root].concat(links), blocked };
   }
+  const chunk = (list, n) => { const out = []; for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n)); return out; };
+  const samePage = (a, b) => String(a || '').replace(/\/$/, '') === String(b || '').replace(/\/$/, '');
   function sitePagesPrompt(c, urls) {
     return [
       'Fetch each of these pages of ' + c.name + ' (' + c.offer + '):',
@@ -650,7 +652,7 @@
       seen.add(key);
       let path = '/'; try { const u = new URL(url); path = u.pathname + u.search; } catch (e) { /* keep "/" */ }
       const missing = PAGE_RULES.filter(r => x[r] !== true);
-      return { en: str(x.name_en, 60) || path, de: str(x.name_de, 60) || str(x.name_en, 60) || path, path, score: Math.round((PAGE_RULES.length - missing.length) / PAGE_RULES.length * 100), missing };
+      return { url, en: str(x.name_en, 60) || path, de: str(x.name_de, 60) || str(x.name_en, 60) || path, path, score: Math.round((PAGE_RULES.length - missing.length) / PAGE_RULES.length * 100), missing };
     }).filter(Boolean);
     return pages.length ? pages : null;
   }
@@ -770,7 +772,7 @@
 
   return {
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
-    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, sitePagesPrompt, parseSitePages, siteFindings, SITE_PAGES, LANG_NAMES,
+    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, sitePagesPrompt, parseSitePages, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
     request, parse, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize,
   };

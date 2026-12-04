@@ -1907,9 +1907,24 @@
         const r1 = await MONITOR.callEngine(id, Object.assign({}, cfg, { fetch_pages: 5, max_tokens: 1500 }), MONITOR.siteLinksPrompt(c), KEYS[id]);
         links = MONITOR.parseSiteLinks(r1.answer_text, c.website);
         if (links && links.homeOk && token === SITE_CHECK.token) {
-          SITE_CHECK.step = 2; SITE_CHECK.pages = links.links.length; render();
-          const r2 = await MONITOR.callEngine(id, Object.assign({}, cfg, { fetch_pages: links.links.length, max_tokens: 4000 }), MONITOR.sitePagesPrompt(c, links.links), KEYS[id]);
-          pages = MONITOR.parseSitePages(r2.answer_text, links.links);
+          SITE_CHECK.step = 2; SITE_CHECK.pages = links.links.length; SITE_CHECK.done = 0; render();
+          // Two or three pages per request: with all of them at once the
+          // assistant skipped most pages (4 of 6 in a test on 2026-12-04).
+          // Pages it couldn't read get one more try on their own.
+          const found = [];
+          const ask = async urls => {
+            if (token !== SITE_CHECK.token) return;
+            try {
+              const r = await MONITOR.callEngine(id, Object.assign({}, cfg, { fetch_pages: urls.length, max_tokens: 2500 }), MONITOR.sitePagesPrompt(c, urls), KEYS[id]);
+              (MONITOR.parseSitePages(r.answer_text, urls) || []).forEach(p => found.push(p));
+            } catch (e) { if (!found.length) err = e; }
+            SITE_CHECK.done = found.length; render();
+          };
+          const groups = MONITOR.chunk(links.links, 3);
+          for (const g of groups) await ask(g);
+          const missed = links.links.filter(u => !found.some(p => MONITOR.samePage(p.url, u)));
+          for (const u of missed) await ask([u]);
+          pages = found.length ? found : null;
         }
       } catch (e) { err = e; }
       if (token !== SITE_CHECK.token) return; // company switched or check restarted meanwhile
@@ -1932,7 +1947,7 @@
       const has = meta.source === 'ai' && D.pages.length;
       if (SITE_CHECK.busy) {
         return '<div class="panel"><div class="check-card"><div class="check-h"><span class="spinner" aria-hidden="true"></span><h2>' +
-          esc(SITE_CHECK.step === 1 ? W.busy1(engineName(SITE_CHECK.busy)) : W.busy2(engineName(SITE_CHECK.busy), SITE_CHECK.pages || 0)) + '</h2></div>' +
+          esc(SITE_CHECK.step === 1 ? W.busy1(engineName(SITE_CHECK.busy)) : W.busy2(engineName(SITE_CHECK.busy), SITE_CHECK.pages || 0, SITE_CHECK.done || 0)) + '</h2></div>' +
           '<p class="s13 muted" style="margin:0">' + esc(W.busyText) + '</p></div></div>';
       }
       const err = SITE_CHECK.error ? '<p class="s13 warn" style="margin:0">' + esc(SITE_CHECK.error) + '</p>' : '';
