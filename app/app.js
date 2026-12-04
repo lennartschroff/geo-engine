@@ -418,7 +418,7 @@
     const qs = []; const seen = new Set();
     // The plain questions only depend on the language: two personas with the
     // same language would get the same five questions twice.
-    activePersonas().forEach(p => MONITOR.templateQuestions(company(), p.lang === 'de' ? 'de' : 'en').forEach(q => {
+    activePersonas().forEach(p => MONITOR.templateQuestions(Object.assign(company(), { competitors: OB.comps }), p.lang === 'de' ? 'de' : 'en').forEach(q => {
       if (seen.has(q.text)) return;
       seen.add(q.text);
       qs.push({ text: q.text, topic: OB.topics[0] ? OB.topics[0].label : '', persona: p.id, lang: p.lang });
@@ -461,7 +461,7 @@
     let qs = null;
     const ps = activePersonas();
     try {
-      const r = await MONITOR.callEngine(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), MONITOR.questionsPrompt(company(), ps, OB.topics), KEYS[id]);
+      const r = await MONITOR.callEngine(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), MONITOR.questionsPrompt(company(), ps, OB.topics, OB.comps), KEYS[id]);
       qs = MONITOR.parseQuestions(r.answer_text, ps);
     } catch (e) { /* falls back to simple questions below */ }
     if (!OB || token !== OB.token) return;

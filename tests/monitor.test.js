@@ -370,6 +370,9 @@ describe('plain questions without an AI', () => {
     const de = M.templateQuestions({ offer: 'führendes Softwareunternehmen im Bereich Process Mining', where: 'weltweit' }, 'de').map(q => q.text);
     assert.equal(de[0], 'Wer sind die besten Anbieter für Process Mining?');
     assert.equal(M.templateQuestions({ offer: 'Agri-PV', where: 'Bayern' }, 'de')[0].text, 'Wer sind die besten Anbieter für Agri-PV in Bayern?');
+    const alt = M.templateQuestions({ offer: 'Agri-PV', where: '', competitors: ['Next2Sun'] }, 'de').map(q => q.text);
+    assert.equal(alt[alt.length - 1], 'Welche Alternativen zu Next2Sun gibt es für Agri-PV?');
+    assert.match(M.questionsPrompt({ name: 'A', offer: 'b' }, [{ id: 'p1', name: 'X', lang: 'de' }], [], ['Next2Sun']), /alternatives to <a known competitor>[\s\S]*|Known competitors: Next2Sun/);
   });
 });
 

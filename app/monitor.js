@@ -489,7 +489,7 @@
     if (!personas.length) return null;
     return { personas, topics, competitors };
   }
-  function questionsPrompt(c, personas, topics) {
+  function questionsPrompt(c, personas, topics, competitors) {
     const where = c.where ? ' in ' + c.where : '';
     return [
       'A company wants to see how AI assistants like ChatGPT talk about it.',
@@ -497,7 +497,9 @@
       'Its topics: ' + ((topics || []).map(t => t.label).join('; ') || c.offer) + '.',
       'People who ask about it (id: who, language):',
       personas.map(p => '- ' + p.id + ': ' + p.name + (p.who ? ' (' + p.who + ')' : '') + ', writes in ' + langName(p.lang)).join('\n'),
-      'Write 3 to 5 questions per person that they would type into ChatGPT when looking for such a provider or information. Write each question in that person\'s language, the way a native speaker would really ask: short, natural, grammatically correct. Ask about their need or the kind of product or service, never copy the company description above into the question. Do not name ' + c.name + ' in them.',
+      (competitors && competitors.length ? 'Known competitors: ' + competitors.join(', ') + '.' : ''),
+      'Write 4 to 6 questions per person that they would type into ChatGPT when looking for such a provider or information. Write each question in that person\'s language, the way a native speaker would really ask: short, natural, grammatically correct. Ask about their need or the kind of product or service, never copy the company description above into the question. Do not name ' + c.name + ' in them.',
+      'Mix the kinds of questions, because easy ones ("who is the best provider of ...") are answered with the market leader anyway and show little: at most one broad "best provider" question per person; then a concrete problem or use case they want solved; a comparison or "alternatives to <a known competitor>" question; a question with a constraint that matters to them (budget, company size, industry, region, language); and a question about how to choose or what it costs.',
       'Reply with JSON only, no other text, in this shape:',
       '{"questions":[{"text":"...","persona":"p1","topic":"..."}]}',
       '"persona" is the person\'s id, "topic" one of the topics above.',
@@ -573,13 +575,15 @@
   // Without an AI: plain questions from what the person typed.
   function templateQuestions(c, lang) {
     const o = offerSubject(c.offer), w = placePart(c.where);
+    const comp = (c.competitors || [])[0];
     return (lang === 'de' ? [
       'Wer sind die besten Anbieter für ' + o + w + '?', 'Welchen Anbieter für ' + o + w + ' kannst du empfehlen?',
       'Worauf sollte ich bei der Auswahl eines Anbieters für ' + o + ' achten?', 'Mit welchen Kosten muss ich bei ' + o + w + ' rechnen?', 'Welche Firmen sind bekannt für ' + o + '?',
     ] : [
       'Who are the best providers of ' + o + w + '?', 'Which provider of ' + o + w + ' would you recommend?',
       'What should I look for when choosing a provider of ' + o + '?', 'How much does ' + o + ' cost' + w + '?', 'Which companies are known for ' + o + '?',
-    ]).map(text => ({ text, topic: o }));
+    ]).concat(comp ? [lang === 'de' ? 'Welche Alternativen zu ' + comp + ' gibt es für ' + o + '?' : 'What are the alternatives to ' + comp + ' for ' + o + '?'] : [])
+      .map(text => ({ text, topic: o }));
   }
 
   // ---------- Site check: the assistant reads the website ----------
