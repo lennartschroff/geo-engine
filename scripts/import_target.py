@@ -1,0 +1,122 @@
+"""Unpack a brand setup saved from the app into a monitoring target.
+
+The app's checks page saves target.json ("Save setup for GitHub"): brand,
+topics, competitors, questions and the run list in one file. Put it in the
+root of your copy of this repository; the scheduled GitHub Action then runs
+this script before each check, so the weekly checks ask your questions about
+your brand. Nothing is committed: the folder and the settings change only in
+the Action's checkout.
+
+    python scripts/import_target.py target.json
+    -> targets/<brand-slug>/{brand,categories,competitors,questions,run_list}.json
+       and data/monitoring_settings.json pointing at it
+
+Locally the same command writes the same files; commit them if you like.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FORMAT = "geo-engine-target/1"
+
+
+def slug(name: str) -> str:
+    """'Müller & Söhne GmbH' -> 'muller-sohne-gmbh'."""
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:40] or "brand"
+
+
+def _text(value, field: str, limit: int = 300) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} is missing")
+    return value.strip()[:limit]
+
+
+def parse(data: dict) -> dict:
+    """Checks a target.json and returns clean parts. Raises ValueError with a
+    readable message for anything a run could not use."""
+    if not isinstance(data, dict) or data.get("format") != FORMAT:
+        raise ValueError(f"not a GEO Engine setup file (expected format {FORMAT!r})")
+    b = data.get("brand") or {}
+    name = _text(b.get("name"), "brand.name", 120)
+    domain = str(b.get("domain") or "").strip().lower().removeprefix("www.")
+    aliases = [a.strip() for a in b.get("aliases") or [] if isinstance(a, str) and a.strip()] or [name]
+    brand = {"name": name, "short": str(b.get("short") or name).strip(), "domain": domain, "aliases": aliases}
+
+    categories = []
+    for i, c in enumerate(data.get("categories") or []):
+        cid = _text(c.get("id") if isinstance(c, dict) else None, f"categories[{i}].id", 60)
+        label_en = str(c.get("label_en") or cid)
+        categories.append({"id": cid, "label_en": label_en, "label_de": str(c.get("label_de") or label_en),
+                           "keywords": [k for k in c.get("keywords") or [] if isinstance(k, str)]})
+    cat_ids = {c["id"] for c in categories}
+
+    questions, seen = [], set()
+    for i, q in enumerate(data.get("questions") or []):
+        if not isinstance(q, dict):
+            raise ValueError(f"questions[{i}] is not an object")
+        qid = _text(q.get("id"), f"questions[{i}].id", 40)
+        if qid in seen:
+            raise ValueError(f"question id {qid!r} appears twice")
+        seen.add(qid)
+        cats = [c for c in q.get("categories") or [] if c in cat_ids]
+        text = _text(q.get("text"), f"questions[{i}].text", 500)
+        questions.append({"id": qid, "nr": len(questions) + 1, "text": text, "categories": cats,
+                          "key": q.get("key", True) is not False, "schedule": "weekly"})
+    if not questions:
+        raise ValueError("no questions")
+
+    run_ids = [qid for qid in data.get("run_list") or [] if qid in seen] or [q["id"] for q in questions if q["key"]]
+    names = {c.strip() for c in data.get("competitors") or [] if isinstance(c, str) and c.strip()}
+    return {"brand": brand, "categories": categories, "questions": questions,
+            "competitors": sorted(names, key=str.lower), "run_ids": run_ids}
+
+
+def write(parts: dict, settings_path: Path, repo: str | None, root: Path = ROOT) -> Path:
+    tdir = root / "targets" / slug(parts["brand"]["name"])
+    tdir.mkdir(parents=True, exist_ok=True)
+
+    def dump(name: str, obj) -> None:
+        (tdir / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+    dump("brand.json", parts["brand"])
+    dump("categories.json", parts["categories"])
+    note = "From target.json, saved in the GEO Engine app."
+    dump("competitors.json", {"_comment": note, "names": parts["competitors"]})
+    dump("questions.json", parts["questions"])
+    by_id = {q["id"]: q for q in parts["questions"]}
+    run = [{"id": i, "text": by_id[i]["text"], "categories": by_id[i]["categories"]} for i in parts["run_ids"]]
+    dump("run_list.json", {"_comment": note, "questions": run})
+
+    settings = json.loads(settings_path.read_text(encoding="utf-8"))
+    settings["target"] = tdir.relative_to(root).as_posix()
+    if repo:
+        settings["github_repo"] = repo
+    settings_path.write_text(json.dumps(settings, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return tdir
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("file", help="target.json saved from the app")
+    ap.add_argument("--settings", default=str(ROOT / "data" / "monitoring_settings.json"))
+    args = ap.parse_args(argv)
+    try:
+        parts = parse(json.loads(Path(args.file).read_text(encoding="utf-8")))
+    except (OSError, json.JSONDecodeError, ValueError) as e:
+        print(f"Can't use {args.file}: {e}", file=sys.stderr)
+        return 1
+    tdir = write(parts, Path(args.settings), os.environ.get("GITHUB_REPOSITORY"))
+    print(f"Target: {tdir.relative_to(ROOT)} · {parts['brand']['name']} · {len(parts['run_ids'])} questions per check")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

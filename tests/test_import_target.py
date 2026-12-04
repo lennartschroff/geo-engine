@@ -1,0 +1,74 @@
+"""Tests for scripts/import_target.py (setup file from the app -> monitoring target)."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from monitoring.run_list import load_run_list  # noqa: E402
+from scripts import import_target as it  # noqa: E402
+
+SAMPLE = {
+    "format": "geo-engine-target/1",
+    "brand": {"name": "Müller & Söhne GmbH", "domain": "www.mueller.de", "aliases": ["Müller & Söhne", "Mueller"]},
+    "categories": [{"id": "t1", "label_en": "Roofs", "label_de": "Dächer"}],
+    "competitors": ["Schmidt Bau", "Schmidt Bau", " ", "Alpha"],
+    "questions": [
+        {"id": "q1", "text": "Wer deckt Dächer in Ulm?", "categories": ["t1", "gone"]},
+        {"id": "q2", "text": "Was kostet ein Dach?", "categories": [], "key": False},
+    ],
+    "run_list": ["q2", "missing"],
+}
+
+
+def test_slug_is_ascii_and_short():
+    assert it.slug("Müller & Söhne GmbH") == "muller-sohne-gmbh"
+    assert it.slug("!!!") == "brand"
+
+
+def test_parse_cleans_the_file():
+    p = it.parse(SAMPLE)
+    assert p["brand"]["domain"] == "mueller.de"
+    assert p["competitors"] == ["Alpha", "Schmidt Bau"]
+    assert p["questions"][0]["categories"] == ["t1"]
+    assert p["questions"][1]["key"] is False
+    assert p["run_ids"] == ["q2"]
+
+
+def test_run_list_falls_back_to_key_questions():
+    p = it.parse(dict(SAMPLE, run_list=[]))
+    assert p["run_ids"] == ["q1"]
+
+
+@pytest.mark.parametrize("bad, msg", [
+    ({}, "format"),
+    (dict(SAMPLE, brand={}), "brand.name"),
+    (dict(SAMPLE, questions=[]), "no questions"),
+    (dict(SAMPLE, questions=[{"id": "q1", "text": "a"}, {"id": "q1", "text": "b"}]), "twice"),
+])
+def test_parse_rejects_unusable_files(bad, msg):
+    with pytest.raises(ValueError, match=msg):
+        it.parse(bad)
+
+
+def test_write_creates_a_target_the_run_reads(tmp_path):
+    settings = tmp_path / "settings.json"
+    settings.write_text(json.dumps({"target": "targets/geo-engine", "github_repo": "a/b"}), encoding="utf-8")
+    tdir = it.write(it.parse(SAMPLE), settings, "someone/fork", root=tmp_path)
+    assert tdir == tmp_path / "targets" / "muller-sohne-gmbh"
+    s = json.loads(settings.read_text(encoding="utf-8"))
+    assert s == {"target": "targets/muller-sohne-gmbh", "github_repo": "someone/fork"}
+    assert json.loads((tdir / "competitors.json").read_text(encoding="utf-8"))["names"] == ["Alpha", "Schmidt Bau"]
+    assert [q["id"] for q in load_run_list(tdir)] == ["q2"]
+    for name in ("brand.json", "categories.json", "questions.json"):
+        assert (tdir / name).exists()
+
+
+def test_main_reports_a_broken_file(tmp_path, capsys):
+    f = tmp_path / "target.json"
+    f.write_text("{", encoding="utf-8")
+    assert it.main([str(f)]) == 1
+    assert "Can't use" in capsys.readouterr().err

@@ -54,6 +54,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Use the brand setup from target.json
+        # A copy of this repository checks its own brand: save target.json in
+        # the app (Checks -> Automatic weekly checks) and put it in the repo
+        # root. This unpacks it into targets/<brand>/ and points the settings
+        # there, in this checkout only (docs/WEEKLY_CHECKS.md).
+        run: |
+          if [ -f target.json ]; then python scripts/import_target.py target.json; fi
+
       - name: Is a run due?
         id: due
         run: |

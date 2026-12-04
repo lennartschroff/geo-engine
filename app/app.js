@@ -351,6 +351,7 @@
   // ---------- Onboarding: welcome, company, connect, questions, first check ----------
   let OB = null;          // guide state while it is open
   let AUTO_CHECK = false; // start a check right after the guide hands over to the app
+  const GUIDE_WEEKLY = 'https://github.com/lennartschroff/geo-engine/blob/main/docs/WEEKLY_CHECKS.md';
   let AUTO_SITE = false;  // read the website once the guide is done (free with Gemini)
   function startOnboarding(edit) {
     const b = edit && own ? own.brand : {};
@@ -2379,6 +2380,27 @@
       render();
       toast(L().ui.setup.toastSaved);
     }
+    // Everything a scheduled GitHub run needs to check this brand, in one file
+    // (scripts/import_target.py unpacks it; docs/WEEKLY_CHECKS.md). No keys.
+    function saveTargetFile() {
+      const run = runListNow();
+      const qs = (own.questions || []).map(q => ({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }));
+      const known = new Set(qs.map(q => q.id));
+      run.forEach(q => { if (!known.has(q.id)) qs.push({ id: q.id, text: q.text, categories: q.tags || [], key: true }); });
+      const file = {
+        _comment: 'Brand setup saved from the GEO Engine app for scheduled checks on GitHub. Put it in the root of your copy of the repository (docs/WEEKLY_CHECKS.md). Holds no API keys.',
+        format: 'geo-engine-target/1', saved: new Date().toISOString().slice(0, 10),
+        brand: { name: BRAND.name, short: BRAND.short || BRAND.name, domain: BRAND.domain || '', aliases: BRAND_NAMES },
+        categories: (own.categories || []).map(c => ({ id: c.id, label_en: c.label_en, label_de: c.label_de, keywords: c.keywords || [] })),
+        competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + '\n'], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'target.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(L().ui.setup.toastTarget);
+    }
     function setupSteps() {
       const S = L().ui.setup;
       const checked = ((own && own.runs) || []).length > 0 || Object.keys(D.demo.results || {}).length > 0;
@@ -2412,12 +2434,15 @@
       const autoOpen = openId === 'auto';
       const auto = '<div class="setup-step' + (autoOpen ? ' open' : '') + '">' + head('auto', 0, S.auto, false, true) +
         (autoOpen ? '<div class="setup-b"><p>' + esc(S.autoText) + '</p><div class="setup-actions">' +
-          (repo ? '<a class="btn sm plain" target="_blank" rel="noopener noreferrer" href="' + repo + '">' + esc(S.autoRuns) + ext + '</a>' : '') +
+          '<button class="btn sm" ' + click(saveTargetFile) + '>' + ic('download', 14) + esc(S.autoTarget) + '</button>' +
+          '<a class="btn sm plain" target="_blank" rel="noopener noreferrer" href="' + GUIDE_WEEKLY + '">' + esc(S.autoGuide) + ext + '</a>' +
           '<label for="setup-file" class="btn sm plain" style="cursor:pointer">' + ic('upload', 14) + esc(S.autoLoad) + '</label>' +
           '<input id="setup-file" type="file" accept="application/json,.json" class="sr" ' + attr('change', loadMonitoringFile) + '>' +
-          '<button class="btn sm plain" ' + click(saveRunList) + '>' + ic('download', 14) + esc(S.autoSave) + '</button></div>' +
+          '</div>' +
           (state.monitoringMsg === 'error' ? '<span class="s13 warn">' + esc(l.loadMonitoringError) + '</span>' : '') +
-          '<details><summary class="s13 muted" style="cursor:pointer">' + esc(S.dev) + '</summary><p class="s13 muted" style="margin-top:6px">' + esc(S.devText) + '</p></details></div>' : '') + '</div>';
+          '<details><summary class="s13 muted" style="cursor:pointer">' + esc(S.dev) + '</summary><p class="s13 muted" style="margin-top:6px">' + esc(S.devText) + '</p>' +
+          '<div class="setup-actions">' + (repo ? '<a class="btn sm plain" target="_blank" rel="noopener noreferrer" href="' + repo + '">' + esc(S.autoRuns) + ext + '</a>' : '') +
+          '<button class="btn sm plain" ' + click(saveRunList) + '>' + ic('download', 14) + esc(S.autoSave) + '</button></div></details></div>' : '') + '</div>';
       return '<div class="setup-prog"><span class="s13 muted">' + esc(S.progress(done, steps.length)) + '</span><div class="bar-t" style="flex-grow:1"><div style="width:' + Math.round(done / steps.length * 100) + '%;background:var(--good)"></div></div></div>' +
         (done === steps.length ? '<p class="s14 good" style="margin:0;padding:0 20px 12px">' + esc(S.allDone) + '</p>' : '') +
         '<div class="setup-list">' + steps.map(step).join('') + '</div>' +

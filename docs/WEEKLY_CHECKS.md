@@ -1,0 +1,65 @@
+# Weekly checks for your own brand
+
+The app runs in your browser, so it only checks while you have it open. For a
+history over weeks, let GitHub ask your questions on a schedule. You need a
+free GitHub account and at least one API key. No server, no terminal.
+
+## 1. Save your setup in the app
+
+Set up your brand in the app, then open **Checks** (or the setup list on the
+overview) → **Automatic weekly checks** → **Save setup for GitHub**. This
+downloads `target.json`: your brand, topics, competitors and the questions
+switched on for checks. It holds no API keys.
+
+## 2. Make your own copy of this repository
+
+On [github.com/lennartschroff/geo-engine](https://github.com/lennartschroff/geo-engine)
+click **Use this template → Create a new repository** (or **Fork**). A private
+repository works too; a weekly check uses a few minutes of the free Actions
+minutes.
+
+## 3. Add `target.json`
+
+In your copy: **Add file → Upload files**, drop `target.json` into the root
+folder and commit. Before every check, the workflow unpacks it into
+`targets/<your-brand>/` and checks that brand instead of the project's own.
+To change questions later, save a new `target.json` in the app and upload it
+again.
+
+## 4. Add your API keys as secrets
+
+**Settings → Secrets and variables → Actions → New repository secret.**
+
+| Secret | Assistant | Cost |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Gemini | free tier, from Google AI Studio |
+| `ANTHROPIC_API_KEY` | Claude | about 5 cents per question with web search |
+| `OPENAI_API_KEY` | ChatGPT | a few cents per question |
+
+An assistant without a secret is skipped. Secrets are encrypted; only the
+workflow can read them, and they never appear in the logs or the results.
+
+## 5. Check the settings
+
+`data/monitoring_settings.json` decides how often and with what:
+
+- `schedule.frequency`: `weekly` (default), `biweekly`, `monthly` or `off`.
+- `engines`: switch Claude or ChatGPT off here if you added their key for
+  something else.
+- `variants`: each question is also asked once in other words, which doubles
+  the calls. Set `enabled` to `false` to halve the cost.
+- `budget.max_usd_per_run`: a check whose estimate is higher stops before
+  the first call.
+
+## 6. Start a first check
+
+**Actions** → allow workflows if GitHub asks → **Scheduled monitoring → Run
+workflow**. `test` asks one question per assistant (a few cents), `full` asks
+every question. After that the check runs on its own.
+
+## 7. See the results in the app
+
+Open a finished run, download **monitoring-results** under *Artifacts* and
+unzip it. In the app: **Automatic weekly checks → Load results** →
+`monitoring_export.json`. Each run adds to the same history, so the trend,
+the impact page and the sources list grow week by week.
