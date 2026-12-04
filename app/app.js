@@ -2591,7 +2591,7 @@
     }
 
     // ---------- Keyboard ----------
-    const GO_KEYS = { o: 'overview', q: 'questions', m: 'runs', s: 'sources', i: 'impact', w: 'website', r: 'write', l: 'library' };
+    const GO_KEYS = { o: 'overview', q: 'questions', a: 'radar', c: 'runs', s: 'sources', i: 'impact', w: 'website', e: 'write', l: 'library' };
     let gPressed = 0;
     onKey = e => {
       const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
