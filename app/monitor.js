@@ -606,7 +606,7 @@
   function siteLinksPrompt(c) {
     const root = siteRoot(c.website);
     return [
-      'Fetch these URLs: ' + root + ' , ' + siteOrigin(c.website) + '/robots.txt and ' + siteOrigin(c.website) + '/sitemap.xml (it may be missing; if it is a sitemap index, it lists further sitemaps you may fetch).',
+      'Fetch these URLs: ' + root + ' , ' + siteOrigin(c.website) + '/robots.txt and ' + [...new Set([siteOrigin(c.website) + '/sitemap.xml', root.replace(/\/?$/, '/') + 'sitemap.xml'])].join(' and ') + ' (a sitemap may be missing; if it is a sitemap index, it lists further sitemaps you may fetch).',
       'Company: ' + c.name + '. It offers: ' + c.offer + '.',
       'Reply with JSON only, no other text, in this shape:',
       '{"home_ok":true,"links":["..."],"robots_blocked":["..."]}',
