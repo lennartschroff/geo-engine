@@ -816,8 +816,11 @@
     // this render ('page', 'drawer', 'palette', 'help'); render() clears it,
     // so later re-renders don't replay the animation.
     function set(patch) {
+      // A new page (or the next writing step) starts at its top, not where the last one was scrolled to.
+      const nav = (patch.tab && patch.tab !== state.tab) || (patch.writeStep && patch.writeStep !== state.writeStep);
       if (patch.tab && patch.tab !== state.tab) Object.assign(patch, { fx: 'page', navOpen: false, drawerQ: null, qSel: -1 });
       Object.assign(state, patch); persist(); render();
+      if (nav) window.scrollTo(0, 0);
     }
 
     // ---------- Domain logic ----------
