@@ -75,8 +75,8 @@ window.makeStrings = (b) => {
     writeCta: 'Write an answer →',
     teaser: (c, n) => c + ': covers ' + n + ' open gaps',
     keyQ: 'Key question',
-    missingOf: n => 'absent in ' + n + ' of 3',
-    missingShort: n => 'absent ' + n + '/3',
+    missingOf: (n, t) => 'absent in ' + n + ' of ' + (t || 3),
+    missingShort: (n, t) => 'absent ' + n + '/' + (t || 3),
 
     // ----- questions -----
     questionsSub: n => 'Your ' + n + ' key questions are checked every week. Switch on more questions whenever they matter to you.',
@@ -691,8 +691,8 @@ window.makeStrings = (b) => {
     writeCta: 'Antwort schreiben →',
     teaser: (c, n) => c + ': deckt ' + n + ' offene Lücken ab',
     keyQ: 'Kernfrage',
-    missingOf: n => 'fehlt bei ' + n + ' von 3',
-    missingShort: n => 'fehlt ' + n + '/3',
+    missingOf: (n, t) => 'fehlt bei ' + n + ' von ' + (t || 3),
+    missingShort: (n, t) => 'fehlt ' + n + '/' + (t || 3),
 
     // ----- Fragen -----
     questionsSub: n => 'Deine ' + n + ' Kernfragen werden jede Woche geprüft. Weitere Fragen kannst du jederzeit dazuschalten.',

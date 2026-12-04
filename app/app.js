@@ -969,7 +969,7 @@
         '<div class="nba">' + (gaps.length ? gaps.map((q, n) => '<div class="nba-item"><span class="nba-n">' + (n + 1) + '</span>' +
           '<div class="t"><button class="link" style="color:var(--fg);text-align:left;min-height:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%" ' + click(() => openQuestion(q.id)) + '>' + esc(q.text) + '</button>' +
           '<span class="small muted">' + esc((q.key ? l.keyQ + ' · ' : '') + catLabels(q.tags)) + '</span></div>' +
-          '<span class="small warn" style="white-space:nowrap">' + esc(l.missingShort(absentCount(q))) + '</span>' +
+          '<span class="small warn" style="white-space:nowrap">' + esc(l.missingShort(absentCount(q), answeredCount(q))) + '</span>' +
           '<button class="btn sm outline" ' + click(() => openDraft(q.id)) + '>' + esc(l.close) + '</button></div>').join('')
           : '<div class="empty">' + ic('check', 22) + '<span>' + esc(l.ui.nbaEmpty) + '</span></div>') + '</div></div>';
 
@@ -1526,7 +1526,7 @@
       const st = pick.st;
       const reason = st.gapQs.length === 0 ? l.reasonNone : l.reason(st.gapQs.length, st.keyGaps, st.absent, st.answers, mode_ === 'default');
       const firstQ = st.gapQs[0] || st.qs[0];
-      const qs = st.gapQs.slice(0, 4).map(q => '<button class="recq" ' + click(() => openDraft(q.id)) + '><span>' + esc(q.text) + '</span><span class="small warn" style="white-space:nowrap">' + esc(l.missingShort(absentCount(q))) + ' →</span></button>').join('');
+      const qs = st.gapQs.slice(0, 4).map(q => '<button class="recq" ' + click(() => openDraft(q.id)) + '><span>' + esc(q.text) + '</span><span class="small warn" style="white-space:nowrap">' + esc(l.missingShort(absentCount(q), answeredCount(q))) + ' →</span></button>').join('');
       return '<section class="brief"><div style="display:flex;flex-direction:column;gap:14px"><label for="brief">' + esc(l.writeQ) + '</label>' +
         '<input id="brief" type="text" maxlength="200" value="' + esc(state.brief) + '" placeholder="' + esc(l.briefPh) + '" ' + attr('input', e => set({ brief: e.target.value })) + '>' +
         '<span class="s13 muted">' + esc(l.briefHint) + '</span></div>' +
@@ -2409,7 +2409,7 @@
         { icon: 'keyboard', label: l.ui.actHelp, hint: '?', run: () => set({ palette: false, help: true, fx: 'help' }) },
       ].filter(Boolean).map(a => Object.assign({ group: l.ui.palActions }, a));
       const qs = allQ().map(q => ({
-        group: l.ui.palQuestions, icon: 'questions', label: q.text, hint: isGap(q) ? l.missingShort(absentCount(q)) : '', warn: isGap(q),
+        group: l.ui.palQuestions, icon: 'questions', label: q.text, hint: isGap(q) ? l.missingShort(absentCount(q), answeredCount(q)) : '', warn: isGap(q),
         run: () => set({ tab: 'questions', drawerQ: q.id, palette: false, fx: 'drawer' })
       }));
       const out = pages.concat(actions).filter(x => hit(x.label + ' ' + (x.hint || '')));
