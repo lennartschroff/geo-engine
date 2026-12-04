@@ -1414,7 +1414,7 @@
       }
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' +
         (mode === 'own' ? siteCard() : '') +
-        '<div class="kpis">' + stat(meta.pages + meta.posts, meta.source === 'ai' ? l.ui.site.statPages : l.webStatPages) + stat(A.filter(a => a.priority === 'high' && !state.auditDone[a.id]).length, l.webStatHigh, 'var(--warn)') + stat(avg, l.webStatAvg) + stat(doneN + '/' + A.length, l.webStatDone, 'var(--good)') + '</div>' +
+        '<div class="kpis">' + stat(Math.max(meta.pages + meta.posts, P.length), meta.source === 'ai' ? l.ui.site.statPages : l.webStatPages) + stat(A.filter(a => a.priority === 'high' && !state.auditDone[a.id]).length, l.webStatHigh, 'var(--warn)') + stat(avg, l.webStatAvg) + stat(doneN + '/' + A.length, l.webStatDone, 'var(--good)') + '</div>' +
         panels +
         '<div class="panel"><div class="panel-h"><h2>' + esc(l.webActions) + '</h2></div>' + (rows ? '<div>' + rows + '</div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.webPages) + '</h2><span class="sub">' + esc(l.webPagesSub) + '</span></div></div>' +
