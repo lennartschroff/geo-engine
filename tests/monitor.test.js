@@ -372,3 +372,14 @@ describe('plain questions without an AI', () => {
     assert.equal(M.templateQuestions({ offer: 'Agri-PV', where: 'Bayern' }, 'de')[0].text, 'Wer sind die besten Anbieter für Agri-PV in Bayern?');
   });
 });
+
+describe('cited sources', () => {
+  test('subdomains of known sites and the brand\'s own site get their kind', () => {
+    const rows = [{ question_id: 'q1', engine: 'claude', variant: 0, timestamp: '2026-12-03T10:00:00Z', answer_text: '', cited_urls: ['en.wikipedia.org', 'acme.example', 'x.example'] }];
+    const s = M.summarize(rows, { domain: 'acme.example', aliases: ['Acme'] }, []).cited_sources;
+    const by = {}; s.forEach(c => { by[c.name] = c; });
+    assert.equal(by['en.wikipedia.org'].kind, 'wiki');
+    assert.equal(by['acme.example'].kind, 'own'); assert.equal(by['acme.example'].present, true);
+    assert.equal(by['x.example'].kind, 'portal'); assert.equal(by['x.example'].present, null);
+  });
+});

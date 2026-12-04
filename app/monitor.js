@@ -269,14 +269,26 @@
       });
     return out;
   }
-  function buildCitedSources(rows) {
+  // Subdomains count too ("en.wikipedia.org" is an encyclopedia). The brand's
+  // own site is "own" and, being its own site, always has the brand on it.
+  const sameSite = (d, base) => !!base && (d === base || d.endsWith('.' + base));
+  function kindOf(d, ownDomain) {
+    if (sameSite(d, ownDomain)) return 'own';
+    const k = Object.keys(KNOWN_KINDS).find(base => sameSite(d, base));
+    return k ? KNOWN_KINDS[k] : 'portal';
+  }
+  function buildCitedSources(rows, ownDomain) {
     const per = {};
     rows.forEach(r => r.cited_urls.forEach(d => {
       if (!d) return;
       per[d] = per[d] || { cites: 0, qs: new Set() };
       per[d].cites++; per[d].qs.add(r.question_id);
     }));
-    return Object.keys(per).map(d => ({ name: d, kind: KNOWN_KINDS[d] || 'portal', cites: per[d].cites, qs: per[d].qs.size, present: null, act: 'analyze' }))
+    const own = String(ownDomain || '').toLowerCase().replace(/^www\./, '');
+    return Object.keys(per).map(d => {
+      const kind = kindOf(d, own);
+      return { name: d, kind, cites: per[d].cites, qs: per[d].qs.size, present: kind === 'own' ? true : null, act: kind === 'own' ? 'pages' : 'analyze' };
+    })
       .sort((a, b) => b.cites - a.cites);
   }
   // ---------- Insights from stored answers (no API calls) ----------
@@ -422,7 +434,7 @@
     const trend = buildTrend(rows);
     return {
       results: buildResults(rows, brand.domain || '', brand.aliases || [], competitors || []),
-      cited_sources: buildCitedSources(rows),
+      cited_sources: buildCitedSources(rows, brand.domain),
       trend: trend.map(w => w.rate),
       trend_ci: trend,
       answers: buildAnswers(rows),

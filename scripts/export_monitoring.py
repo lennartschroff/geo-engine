@@ -161,7 +161,21 @@ def build_results(latest: dict[tuple[str, str], sqlite3.Row], own_domain: str,
     return results
 
 
-def build_cited_sources(rows: list[sqlite3.Row]) -> list[dict]:
+def _same_site(domain: str, base: str) -> bool:
+    return bool(base) and (domain == base or domain.endswith("." + base))
+
+
+def source_kind(domain: str, own_domain: str = "") -> str:
+    """Subdomains count too ("en.wikipedia.org" is an encyclopedia); the brand's site is "own"."""
+    if _same_site(domain, own_domain):
+        return "own"
+    for base, kind in KNOWN_KINDS.items():
+        if _same_site(domain, base):
+            return kind
+    return "portal"
+
+
+def build_cited_sources(rows: list[sqlite3.Row], own_domain: str = "") -> list[dict]:
     per_domain: dict[str, dict] = defaultdict(lambda: {"cites": 0, "qs": set()})
     for row in rows:
         for url in json.loads(row["cited_urls"]):
@@ -170,13 +184,15 @@ def build_cited_sources(rows: list[sqlite3.Row]) -> list[dict]:
                 continue
             per_domain[domain]["cites"] += 1
             per_domain[domain]["qs"].add(row["question_id"])
-    sources = [
-        {
-            "name": domain, "kind": KNOWN_KINDS.get(domain, "portal"),
-            "cites": d["cites"], "qs": len(d["qs"]), "present": None, "act": "analyze",
-        }
-        for domain, d in per_domain.items()
-    ]
+    own = (own_domain or "").lower().removeprefix("www.")
+    sources = []
+    for domain, d in per_domain.items():
+        kind = source_kind(domain, own)
+        sources.append({
+            "name": domain, "kind": kind, "cites": d["cites"], "qs": len(d["qs"]),
+            # The brand's own site always has the brand on it.
+            "present": True if kind == "own" else None, "act": "pages" if kind == "own" else "analyze",
+        })
     sources.sort(key=lambda s: -s["cites"])
     return sources
 
@@ -255,7 +271,7 @@ def main() -> int:
         "_comment": "Exported from monitoring/runs.sqlite by scripts/export_monitoring.py — "
                     "real data, not demo data. 'r' codes: c=cited, m=mentioned, a=absent, n=not run for that engine.",
         "results": build_results(latest, own_domain, brand_aliases, competitors),
-        "cited_sources": build_cited_sources(rows),
+        "cited_sources": build_cited_sources(rows, own_domain),
         "trend": [w["rate"] for w in trend],
         "trend_ci": trend,
         "answers": build_answers(rows),

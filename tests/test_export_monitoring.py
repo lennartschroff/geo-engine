@@ -118,6 +118,13 @@ class TestBuildCitedSources:
         sources = build_cited_sources(rows)
         assert sources[0]["kind"] == "wiki"
 
+    def test_subdomain_of_known_domain_and_own_site(self):
+        rows = make_db([row("q1", "claude", "t1", mentioned=0, cited_urls=["en.wikipedia.org", "www.acme.example"])])
+        by_name = {s["name"]: s for s in build_cited_sources(rows, "acme.example")}
+        assert by_name["en.wikipedia.org"]["kind"] == "wiki"
+        assert by_name["www.acme.example"]["kind"] == "own"
+        assert by_name["www.acme.example"]["present"] is True
+
     def test_unknown_domain_defaults_to_portal(self):
         rows = make_db([row("q1", "claude", "t1", mentioned=0, cited_urls=["totally-unknown-site.example"])])
         sources = build_cited_sources(rows)
