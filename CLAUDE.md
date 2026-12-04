@@ -13,6 +13,9 @@ GEO Engine measures whether ChatGPT, Claude and Gemini mention a brand, shows th
 - Website check in the app: the visitor's assistant fetches the pages (Gemini URL context or Claude web fetch), because the CSP allows no other hosts; `scripts/audit_crawl.py` stays the developer path
 - `scripts/`: crawl, scoring, findings, export, import helpers
 - `monitoring/`: `run.py` and its helpers (mention detection, cost estimate, variants, schedule)
+- `scripts/import_target.py`: unpacks a `target.json` saved in the app into `targets/<brand>/`; the monitoring workflow runs it, so a copy of the repo checks its owner's brand (`docs/WEEKLY_CHECKS.md`)
+- `tests/ui/`: Playwright clicks through every page (CI job `ui`; skipped locally without Playwright)
+- Writing (articles, page rewrites) uses Claude Opus with thinking (`WRITE_CFG` in `app/app.js`); monitoring stays on the cheaper model
 
 ## Rules
 - Write code, comments, commit messages and docs in English. Interface text lives in `app/i18n.js` in English and German.

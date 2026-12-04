@@ -103,14 +103,14 @@ No API key is needed until you want real monitoring data.
 2. Starter questions are generated from the topics (`scripts/generate_questions.py` does the same for the JSON files). Reword them the way your customers actually ask.
 3. Fill the Library with real facts: type them in, or use *Import from your own content* with pasted text or a `.txt`, `.md` or `.html` file. Every suggestion is a sentence from your text, and only what you accept is saved. For Word or PDF, convert first with `python3 scripts/extract_text.py file.docx` (PDF needs `pip install pypdf==6.21.4`).
 4. Audit your website as shown above.
-5. For real visibility data, see [Real monitoring](#real-monitoring).
+5. For real visibility data, see [Real monitoring](#real-monitoring). For checks every week without keeping the app open, follow [docs/WEEKLY_CHECKS.md](docs/WEEKLY_CHECKS.md): save your setup as `target.json`, put it in your own copy of this repository and add your API key as a secret.
 
 ## From blocks to an article
 
 Blocks keep facts precise, but a stack of blocks doesn't read well. Under *Content → Write*:
 
 1. **Compose:** the app arranges the blocks into an article without AI: the question as title, the answer first, then background, figures, an example, the quote and an FAQ. No wording changes.
-2. **Polish:** copy the prepared prompt into ChatGPT, Claude or Gemini and paste the result back. The prompt asks for natural, self-contained sentences and forbids adding or removing facts. The app itself sends nothing.
+2. **Write:** with an assistant connected, one click writes the article: Claude Opus (about 5–10 cents), otherwise ChatGPT or Gemini. Without a key, copy the prepared prompt into any AI chat and paste the result back. The brief asks for connected paragraphs, question subheadings and the answer first, and forbids adding facts: what the blocks don't say becomes a `[placeholder]`. The demo has a worked example (*Write → Show the example*).
 3. **Check:** the app compares the polished text with the blocks. Numbers (in any format, also spelled out), acronyms, brand and competitor names and quotes must all survive; new numbers or names are flagged as possibly invented; dropped blocks are flagged; readability checks look for an answer up front, short sentences, paragraphs that stand alone, subheadings and a year. Export unlocks once the flags are fixed or you confirm you've checked them. The HTML export carries FAQPage structured data matching the visible FAQ.
 
 ## Real monitoring

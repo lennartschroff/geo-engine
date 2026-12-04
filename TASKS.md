@@ -11,6 +11,24 @@ how reversible / how much it touches running behavior.
 
 ## Next session — pick up here
 
+Later on 2026-12-04 ("next level"), all pushed:
+- Sources: list of outside sites the assistants read while naming someone else, with
+  the competitors named there and what to do by kind of site.
+- Weekly checks for anyone: the app saves `target.json`; the monitoring workflow
+  unpacks it (`scripts/import_target.py`); guide in `docs/WEEKLY_CHECKS.md`. Owner to do:
+  tick *Settings → Template repository* on GitHub so "Use this template" appears.
+- Exported answers carry links and the named flag, so results loaded from GitHub fill
+  findings and the outside-sites list.
+- Changes inside normal variation show as "≈" / "not clear yet" (overview, impact).
+- Writing: Claude Opus with thinking writes articles (Sonnet invented small claims in a
+  test); stricter brief; fact check ignores small counts as words and trade acronyms;
+  the written article shows as an article with [placeholders] marked; demo example
+  (`data/demo_article.json`, regenerate if blocks.json or the brief change).
+- Website: "Write a better version" per checked page (Claude Opus with web fetch, about
+  13 cents in a test, or Gemini).
+- CI job `ui`: Playwright clicks every page (demo/own, EN/DE, desktop/phone). It found
+  the phone menu staying open on the current page (fixed).
+
 Left off 2026-12-04. The owner clicked through the app with a test brand (a large software company, only in
 the browser, not stored in the repo) and found bugs; fixed and pushed the same day:
 - Setup: a new company no longer inherits personas, topics, competitors and questions
