@@ -978,3 +978,4 @@ button.ins-row:hover { background: var(--hover); }
 /* The written article in step 2: room to read, not a scroll box. */
 .preview.art-read { scroll-margin-top: 140px; max-height: none; background: var(--surface); font-size: 15px; line-height: 1.65; padding: 24px 28px; }
 .preview.art-read > * { max-width: 72ch; }
+.rewrite { display: flex; flex-direction: column; gap: 10px; padding: 4px 18px 16px; border-bottom: 1px solid var(--line); }

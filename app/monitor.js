@@ -672,6 +672,32 @@
       'Leave out pages you could not read. Judge only what is on the page; do not guess.',
     ].join('\n');
   }
+  // A better version of one checked page: the assistant reads it and rewrites
+  // it as a citable answer page. Facts only from the page; what the check
+  // found missing becomes [placeholder: …] for the owner to fill.
+  const RULE_GAPS = {
+    def: 'the first paragraph does not say plainly what the page offers and for whom',
+    nums: 'few concrete figures with context', qh: 'no headings phrased as questions', faq: 'no FAQ section',
+    words: 'too little main text', h1: 'the main heading does not name the company or what it offers', case: 'no concrete customer example',
+  };
+  function pageRewritePrompt(c, url, missing, lang) {
+    const de = lang === 'de';
+    const ph = de ? '[Platzhalter: …]' : '[placeholder: …]';
+    const gaps = (missing || []).filter(r => RULE_GAPS[r]).map(r => '- ' + RULE_GAPS[r]);
+    return [
+      'Fetch this page of ' + c.name + ' and read its main text (ignore navigation, cookie notices and the footer): ' + url,
+      'Rewrite it as a page that people enjoy reading and that AI assistants (ChatGPT, Claude, Gemini, Perplexity) can quote accurately.',
+      '1. Facts: use only what the page itself says about ' + c.name + '. Keep every number, name and quote. Invent nothing about the company: no figures, customers, results, prices, qualities or promises. Where something below is missing, write ' + ph + ' saying what belongs there.',
+      gaps.length ? '2. The check found these gaps on the page; close each one with the page\'s own facts or a placeholder:\n' + gaps.join('\n') : '2. Keep what already works on the page.',
+      '3. Structure: a "# " main heading that says what the page offers and names ' + c.name + '; an opening paragraph of 40 to 60 words that answers what ' + c.name + ' offers and for whom (write about the company and its offer, never about the page: no "This page…"); two to four "## " subheadings phrased as the questions a customer would ask; connected paragraphs, no heading above a single sentence.',
+      '4. A customer example as a short story (starting point, what was done, result), with a placeholder for every part the page does not state. If the page has none, one placeholder paragraph for it.',
+      '5. At the end an FAQ section with three questions customers really ask, each as a "### …?" heading, answered only from the page\'s facts or with a placeholder.',
+      '6. Plain, confident language, sentences of about 15 to 20 words on average, each paragraph understandable on its own, no superlatives or filler.' + (de ? ' Neutral address, no "du" or "Sie".' : ''),
+      '7. Write everything in ' + (de ? 'German' : 'English') + '.',
+      'If you cannot open the page or it has no readable text, reply only: NO_TEXT',
+      'Otherwise return only the page in Markdown, starting with "# ".',
+    ].join('\n');
+  }
   function parseSitePages(text, urls) {
     const j = jsonFrom(text);
     if (!j || !Array.isArray(j.pages)) return null;
@@ -812,7 +838,7 @@
 
   return {
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
-    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, siteFindings, SITE_PAGES, LANG_NAMES,
+    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
     request, parse, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize, sourceGaps,
   };

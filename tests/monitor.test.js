@@ -424,3 +424,16 @@ describe('site check', () => {
     assert.equal(M.siteNoTextFinding('https://acme.example/').priority, 'high');
   });
 });
+
+describe('page rewrite prompt', () => {
+  test('names the page, the gaps found and the placeholder form of the language', () => {
+    const p = M.pageRewritePrompt({ name: 'Acme' }, 'https://acme.de/dach', ['faq', 'case', 'nope'], 'de');
+    assert.match(p, /https:\/\/acme\.de\/dach/);
+    assert.match(p, /no FAQ section/); assert.match(p, /no concrete customer example/);
+    assert.match(p, /\[Platzhalter: …\]/); assert.match(p, /in German/); assert.match(p, /NO_TEXT/);
+    assert.doesNotMatch(p, /nope/);
+  });
+  test('a page without gaps keeps what works', () => {
+    assert.match(M.pageRewritePrompt({ name: 'Acme' }, 'https://acme.de', [], 'en'), /Keep what already works/);
+  });
+});

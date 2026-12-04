@@ -437,6 +437,13 @@ window.makeStrings = (b) => {
       chip: { cited: 'Cited', mentioned: 'Named', absent: 'Absent' },
       polish: { sub: e => e + ' turns the blocks into a flowing article. It may not invent anything: step 3 checks every number, name and quote against your blocks.' + (e === 'Claude' ? ' Written with Claude Opus, about 5–10 cents per article, takes up to 2 minutes.' : ''),
         btn: e => 'Write the article with ' + e, again: e => 'Write it again with ' + e, busy: e => e + ' is writing the article…', failed: 'The answer could not be used. Please try again.', edit: 'Edit the text', read: 'Show as article' },
+      rewrite: {
+        btn: 'Write a better version', show: 'Show the new version', again: 'Write it again', close: 'Close',
+        cost: e => e === 'Claude' ? 'Claude Opus reads the page and rewrites it: about 10–20 cents, up to 2 minutes.' : e + ' reads the page and rewrites it: free on the free tier, up to 2 minutes.',
+        busy: e => e + ' is reading the page and writing a new version… (up to 2 minutes)',
+        note: (e, d) => 'New version by ' + e + ' on ' + d + ', from the page\'s own text. It invents nothing: what the page doesn\'t say is a [placeholder]. Fill those in, then replace the page text.',
+        failed: 'The assistant could not read this page or gave no usable text. Please try again.',
+      },
       example: {
         title: 'See an example first',
         text: (q, n) => 'From the question “' + q + '” and ' + n + ' blocks to a finished article, written by Claude and checked against the blocks.',
@@ -1099,6 +1106,13 @@ window.makeStrings = (b) => {
       chip: { cited: 'Zitiert', mentioned: 'Genannt', absent: 'Fehlt' },
       polish: { sub: e => e + ' macht aus den Bausteinen einen zusammenhängenden Artikel. Erfinden darf er nichts: Schritt 3 prüft jede Zahl, jeden Namen und jedes Zitat gegen deine Bausteine.' + (e === 'Claude' ? ' Geschrieben mit Claude Opus, etwa 5–10 Cent pro Artikel, dauert bis zu 2 Minuten.' : ''),
         btn: e => 'Artikel mit ' + e + ' ausformulieren', again: e => 'Neu ausformulieren mit ' + e, busy: e => e + ' schreibt den Artikel…', failed: 'Mit der Antwort ließ sich nichts anfangen. Bitte versuch es noch einmal.', edit: 'Text bearbeiten', read: 'Als Artikel anzeigen' },
+      rewrite: {
+        btn: 'Bessere Fassung schreiben', show: 'Neue Fassung zeigen', again: 'Neu schreiben', close: 'Schließen',
+        cost: e => e === 'Claude' ? 'Claude Opus liest die Seite und schreibt sie neu: etwa 10–20 Cent, bis zu 2 Minuten.' : e + ' liest die Seite und schreibt sie neu: in der kostenlosen Stufe gratis, bis zu 2 Minuten.',
+        busy: e => e + ' liest die Seite und schreibt eine neue Fassung… (bis zu 2 Minuten)',
+        note: (e, d) => 'Neue Fassung von ' + e + ' vom ' + d + ', aus dem Text der Seite selbst. Erfunden ist nichts: Was die Seite nicht hergibt, steht als [Platzhalter] da. Die ausfüllen, dann den Seitentext ersetzen.',
+        failed: 'Der Assistent konnte die Seite nicht lesen oder lieferte keinen brauchbaren Text. Bitte versuch es noch einmal.',
+      },
       example: {
         title: 'Erst ein Beispiel ansehen',
         text: (q, n) => 'Von der Frage „' + q + '“ und ' + n + ' Bausteinen zum fertigen Artikel, geschrieben von Claude und gegen die Bausteine geprüft.',

@@ -303,6 +303,7 @@
   // AI first draft in the studio (TASKS.md I13): busy = engine id, for = question id.
   const DRAFT_AI = { busy: null, for: null, error: null };
   const POLISH_AI = { busy: null, for: null, error: null, token: 0 };
+  const REWRITE_AI = { busy: null, for: null, error: null, token: 0 };
   window.addEventListener('beforeunload', e => { if (RUN.status === 'running') { e.preventDefault(); e.returnValue = ''; } });
 
   const MONITOR = window.GEO_MONITOR;
@@ -779,7 +780,7 @@
       libCat: 'all', libType: 'all', writeStep: 1, allBlocks: false, selectedQ: DEFAULT_Q,
       brief: '', newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
-      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {},
+      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null,
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false,
       // Redesign: overlays, filters, sorting. Not persisted.
@@ -802,14 +803,15 @@
           // Unreviewed suggestions survive a reload, so review work isn't lost.
           importCands: Array.isArray(v.importCands) ? v.importCands : [], importSource: typeof v.importSource === 'string' ? v.importSource : '',
           polished: v.polished && typeof v.polished === 'object' ? v.polished : {}, factConfirm: v.factConfirm && typeof v.factConfirm === 'object' ? v.factConfirm : {},
-          radarHidden: v.radarHidden && typeof v.radarHidden === 'object' ? v.radarHidden : {}, radarTracked: v.radarTracked && typeof v.radarTracked === 'object' ? v.radarTracked : {}
+          radarHidden: v.radarHidden && typeof v.radarHidden === 'object' ? v.radarHidden : {}, radarTracked: v.radarTracked && typeof v.radarTracked === 'object' ? v.radarTracked : {},
+          rewrites: v.rewrites && typeof v.rewrites === 'object' ? v.rewrites : {}
         };
       } catch (e) { return {}; }
     }
     function persist() {
       try {
         window.localStorage.setItem('geo-engine:lang', state.lang);
-        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, importCands: state.importCands, importSource: state.importSource, polished: state.polished, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked }));
+        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, importCands: state.importCands, importSource: state.importSource, polished: state.polished, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites }));
       } catch (e) { /* storage unavailable – state stays in memory */ }
     }
     // fx names the one element that should play its entrance animation on
@@ -1393,7 +1395,9 @@
         const col = g.score < 50 ? 'var(--st-absent)' : 'var(--viz-1)';
         return '<div class="row pgrid"><div style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-weight:500">' + esc(g[state.lang]) + '</span><span class="small muted" style="overflow-wrap:anywhere">' + esc(BRAND.domain + g.path) + '</span></div>' +
           '<div style="display:flex;align-items:center;gap:10px;padding-top:4px"><div class="bar-t" style="flex-grow:1"><div style="width:' + g.score + '%;background:' + col + '"></div></div><span class="mono s13" style="width:26px;text-align:right">' + g.score + '</span></div>' +
-          '<span style="display:flex;flex-wrap:wrap;gap:4px">' + g.missing.map(m => '<span class="badge" style="background:var(--soft);color:var(--fg2)">' + esc(l.miss[m]) + '</span>').join('') + '</span></div>';
+          '<span style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">' + g.missing.map(m => '<span class="badge" style="background:var(--soft);color:var(--fg2)">' + esc(l.miss[m]) + '</span>').join('') +
+          (mode === 'own' && g.url && rewriteEngine() ? '<button class="btn sm plain" style="margin-left:auto" data-tt="' + esc(l.ui.rewrite.cost(engineName(rewriteEngine()))) + '" ' + click(() => state.rewriteOpen === g.url ? set({ rewriteOpen: null }) : state.rewrites[g.url] ? set({ rewriteOpen: g.url }) : rewritePage(g)) + '>' + ic('write', 13) + esc(state.rewriteOpen === g.url && state.rewrites[g.url] ? l.ui.rewrite.close : state.rewrites[g.url] ? l.ui.rewrite.show : l.ui.rewrite.btn) + '</button>' : '') + '</span></div>' +
+          (mode === 'own' && g.url ? rewritePanel(g) : '');
       }).join('');
       const avg = P.length ? Math.round(P.reduce((x, g) => x + g.score, 0) / P.length) : 0;
       const doneN = A.filter(a => state.auditDone[a.id]).length;
@@ -1998,6 +2002,43 @@
     // Two requests with the visitor's key (Gemini first, it's free): home page
     // and robots.txt, then the most important pages. See MONITOR.siteLinksPrompt.
     const siteEngine = () => ['gemini', 'claude'].find(x => KEYS[x]) || null;
+    // A better version of one checked page, written from the page itself.
+    // Claude (Opus, which reads the page with web fetch) writes best; Gemini
+    // reads it with URL context and is free.
+    const rewriteEngine = () => ['claude', 'gemini'].find(x => KEYS[x]) || null;
+    async function rewritePage(g) {
+      const id = rewriteEngine();
+      if (!id || REWRITE_AI.busy) return;
+      const token = ++REWRITE_AI.token;
+      Object.assign(REWRITE_AI, { busy: id, for: g.url, error: null });
+      set({ rewriteOpen: g.url });
+      const c = { name: own.brand.name };
+      let text = '', err = null;
+      try {
+        const cfg = Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 4000, fetch_pages: 1 }, WRITE_CFG[id] || {});
+        const r = await MONITOR.callEngine(id, cfg, MONITOR.pageRewritePrompt(c, g.url, g.missing, state.lang), KEYS[id], { timeoutMs: 240000 });
+        text = /^\s*NO_TEXT/.test(r.answer_text || '') ? '' : CORE.cleanPolished(r.answer_text);
+      } catch (e) { err = e; }
+      if (token !== REWRITE_AI.token) return;
+      REWRITE_AI.busy = null;
+      if (!text.trim() || text.trim().length < 120) { REWRITE_AI.error = err ? runErrorText(id, err) : L().ui.rewrite.failed; render(); return; }
+      const m = Object.assign({}, state.rewrites); m[g.url] = { text, lang: state.lang, date: new Date().toISOString().slice(0, 10), engine: id };
+      set({ rewrites: m });
+    }
+    function rewritePanel(g) {
+      const X = L().ui.rewrite; const done = state.rewrites[g.url];
+      const busy = REWRITE_AI.busy && REWRITE_AI.for === g.url;
+      if (state.rewriteOpen !== g.url && !busy) return '';
+      const close = click(() => set({ rewriteOpen: null }));
+      return '<div class="rewrite">' +
+        (busy ? '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s14">' + esc(X.busy(engineName(REWRITE_AI.busy))) + '</span></div>'
+          : REWRITE_AI.error && REWRITE_AI.for === g.url && !done ? '<p class="s13 warn" style="margin:0">' + esc(REWRITE_AI.error) + '</p>'
+            : done ? '<p class="s13 muted" style="margin:0">' + esc(X.note(engineName(done.engine), done.date)) + '</p><div class="preview art-read">' + markPlaceholdersHtml(CORE.mdToHtml(done.text)) + '</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" ' + click(() => copyToClipboard(done.text, 'rw-md')) + '>' + esc(state.copied === 'rw-md' ? L().copied : L().artCopyMd) + '</button>' +
+              '<button class="btn sm plain" ' + click(() => copyToClipboard(CORE.articleToHtml(done.text, done.lang), 'rw-html')) + '>' + esc(state.copied === 'rw-html' ? L().copied : L().artCopyHtml) + '</button>' +
+              (rewriteEngine() ? '<button class="btn sm plain" ' + click(() => rewritePage(g)) + '>' + esc(X.again) + '</button>' : '') + '</div>' : '') +
+        (busy ? '' : '<button class="link s13" style="align-self:flex-start" ' + close + '>' + esc(X.close) + '</button>') + '</div>';
+    }
     const ownWebsite = () => own ? ((own.about && own.about.website) || own.brand.domain || '') : '';
     async function checkSite() {
       if (mode !== 'own' || SITE_CHECK.busy || !ownWebsite()) return;
