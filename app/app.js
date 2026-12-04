@@ -489,7 +489,19 @@
       return { id, label_en: t.label, label_de: t.label, keywords: t.keywords.length ? t.keywords : [t.label.toLowerCase()] };
     });
     const catFor = label => (cats.find(x => x.label_en === label) || cats[0]).id;
-    const questions = OB.sugg.questions.filter((q, i) => OB.picked[i]).map((q, i) => ({ id: 'q' + (i + 1), nr: i + 1, text: q.text, categories: [catFor(q.topic)], key: true, schedule: 'weekly', persona: q.persona || null, lang: q.lang || '' }));
+    // Editing: a question that stays keeps its id, so its answers, drafts and
+    // published pages stay attached to it. New questions get fresh ids.
+    const prev = OB.edit && own ? own : null;
+    const qKey = t => MONITOR.normalize(t);
+    const oldIds = {}; ((prev && prev.questions) || []).forEach(q => { oldIds[qKey(q.text)] = q.id; });
+    let nextNr = ((prev && prev.questions) || []).reduce((m, q) => Math.max(m, Number(String(q.id).replace(/\D/g, '')) || 0), 0);
+    const takenIds = new Set();
+    const questions = OB.sugg.questions.filter((q, i) => OB.picked[i]).map((q, i) => {
+      let id = oldIds[qKey(q.text)];
+      if (!id || takenIds.has(id)) id = 'q' + (++nextNr);
+      takenIds.add(id);
+      return { id, nr: i + 1, text: q.text, categories: [catFor(q.topic)], key: true, schedule: 'weekly', persona: q.persona || null, lang: q.lang || '' };
+    });
     const personas = activePersonas().map(p => ({ id: p.id, name: p.name.trim(), who: p.who || '', lang: p.lang }));
     const domain = c.website.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase();
     const brand = { name: c.name, short: c.name, domain, city: c.where, aliases: MONITOR.brandAliases(c.name) };
@@ -498,8 +510,25 @@
     own.about = { website: c.website, offer: c.offer, where: c.where };
     own.personas = personas;
     own.runList = questions.map(q => q.id);
+    // Same company (name and website unchanged): keep what belongs to it.
+    // Another company starts empty, so nothing of the old one shows up.
+    const same = !!prev && prev.brand && prev.brand.name.trim().toLowerCase() === brand.name.toLowerCase() && (prev.brand.domain || '') === domain;
+    if (prev) {
+      own.id = prev.id;
+      if (same) {
+        ['repeats', 'radarSeen', 'audit', 'pages', 'blocks'].forEach(k => { if (prev[k] !== undefined) own[k] = prev[k]; });
+        const kept = new Set(questions.map(q => q.id));
+        own.runs = MONITOR.redetect((prev.runs || []).filter(r => kept.has(r.question_id)), brand.aliases, own.competitors);
+        const pd = prev.demo || {};
+        const pieces = (pd.pieces || []).map(x => Object.assign({}, x, { qs: (x.qs || []).filter(id => kept.has(id)) })).filter(x => x.qs.length);
+        own.demo = Object.assign({}, own.demo, own.runs.length ? MONITOR.summarize(own.runs, brand, own.competitors) : {}, { pieces, radar: pd.radar || null });
+      }
+    }
     saveOwn(own);
-    try { window.localStorage.removeItem('geo-engine:v1:own'); window.sessionStorage.setItem('geo-engine:setup-later', '1'); } catch (e) { /* storage unavailable */ }
+    try {
+      if (!same) window.localStorage.removeItem('geo-engine:v1:own');
+      window.sessionStorage.setItem('geo-engine:setup-later', '1');
+    } catch (e) { /* storage unavailable */ }
     OB = null;
     mode = 'own'; saveMode('own');
     AUTO_CHECK = !!check && connectedIds().length > 0;
