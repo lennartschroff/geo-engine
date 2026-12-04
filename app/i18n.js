@@ -79,7 +79,7 @@ window.makeStrings = (b) => {
     missingShort: (n, t) => 'absent ' + n + '/' + (t || 3),
 
     // ----- questions -----
-    questionsSub: n => 'Your ' + n + ' key questions are checked every week. Switch on more questions whenever they matter to you.',
+    questionsSub: n => 'Your ' + n + ' key questions are part of every check; checking once a week is enough. Switch on more questions whenever they matter to you.',
     newQLabel: 'New question',
     newQPh: 'A question your customers ask…',
     topicLabel: 'Topic',
@@ -90,7 +90,7 @@ window.makeStrings = (b) => {
     scopeMore: 'More (35)',
     scopeCustom: n => 'Yours (' + n + ')',
     all: 'All',
-    metaKey: 'Key · every week',
+    metaKey: 'Key question',
     metaCustom: 'Yours',
     metaManual: 'On demand',
     comp: 'named most often instead: ',
@@ -144,6 +144,7 @@ window.makeStrings = (b) => {
       study: 'Publish your own data', watch: 'Keep an eye on it', paper: 'Co-author a publication', profile: 'Set up a member profile',
     },
     srcNote: 'Demo data. With real monitoring, this list comes from the links inside the assistants\' answers.',
+    srcNoteOwn: 'From the links in the answers to your checks. Gemini on the free tier returns no links; Claude and ChatGPT do.',
 
     // ----- website -----
     webTitle: 'Website audit',
@@ -178,6 +179,7 @@ window.makeStrings = (b) => {
     tooEarly: 'wait a few weeks',
     pieceMeta: (t, w) => t + ', ' + w + (w === 1 ? ' week' : ' weeks') + ' ago',
     ptypes: { guide: 'Guide', article: 'Article', faq: 'FAQ page' },
+    impNoteOwn: 'A rise after publishing is a correlation, not proof. Give each page at least 4 weeks before judging it.',
     impNote: 'Demo data. A rise after publishing is a correlation, not proof. Give each piece at least 4 weeks before judging it.',
     answerVariant: 'Rephrased prompt',
     answerDemo: 'Demo answer, hand-written',
@@ -192,6 +194,7 @@ window.makeStrings = (b) => {
     impCiAlt: rows => 'Weekly mention rate with 95% range: ' + rows.map(r => r.week + ' ' + r.rate + '% (' + r.lo + '–' + r.hi + '%)').join(', ') + '.',
 
     // ----- library -----
+    libEmpty: 'No blocks yet. Add your first one below, or paste text from your website and let the app suggest blocks.',
     libSub: (n, r) => n + ' blocks, ' + r + ' backed by a source and ' + (n - r) + ' still waiting for content. Choose a topic to see what fits it.',
     libReady: 'Ready to use · sorted by open questions',
     libRec: c => 'Recommended blocks · ' + c,
@@ -206,7 +209,7 @@ window.makeStrings = (b) => {
     importTitle: 'Import from your own content',
     importTextLabel: 'Text to import',
     importPh: 'Paste text from your website, a case study, a talk transcript…',
-    importHint: 'Suggests blocks from sentences in your text: definitions, figures, cases, quotes, Q&A pairs. Nothing is saved until you accept it. Stays in this browser. Word or PDF? Run python scripts/extract_text.py yourfile.docx first, then load the .txt.',
+    importHint: 'Suggests blocks from sentences in your text: definitions, figures, cases, quotes, Q&A pairs. Nothing is saved until you accept it. Stays in this browser. Word or PDF? Copy the text and paste it here.',
     importSuggest: 'Suggest blocks',
     importFile: 'Or load a file (.txt, .md, .html)…',
     importFound: n => n + ' suggestions. Check each one: right type, right topic, still true?',
@@ -240,6 +243,7 @@ window.makeStrings = (b) => {
     why: 'Reasoning',
     closesGaps: 'Questions this would cover',
     startDraft: 'Open the editor →',
+    reasonNoRuns: 'Nothing has been checked yet, so there are no gaps to rank. Run a check first; then this suggests the topic with the largest gaps.',
     reasonNone: 'No open gap on this topic right now. Writing about it still helps, but other topics come first.',
     reason: (g, k, a, t, top) => 'Covers ' + g + ' active questions' + (k ? ', ' + k + ' of them key questions' : '') + '. Across those, ' + b + ' is absent from ' + a + ' of ' + t + ' assistant answers.' + (top ? ' No other topic has more open gaps.' : ''),
     inventory: (n, miss) => n + ' fitting blocks in the library. ' + (miss.length ? 'Missing types: ' + miss.join(', ') + '.' : 'Every block type is covered.'),
@@ -430,6 +434,9 @@ window.makeStrings = (b) => {
       scoreRing: 'GEO score',
       scopeKey: 'Key', scopeMore: 'More', scopeCustom: 'Yours', toggleOff: 'Switch off',
       chip: { cited: 'Cited', mentioned: 'Named', absent: 'Absent' },
+      noChecks: { title: 'No check yet', btn: 'Go to checks', dev: 'For developers: load results from a script run',
+        sources: 'The sources come from the links in the assistants\' answers. Run your first check and they show up here.',
+        impact: 'This page compares how often you are named before and after you publish a page. It needs at least one check to start from.' },
       site: {
         title: 'Check your website', text: (w, e) => e + ' reads ' + w + ' and up to 6 of its most important pages, and checks whether an AI assistant could quote them.',
         btn: 'Check website', again: 'Check again',
@@ -711,7 +718,7 @@ window.makeStrings = (b) => {
     missingShort: (n, t) => 'fehlt ' + n + '/' + (t || 3),
 
     // ----- Fragen -----
-    questionsSub: n => 'Deine ' + n + ' Kernfragen werden jede Woche geprüft. Weitere Fragen kannst du jederzeit dazuschalten.',
+    questionsSub: n => 'Deine ' + n + ' Kernfragen sind bei jeder Prüfung dabei; einmal pro Woche prüfen reicht. Weitere Fragen kannst du jederzeit dazuschalten.',
     newQLabel: 'Neue Frage',
     newQPh: 'Eine Frage, die deine Kunden stellen …',
     topicLabel: 'Thema',
@@ -722,7 +729,7 @@ window.makeStrings = (b) => {
     scopeMore: 'Weitere (35)',
     scopeCustom: n => 'Eigene (' + n + ')',
     all: 'Alle',
-    metaKey: 'Kernfrage · wöchentlich',
+    metaKey: 'Kernfrage',
     metaCustom: 'Eigene',
     metaManual: 'Bei Bedarf',
     comp: 'stattdessen am häufigsten genannt: ',
@@ -775,6 +782,7 @@ window.makeStrings = (b) => {
       study: 'Eigene Daten veröffentlichen', watch: 'Im Blick behalten', paper: 'Gemeinsam publizieren', profile: 'Mitgliedsprofil anlegen',
     },
     srcNote: 'Demo-Daten. Mit echtem Monitoring entsteht diese Liste aus den Links in den Antworten der Assistenten.',
+    srcNoteOwn: 'Aus den Links in den Antworten deiner Prüfungen. Gemini liefert in der kostenlosen Stufe keine Links, Claude und ChatGPT schon.',
 
     // ----- Website -----
     webTitle: 'Website-Audit',
@@ -809,6 +817,7 @@ window.makeStrings = (b) => {
     tooEarly: 'noch ein paar Wochen warten',
     pieceMeta: (t, w) => t + ', vor ' + w + (w === 1 ? ' Woche' : ' Wochen'),
     ptypes: { guide: 'Leitfaden', article: 'Artikel', faq: 'FAQ-Seite' },
+    impNoteOwn: 'Ein Anstieg nach einer Veröffentlichung ist eine Korrelation, kein Beweis. Gib jeder Seite mindestens 4 Wochen, bevor du sie bewertest.',
     impNote: 'Demo-Daten. Ein Anstieg nach einer Veröffentlichung ist eine Korrelation, kein Beweis. Jedem Beitrag mindestens 4 Wochen geben.',
     answerVariant: 'Umformulierte Frage',
     answerDemo: 'Demo-Antwort, von Hand geschrieben',
@@ -823,6 +832,7 @@ window.makeStrings = (b) => {
     impCiAlt: rows => 'Wöchentliche Nennungsrate mit 95-%-Bereich: ' + rows.map(r => r.week + ' ' + r.rate + ' % (' + r.lo + '–' + r.hi + ' %)').join(', ') + '.',
 
     // ----- Bibliothek -----
+    libEmpty: 'Noch keine Bausteine. Leg unten den ersten an oder füg Text von deiner Website ein und lass dir Bausteine vorschlagen.',
     libSub: (n, r) => n + ' Bausteine, davon ' + r + ' mit Quelle und ' + (n - r) + ' noch ohne Inhalt. Wähle ein Thema, um zu sehen, was passt.',
     libReady: 'Einsatzbereit · nach offenen Fragen sortiert',
     libRec: c => 'Empfohlene Bausteine · ' + c,
@@ -837,7 +847,7 @@ window.makeStrings = (b) => {
     importTitle: 'Aus eigenen Inhalten importieren',
     importTextLabel: 'Text zum Importieren',
     importPh: 'Text von der Website, aus einer Fallstudie, einem Vortragsmanuskript … einfügen',
-    importHint: 'Schlägt Bausteine aus Sätzen im Text vor: Definitionen, Zahlen, Fälle, Zitate, Frage-Antwort-Paare. Gespeichert wird erst, was du übernimmst. Bleibt in diesem Browser. Word oder PDF? Zuerst python scripts/extract_text.py datei.docx ausführen, dann die .txt laden.',
+    importHint: 'Schlägt Bausteine aus Sätzen im Text vor: Definitionen, Zahlen, Fälle, Zitate, Frage-Antwort-Paare. Gespeichert wird erst, was du übernimmst. Bleibt in diesem Browser. Word oder PDF? Text kopieren und hier einfügen.',
     importSuggest: 'Bausteine vorschlagen',
     importFile: 'Oder Datei laden (.txt, .md, .html) …',
     importFound: n => n + ' Vorschläge. Jeden prüfen: richtiger Typ, richtiges Thema, noch aktuell?',
@@ -871,6 +881,7 @@ window.makeStrings = (b) => {
     why: 'Begründung',
     closesGaps: 'Fragen, die das abdeckt',
     startDraft: 'Editor öffnen →',
+    reasonNoRuns: 'Es wurde noch nichts geprüft, also gibt es noch keine Lücken zum Sortieren. Starte zuerst eine Prüfung, dann schlägt diese Seite das Thema mit den größten Lücken vor.',
     reasonNone: 'Zu diesem Thema gibt es gerade keine offene Lücke. Darüber zu schreiben hilft trotzdem, andere Themen gehen aber vor.',
     reason: (g, k, a, t, top) => 'Deckt ' + g + ' aktive Fragen ab' + (k ? ', davon ' + k + ' Kernfragen' : '') + '. Bei diesen fehlt ' + b + ' in ' + a + ' von ' + t + ' Antworten der Assistenten.' + (top ? ' Kein anderes Thema hat mehr offene Lücken.' : ''),
     inventory: (n, miss) => n + ' passende Bausteine in der Bibliothek. ' + (miss.length ? 'Es fehlen noch: ' + miss.join(', ') + '.' : 'Jeder Bausteintyp ist vorhanden.'),
@@ -1060,6 +1071,9 @@ window.makeStrings = (b) => {
       scoreRing: 'GEO-Score',
       scopeKey: 'Kernfragen', scopeMore: 'Weitere', scopeCustom: 'Eigene', toggleOff: 'Ausschalten',
       chip: { cited: 'Zitiert', mentioned: 'Genannt', absent: 'Fehlt' },
+      noChecks: { title: 'Noch keine Prüfung', btn: 'Zu den Prüfungen', dev: 'Für Entwickler: Ergebnisse aus einem Skript-Lauf laden',
+        sources: 'Die Quellen stammen aus den Links in den Antworten der Assistenten. Starte deine erste Prüfung, dann erscheinen sie hier.',
+        impact: 'Diese Seite vergleicht, wie oft du vor und nach einer Veröffentlichung genannt wirst. Dafür braucht es mindestens eine Prüfung als Ausgangspunkt.' },
       site: {
         title: 'Website prüfen', text: (w, e) => e + ' liest ' + w + ' und bis zu 6 der wichtigsten Unterseiten und prüft, ob ein KI-Assistent sie zitieren könnte.',
         btn: 'Website prüfen', again: 'Erneut prüfen',

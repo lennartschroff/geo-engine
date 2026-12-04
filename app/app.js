@@ -1292,11 +1292,20 @@
           '<span class="count-note">' + esc(l.ui.shown(rows.length, S.length)) + '</span></div>' : '') +
         (S.length ? '<div class="table-wrap"><div class="scroll"><div style="min-width:860px"><div class="sgrid h thead"><span>' + esc(l.colSource) + '</span><span>' + esc(l.colType) + '</span><span>' + esc(l.colCites) + '</span><span>' + esc(l.colPresent) + '</span><span>' + esc(l.colNext) + '</span></div>' +
           (rows.length ? body : empty) + '</div></div></div>'
-          : mode === 'own' ? loadMonitoringCard() : '<div class="empty">' + esc(l.noRows) + '</div>') +
+          : mode === 'own' ? noChecksCard(l.ui.noChecks.sources) : '<div class="empty">' + esc(l.noRows) + '</div>') +
         sovSection() +
-        '<span class="small muted">' + esc(l.srcNote) + '</span></section>';
+        '<span class="small muted">' + esc(mode === 'own' ? l.srcNoteOwn : l.srcNote) + '</span></section>';
     }
 
+    // Own brand, nothing checked yet: say so and lead to the check, instead
+    // of showing zeros or developer commands. The file loader stays for local use.
+    function noChecksCard(text) {
+      const N = L().ui.noChecks;
+      return '<div class="panel"><div class="check-card"><div class="check-h">' + ic('impact', 18) + '<h2>' + esc(N.title) + '</h2></div>' +
+        '<p class="s13" style="margin:0;color:var(--fg2)">' + esc(text) + '</p>' +
+        '<div><button class="btn" ' + click(() => set({ tab: 'runs' })) + '>' + esc(N.btn) + ic('arrow', 15) + '</button></div></div></div>' +
+        (IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(N.dev) + '</summary>' + loadMonitoringCard() + '</details>' : '');
+    }
     function loadMonitoringCard() {
       const l = L();
       return ownHint('python monitoring/run.py --dry-run', l.srcHint) +
@@ -1391,6 +1400,9 @@
 
     function viewImpact(ctx) {
       const l = L(); const pieces = D.demo.pieces;
+      if (mode === 'own' && !HAS_RUNS) {
+        return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.impact) + '</h1><p>' + esc(l.impSub) + '</p></div></div>' + noChecksCard(l.ui.noChecks.impact) + '</section>';
+      }
       const T = trendData(ctx);
       const trend = T.values;
       const noise = T.CI && T.CI.length > 1 && CORE.intervalsOverlap(T.CI[T.CI.length - 2], T.CI[T.CI.length - 1]);
@@ -1419,7 +1431,7 @@
         (Object.keys(T.markers).length ? '<div class="legend" style="margin-top:6px"><span>' + esc(l.ui.trendMarkers) + '</span></div>' : '') + '</div></div>' +
         '<div class="panel"><div class="panel-h"><h2>' + esc(l.impPieces) + '</h2></div><div class="scroll"><div style="min-width:760px">' +
         (rows || (mode === 'own' ? '<div class="panel-b s14" style="display:flex;flex-direction:column;gap:6px"><b>' + esc(l.ui.pub.emptyTitle) + '</b><span class="muted">' + esc(l.ui.pub.emptyText) + '</span></div>' : '<div class="empty">' + esc(l.noRows) + '</div>')) + '</div></div></div>' +
-        '<span class="small muted">' + esc(l.impNote) + '</span></section>';
+        '<span class="small muted">' + esc(mode === 'own' ? l.impNoteOwn : l.impNote) + '</span></section>';
     }
 
     function placeholderBadge() {
@@ -1457,7 +1469,7 @@
         const has = state.newBlockCats.indexOf(c.id) !== -1;
         set({ newBlockCats: has ? state.newBlockCats.filter(x => x !== c.id) : state.newBlockCats.concat([c.id]) });
       }) + '>' + esc(catLabel(c.id)) + '</button>').join('');
-      return '<section><div class="head"><h1>' + esc(l.tabs.library) + '</h1><p>' + esc(l.libSub(blocksNow.length, withSource)) + '</p></div>' +
+      return '<section><div class="head"><h1>' + esc(l.tabs.library) + '</h1><p>' + esc(blocksNow.length ? l.libSub(blocksNow.length, withSource) : l.libEmpty) + '</p></div>' +
         '<div style="display:flex;flex-direction:column;gap:10px"><div class="toolbar"><div class="search">' + ic('search', 15) + '<label for="lib-filter" class="sr">' + esc(l.ui.filterLib) + '</label><input id="lib-filter" data-filter type="search" placeholder="' + esc(l.ui.filterLib) + '" value="' + esc(state.libSearch) + '" ' + attr('input', e => set({ libSearch: e.target.value })) + '></div>' +
         '<span class="count-note">' + esc(l.ui.shown(filtered.length, blocksNow.length)) + '</span></div>' +
         '<div class="tabs-row">' + catTabs + '</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + typePills + '</div></div>' +
@@ -1568,7 +1580,7 @@
         if (scored.length) { mode_ = 'match'; pick = scored[0]; } else { mode_ = 'nomatch'; }
       }
       const st = pick.st;
-      const reason = st.gapQs.length === 0 ? l.reasonNone : l.reason(st.gapQs.length, st.keyGaps, st.absent, st.answers, mode_ === 'default');
+      const reason = mode === 'own' && !HAS_RUNS ? l.reasonNoRuns : st.gapQs.length === 0 ? l.reasonNone : l.reason(st.gapQs.length, st.keyGaps, st.absent, st.answers, mode_ === 'default');
       const firstQ = st.gapQs[0] || st.qs[0];
       const qs = st.gapQs.slice(0, 4).map(q => '<button class="recq" ' + click(() => openDraft(q.id)) + '><span>' + esc(q.text) + '</span><span class="small warn" style="white-space:nowrap">' + esc(l.missingShort(absentCount(q), answeredCount(q))) + ' →</span></button>').join('');
       return '<section class="brief"><div style="display:flex;flex-direction:column;gap:14px"><label for="brief">' + esc(l.writeQ) + '</label>' +
