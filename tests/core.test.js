@@ -640,3 +640,10 @@ describe('radarTrend', () => {
     assert.equal(CORE.radarTrend(null), 'none');
   });
 });
+
+describe('mdToHtml links', () => {
+  test('http(s) links become links, other targets stay text', () => {
+    assert.equal(CORE.mdToHtml('See [the guide](https://example.org/a).'), '<p>See <a href="https://example.org/a">the guide</a>.</p>');
+    assert.equal(CORE.mdToHtml('[x](javascript:alert(1))'), '<p>[x](javascript:alert(1))</p>');
+  });
+});

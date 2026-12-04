@@ -450,7 +450,9 @@
 
   /** Minimal Markdown -> HTML for the article shapes produced here (headings, paragraphs, quotes, simple lists). */
   function mdToHtml(markdown) {
-    const inline = x => htmlEscape(x).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    // Links only to http(s) addresses; anything else stays text.
+    const inline = x => htmlEscape(x).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)"<>]+)\)/g, '<a href="$2">$1</a>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
     return String(markdown || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(block => {
       const h = block.match(/^(#{1,4})\s+(.*)$/);
       if (h) return '<h' + h[1].length + '>' + inline(h[2]) + '</h' + h[1].length + '>';
