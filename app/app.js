@@ -525,11 +525,26 @@
       (extra || '') + '<button class="btn big" ' + click(nextFn) + '>' + esc(nextLabel) + ic('arrow', 16) + '</button></div>';
     let body = '';
     if (OB.step === 0) {
-      body = '<div class="ob-hero"><h1>' + esc(T.welcomeTitle) + '</h1><p>' + esc(T.welcomeText) + '</p>' +
+      // Welcome: what the app does, shown on an invented example answer
+      // (Contoso AI, the demo brand), then the three steps it takes.
+      const W = T.w;
+      const st = { c: ['var(--st-cited)', W.cited], m: ['var(--st-mentioned)', W.mentioned], a: ['var(--st-absent)', W.absent] };
+      const preview = '<div class="ob-demo" aria-label="' + esc(W.previewLabel) + '">' +
+        '<div class="ob-demo-q"><span class="small muted">' + esc(W.qLabel) + '</span><b>' + esc(W.q) + '</b></div>' +
+        W.rows.map((r, i) => '<div class="ob-demo-r" style="animation-delay:' + (200 + i * 260) + 'ms"><span class="ob-demo-e">' + esc(r[0]) + '</span>' +
+          '<span class="ob-demo-t">' + esc(r[2]) + '</span>' +
+          '<span class="ob-chip" style="--c:' + st[r[1]][0] + '"><i></i>' + esc(st[r[1]][1]) + '</span></div>').join('') +
+        '<div class="ob-demo-f" style="animation-delay:1000ms"><span>' + esc(W.score) + '</span><div class="ob-demo-bar"><i style="width:67%"></i></div><b class="num">2 / 3</b></div>' +
+        '</div>';
+      const how = '<div class="ob-how"><h2>' + esc(W.howTitle) + '</h2><div class="ob-how-g">' +
+        W.how.map((h, i) => '<div class="ob-how-c"><span class="ob-how-i">' + ic(['questions', 'sources', 'write'][i], 18) + '</span><span class="small muted">' + esc(W.stepN(i + 1)) + '</span><b>' + esc(h[0]) + '</b><p>' + esc(h[1]) + '</p></div>').join('') +
+        '</div></div>';
+      body = '<div class="ob-welcome"><div class="ob-hero"><span class="ob-eyebrow">' + esc(W.eyebrow) + '</span><h1>' + esc(T.welcomeTitle) + '</h1><p>' + esc(T.welcomeText) + '</p>' +
         '<div class="ob-hero-actions"><button class="btn big" ' + click(() => obGo(1)) + '>' + esc(T.start) + ic('arrow', 16) + '</button>' +
         '<button class="btn plain big" ' + click(() => { OB = null; mode = 'demo'; saveMode('demo'); boot(); }) + '>' + esc(T.example) + '</button></div>' +
-        '<span class="small muted">' + esc(T.time) + '</span>' +
-        (parkedList().length ? '<div class="ob-back">' + parkedList().map(x => '<button class="link s13" ' + click(() => { OB = null; switchCompany(x.id); }) + '>' + esc(T.backTo(x.name)) + '</button>').join('') + '</div>' : '') + '</div>';
+        '<ul class="ob-trust">' + W.trust.map(t => '<li>' + ic('check', 14) + esc(t) + '</li>').join('') + '</ul>' +
+        (parkedList().length ? '<div class="ob-back">' + parkedList().map(x => '<button class="link s13" ' + click(() => { OB = null; switchCompany(x.id); }) + '>' + esc(T.backTo(x.name)) + '</button>').join('') + '</div>' : '') +
+        '</div>' + preview + '</div>' + how;
     } else if (OB.step === 1) {
       body = '<div class="ob-card"><h1>' + esc(T.s1Title) + '</h1><p class="muted">' + esc(T.s1Text) + '</p>' +
         '<div class="ob-form">' + field('ob-name', T.name, 'name', T.namePh) + field('ob-web', T.website, 'website', T.websitePh) +
@@ -611,7 +626,7 @@
     }
     function addQ(p) { const t = String(OB.newQ[p.id] || '').trim(); if (t.length < 8) return; OB.sugg.questions.push({ text: t.slice(0, 300), topic: '', persona: p.id, lang: p.lang }); OB.picked.push(true); OB.newQ[p.id] = ''; renderOnboarding(); }
     function addC() { const t = OB.newComp.trim(); if (!t) return; if (OB.comps.indexOf(t) === -1) OB.comps.push(t.slice(0, 60)); OB.newComp = ''; renderOnboarding(); }
-    root.innerHTML = '<div class="ob">' + top + stepper + body + '</div>';
+    root.innerHTML = '<div class="ob' + (OB.step === 0 ? ' ob-wide' : '') + '">' + top + stepper + body + '</div>';
     const f = (focused && document.getElementById(focused)) || root.querySelector('.ob input[type=text], .ob input[type=password]');
     if (f && OB.step > 0) { try { f.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } }
   }
