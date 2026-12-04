@@ -302,6 +302,7 @@
   const SITE_CHECK = { busy: null, step: 0, error: null, token: 0 };
   // AI first draft in the studio (TASKS.md I13): busy = engine id, for = question id.
   const DRAFT_AI = { busy: null, for: null, error: null };
+  const POLISH_AI = { busy: null, for: null, error: null, token: 0 };
   window.addEventListener('beforeunload', e => { if (RUN.status === 'running') { e.preventDefault(); e.returnValue = ''; } });
 
   const MONITOR = window.GEO_MONITOR;
@@ -1777,6 +1778,29 @@
     }
 
     // ---------- Blocks -> readable article (compose, polish elsewhere, check) ----------
+    // Step 2 in the app: the connected assistant writes the article from the
+    // composed blocks (Claude first, it writes the best prose of the three).
+    // The answer lands in the same field as a pasted rewrite, so step 3's fact
+    // check runs on it unchanged.
+    const polishEngine = () => ['claude', 'gpt', 'gemini'].find(x => KEYS[x]) || null;
+    async function polishArticle(sel, composed) {
+      const id = polishEngine();
+      if (!id || POLISH_AI.busy) return;
+      const token = ++POLISH_AI.token;
+      Object.assign(POLISH_AI, { busy: id, for: sel.id, error: null });
+      render();
+      let text = '', err = null;
+      try {
+        const r = await MONITOR.callEngine(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), CORE.buildPolishPrompt(composed, state.lang), KEYS[id]);
+        text = CORE.cleanPolished(r.answer_text);
+      } catch (e) { err = e; }
+      if (token !== POLISH_AI.token) return;
+      POLISH_AI.busy = null;
+      if (!text.trim() || text.trim().length < 80) { POLISH_AI.error = err ? runErrorText(id, err) : L().ui.polish.failed; render(); return; }
+      const m = Object.assign({}, state.polished); m[sel.id] = text;
+      const f = Object.assign({}, state.factConfirm); delete f[sel.id];
+      set({ polished: m, factConfirm: f });
+    }
     function articlePanel(sel, draftBlocks) {
       const l = L();
       const items = draftItems(draftBlocks);
@@ -1802,8 +1826,13 @@
             attr('change', () => { const m = Object.assign({}, state.factConfirm); m[sel.id] = !confirmed; set({ factConfirm: m }); }) + '><span>' + esc(l.artConfirm) + '</span></label></div>';
       return '<div class="article"><div class="head"><h2>' + esc(l.artTitle) + '</h2><p class="s14 muted" style="margin:0">' + esc(l.artSub) + '</p></div>' +
         '<div class="artstep"><h3>' + esc(l.artStep1) + '</h3><p class="s13 muted">' + esc(l.artStep1Sub) + '</p><div class="preview">' + CORE.mdToHtml(composed) + '</div></div>' +
-        '<div class="artstep"><h3>' + esc(l.artStep2) + '</h3><p class="s13 muted">' + esc(l.artStep2Sub) + '</p>' +
-        '<button class="btn sm" style="align-self:flex-start" ' + click(() => copyToClipboard(CORE.buildPolishPrompt(composed, state.lang), 'prompt')) + '>' + esc(state.copied === 'prompt' ? l.copied : l.artCopyPrompt) + '</button>' +
+        '<div class="artstep"><h3>' + esc(l.artStep2) + '</h3><p class="s13 muted">' + esc(polishEngine() ? l.ui.polish.sub(engineName(polishEngine())) : l.artStep2Sub) + '</p>' +
+        (POLISH_AI.busy && POLISH_AI.for === sel.id
+          ? '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s14">' + esc(l.ui.polish.busy(engineName(POLISH_AI.busy))) + '</span></div>'
+          : '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+            (polishEngine() ? '<button class="btn sm" ' + click(() => polishArticle(sel, composed)) + '>' + ic('write', 14) + esc(polished ? l.ui.polish.again(engineName(polishEngine())) : l.ui.polish.btn(engineName(polishEngine()))) + '</button>' : '') +
+            '<button class="btn sm' + (polishEngine() ? ' plain' : '') + '" ' + click(() => copyToClipboard(CORE.buildPolishPrompt(composed, state.lang), 'prompt')) + '>' + esc(state.copied === 'prompt' ? l.copied : l.artCopyPrompt) + '</button></div>') +
+        (POLISH_AI.error && POLISH_AI.for === sel.id ? '<p class="s13 warn" style="margin:0">' + esc(POLISH_AI.error) + '</p>' : '') +
         '<label for="polished-' + esc(sel.id) + '" class="s13" style="font-weight:500">' + esc(l.artPasteLabel) + '</label>' +
         '<textarea id="polished-' + esc(sel.id) + '" rows="8" placeholder="' + esc(l.artPastePh) + '" ' + attr('input', e => {
           const m = Object.assign({}, state.polished); m[sel.id] = e.target.value; const f = Object.assign({}, state.factConfirm); delete f[sel.id]; set({ polished: m, factConfirm: f });

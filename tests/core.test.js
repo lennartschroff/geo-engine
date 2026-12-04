@@ -503,7 +503,10 @@ describe('Write: compose, polish prompt, fact check (answer-first articles)', ()
 
   test('prompt carries the rules and the article', () => {
     const p = CORE.buildPolishPrompt(md, 'en');
-    assert.ok(p.includes('Do not add any fact') && p.endsWith(md));
+    assert.ok(p.includes('Add no fact') && p.includes('No heading may sit above a single sentence') && p.endsWith(md));
+    assert.equal(CORE.cleanPolished('Here you go:\n```markdown\n# T\n\nText\n```'), '# T\n\nText\n');
+    assert.equal(CORE.cleanPolished('Sure!\n# T\nx'), '# T\nx\n');
+    assert.deepEqual(CORE.faqFromMarkdown('## FAQ\n\n**Why?**\n\nBecause.\n'), [{ question: 'Why?', answer: 'Because.' }]);
     assert.ok(CORE.buildPolishPrompt(md, 'de').includes('Füge keine Tatsache'));
   });
 

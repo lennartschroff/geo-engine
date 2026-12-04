@@ -319,24 +319,44 @@
     return out.join('\n').trim() + '\n';
   }
 
+  // The rewrite has to read like an article a good editor wrote for the
+  // company's own site, not like blocks glued together; the facts stay
+  // fixed and step 3 checks them.
   const POLISH_PROMPT = {
-    en: ['You are editing a web article so that AI assistants (ChatGPT, Claude, Gemini, Perplexity) can quote it accurately.',
-      'Rewrite the article below into fluent, natural English. Rules:',
-      '1. Keep every fact exactly: all numbers, years, names, quotes (word for word) and claims. Do not add any fact, number, name, example or source that is not in the text, and do not drop any.',
-      '2. Start with a 40-60 word paragraph that directly answers the title question.',
-      '3. Keep the headings (you may phrase them as questions) and keep the FAQ as question + answer pairs.',
-      '4. Write self-contained sentences: name the subject instead of starting with "it" or "this". Keep sentences short, about 20 words on average.',
-      '5. No marketing superlatives, no filler, no emojis.',
-      '6. Return only the article, in Markdown.'],
-    de: ['Du überarbeitest einen Webartikel so, dass KI-Assistenten (ChatGPT, Claude, Gemini, Perplexity) ihn korrekt zitieren können.',
-      'Formuliere den Artikel unten in flüssiges, natürliches Deutsch um. Regeln:',
-      '1. Behalte jede Tatsache exakt bei: alle Zahlen, Jahreszahlen, Namen, Zitate (wörtlich) und Aussagen. Füge keine Tatsache, Zahl, Namen, Beispiel oder Quelle hinzu, die nicht im Text steht, und lass nichts weg.',
-      '2. Beginne mit einem Absatz von 40-60 Wörtern, der die Titelfrage direkt beantwortet.',
-      '3. Behalte die Zwischenüberschriften (gern als Fragen formuliert) und die FAQ als Frage-Antwort-Paare.',
-      '4. Schreibe Sätze, die für sich allein verständlich sind: nenne das Subjekt, statt mit "es" oder "das" zu beginnen. Halte Sätze kurz, im Schnitt etwa 15-20 Wörter.',
-      '5. Keine Werbesprache, keine Füllsätze, keine Emojis.',
-      '6. Gib nur den Artikel zurück, in Markdown.'],
+    en: ['You are an experienced editor. Turn the material below into a web article for the company\'s own website that people enjoy reading and that AI assistants (ChatGPT, Claude, Gemini, Perplexity) can quote accurately.',
+      'The material is a set of separate facts with rough headings. Write a real article from it:',
+      '1. Facts are fixed. Keep every number, year, name, quote (word for word) and claim. Add no fact, number, name, example, source or promise that is not in the material, and drop none. Placeholders in square brackets stay exactly as they are.',
+      '2. Open with one paragraph of 40 to 60 words that answers the title question directly and names the company.',
+      '3. Write connected paragraphs: link the facts with transitions and explain why each one matters to the reader. No heading may sit above a single sentence; merge thin parts instead.',
+      '4. Use two to four subheadings phrased as the questions a reader would ask. No generic headings such as "In figures", "Background" or "Example from practice".',
+      '5. Present a customer example as a short story: starting point, what was done, result. Invent no detail of it: if the material does not say the starting point or the result, write [placeholder: …] saying what belongs there. A quote goes in as a quote with its speaker.',
+      'Equally, attribute no qualities, values, motives, positioning or benefits to the company that the material does not state. Explaining why a fact matters may only use general knowledge about the topic, never new claims about the company or its customers.',
+      '6. Keep FAQ entries at the end under their own heading, each question as a "### …?" heading followed by its answer, if they fit the title question; if one does not fit, work its facts into the text instead.',
+      '7. Plain, confident language: active voice, varied sentence length (about 15 to 20 words on average), each paragraph understandable on its own (name the subject instead of starting with "it" or "this"). No superlatives, no filler, no emojis.',
+      '8. Write everything in English, the title too: if the title is in another language, translate it into English.',
+      '9. Return only the article, in Markdown, starting with the title as "# ...".'],
+    de: ['Du bist ein erfahrener Redakteur. Mach aus dem Material unten einen Webartikel für die eigene Website der Firma, den Menschen gern lesen und den KI-Assistenten (ChatGPT, Claude, Gemini, Perplexity) korrekt zitieren können.',
+      'Das Material besteht aus einzelnen Fakten mit groben Überschriften. Schreib daraus einen richtigen Artikel:',
+      '1. Fakten sind fest. Behalte jede Zahl, Jahreszahl, jeden Namen, jedes Zitat (wörtlich) und jede Aussage. Füge keine Tatsache, Zahl, keinen Namen, kein Beispiel, keine Quelle und kein Versprechen hinzu, das nicht im Material steht, und lass nichts weg. Platzhalter in eckigen Klammern bleiben genau so stehen.',
+      '2. Beginne mit einem Absatz von 40 bis 60 Wörtern, der die Titelfrage direkt beantwortet und die Firma nennt.',
+      '3. Schreib zusammenhängende Absätze: Verbinde die Fakten mit Übergängen und erkläre, warum sie für die Leser wichtig sind. Unter keiner Überschrift darf nur ein einzelner Satz stehen; fasse dünne Teile stattdessen zusammen.',
+      '4. Verwende zwei bis vier Zwischenüberschriften, formuliert als die Fragen, die Leser stellen würden. Keine Allerweltsüberschriften wie „In Zahlen“, „Hintergrund“ oder „Beispiel aus der Praxis“.',
+      '5. Erzähl ein Kundenbeispiel als kurze Geschichte: Ausgangslage, Vorgehen, Ergebnis. Erfinde dabei kein Detail: Sagt das Material nichts zur Ausgangslage oder zum Ergebnis, schreib [Platzhalter: …] mit dem, was dorthin gehört. Ein Zitat steht als Zitat mit der Person, die es gesagt hat.',
+      'Ebenso: Schreib der Firma keine Eigenschaften, Werte, Motive, Positionierung oder Vorteile zu, die nicht im Material stehen. Erklärungen, warum ein Fakt wichtig ist, dürfen nur allgemeines Wissen zum Thema nutzen, nie neue Aussagen über die Firma oder ihre Kunden.',
+      '6. Behalte FAQ-Einträge am Ende unter einer eigenen Überschrift, jede Frage als „### …?“-Überschrift mit der Antwort darunter, wenn sie zur Titelfrage passen; passt einer nicht, bau seine Fakten stattdessen in den Text ein.',
+      '7. Klare, selbstbewusste Sprache: aktiv statt passiv, abwechslungsreiche Satzlänge (im Schnitt etwa 15 bis 20 Wörter), jeder Absatz für sich verständlich (nenne das Subjekt, statt mit „es“ oder „das“ zu beginnen). Keine Superlative, keine Füllsätze, keine Emojis. Duze oder sieze die Leser nicht, sprich neutral.',
+      '8. Schreib alles auf Deutsch, auch den Titel: Steht er in einer anderen Sprache, übersetze ihn ins Deutsche.',
+      '9. Gib nur den Artikel zurück, in Markdown, beginnend mit dem Titel als „# ...“.'],
   };
+  // Models sometimes wrap the article in a code fence or add a line before it.
+  function cleanPolished(text) {
+    let t = String(text || '').trim();
+    const fence = t.match(/```(?:markdown|md)?\s*\n([\s\S]*?)\n```/);
+    if (fence) t = fence[1].trim();
+    const h = t.search(/^# /m);
+    if (h > 0) t = t.slice(h);
+    return t.trim() + '\n';
+  }
   function buildPolishPrompt(markdown, lang) {
     return POLISH_PROMPT[lang === 'de' ? 'de' : 'en'].join('\n') + '\n\n---\n\n' + markdown;
   }
@@ -439,7 +459,8 @@
     const blocks = String(markdown || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
     const out = [];
     blocks.forEach((b, i) => {
-      const m = b.match(/^###\s+(.*\?)\s*$/);
+      // A question as a heading ("### …?") or, as AI rewrites often write it, in bold ("**…?**").
+      const m = b.match(/^###\s+(.*\?)\s*$/) || b.match(/^\*\*(.+\?)\*\*$/);
       const next = blocks[i + 1];
       if (m && next && !/^#/.test(next)) out.push({ question: m[1].trim(), answer: next.replace(/\s+/g, ' ') });
     });
@@ -652,7 +673,7 @@
   return {
     radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
     findMentions, highlightMentions, shareOfVoice, intervalsOverlap, textFromMarkdown, extractBlockCandidates,
-    composeArticle, buildPolishPrompt, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
+    composeArticle, buildPolishPrompt, cleanPolished, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
     parseResult, pct, overlaps, kwHit, scoreDraft, splitFaqText, toFaqJsonLd, toMarkdown, toHtml, htmlEscape,
     QUESTION_TEMPLATES, generateForCategory, generateQuestions, slugify,
     tokenize, buildCorpusStats, idf, bm25Score, rankByRelevance,
