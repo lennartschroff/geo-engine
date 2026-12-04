@@ -26,8 +26,9 @@ the browser, not stored in the repo) and found bugs; fixed and pushed the same d
   own after setup when Gemini is connected. Tested with Gemini on the test brand's site (3 pages).
 - Welcome page redesigned; interface text: one term per thing (Kernfragen, API-Schlüssel,
   Assistent, Wettbewerber, Prüfungen). New test: German covers every English key.
-- First answer pages published (`app/guides/`, q1 EN + q9 DE). Mark them as published in
-  the app (Questions → q1/q9) so Impact shows before / after.
+- Answer pages published (`app/guides/`): q1 EN + q9 DE (with GEO Engine's own measured
+  baseline as the example) and q4 EN + q11 DE (making content citable). Mark them as
+  published in the app (Questions → q1, q4, q9, q11) so Impact shows before / after.
 - Weekly monitoring switched on (Mondays), Claude and Gemini: about $1.50 a run for Claude.
 
 Open:
