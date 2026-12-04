@@ -366,6 +366,7 @@
       OB.picked = OB.sugg.questions.map(() => true);
       OB.qFor = personaSig();
     }
+    OB.companySig = companySig();
     renderOnboarding();
   }
   const obL = () => window.makeStrings(OB && OB.name ? OB.name : '')[uiLang()];
@@ -375,6 +376,13 @@
     if (step >= 2 && OB.step === 1) {
       if (!OB.name.trim()) { OB.err = T.errName; return renderOnboarding(); }
       if (!OB.offer.trim()) { OB.err = T.errOffer; return renderOnboarding(); }
+      // Another company (or offer): personas, topics, competitors and questions
+      // were made for the old one, so they are suggested again.
+      if (OB.companySig !== companySig()) {
+        OB.token++; OB.busy = false;
+        OB.personas = null; OB.pOn = []; OB.topics = []; OB.comps = []; OB.sugg = null; OB.picked = []; OB.qFor = '';
+        OB.companySig = companySig();
+      }
     }
     if (step === 4 && OB.step === 3 && !activePersonas().length) { OB.err = T.needPersona; return renderOnboarding(); }
     if (step === 5 && OB.step === 4 && !OB.picked.some(Boolean)) { OB.err = T.needOne; return renderOnboarding(); }
@@ -390,6 +398,7 @@
   const personaSig = () => JSON.stringify(activePersonas().map(p => [p.id, p.name.trim(), p.lang]));
   const firstKey = () => ['gemini', 'claude', 'gpt'].find(x => KEYS[x]);
   const company = () => ({ name: OB.name.trim(), website: OB.website.trim(), offer: OB.offer.trim(), where: OB.where.trim() });
+  const companySig = () => JSON.stringify([OB.name, OB.website, OB.offer, OB.where].map(x => String(x || '').trim().toLowerCase()));
   function obSimplePersonas(note) {
     OB.token++;
     OB.busy = false;
@@ -402,8 +411,14 @@
   function obSimpleQuestions(note) {
     OB.token++;
     OB.busy = false;
-    const qs = [];
-    activePersonas().forEach(p => MONITOR.templateQuestions(company(), p.lang === 'de' ? 'de' : 'en').forEach(q => qs.push({ text: q.text, topic: OB.topics[0] ? OB.topics[0].label : '', persona: p.id, lang: p.lang })));
+    const qs = []; const seen = new Set();
+    // The plain questions only depend on the language: two personas with the
+    // same language would get the same five questions twice.
+    activePersonas().forEach(p => MONITOR.templateQuestions(company(), p.lang === 'de' ? 'de' : 'en').forEach(q => {
+      if (seen.has(q.text)) return;
+      seen.add(q.text);
+      qs.push({ text: q.text, topic: OB.topics[0] ? OB.topics[0].label : '', persona: p.id, lang: p.lang });
+    }));
     OB.sugg = { questions: qs };
     OB.picked = qs.map(() => true);
     OB.qFor = personaSig();
