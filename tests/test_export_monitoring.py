@@ -223,6 +223,9 @@ class TestExportMain:
         data = json.loads(out.read_text())
         assert data["setup"]["brand"]["name"] == "GEO Engine"
         assert len(data["setup"]["questions"]) == 15
+        # The app rebuilds rows (and the outside-sites list) from these fields.
+        assert data["answers"]["q1"][0]["cited"] == ["lennartschroff.github.io"]
+        assert data["answers"]["q1"][0]["named"] is True
         assert data["results"]["q1"] == {"competitor": "Peec", "r": "c1 n n"}
 
 

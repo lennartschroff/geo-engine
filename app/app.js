@@ -727,10 +727,13 @@
     // The demo has stored answers but no rows; rebuild rows from them so the
     // findings, the report and the studio's "today" panel show in the demo too.
     const ENG_CODE_ORDER = ['claude', 'gpt', 'gemini'];
-    const RUN_ROWS = HAS_RUNS ? own.runs : mode === 'demo' ? Object.keys(ANSWERS).reduce((acc, qid) => acc.concat((ANSWERS[qid] || []).filter(a => !a.variant).map(a => {
+    // Results loaded from a scheduled GitHub run carry the latest answers (with
+    // their links) but no raw rows, so those are rebuilt the same way.
+    const RUN_ROWS = HAS_RUNS ? own.runs : Object.keys(ANSWERS).reduce((acc, qid) => acc.concat((ANSWERS[qid] || []).filter(a => !a.variant).map(a => {
       const code = ((D.demo.results[qid] || {}).r || '').split(' ')[ENG_CODE_ORDER.indexOf(a.engine)] || '';
-      return { question_id: qid, engine: a.engine, timestamp: (a.date || '2026-01-01') + 'T00:00:00Z', answer_text: a.text || '', mentioned: /^[cm]/.test(code) ? 1 : 0, cited_urls: [], variant: 0 };
-    })), []) : [];
+      const named = typeof a.named === 'boolean' ? a.named : /^[cm]/.test(code);
+      return { question_id: qid, engine: a.engine, timestamp: (a.date || '2026-01-01') + 'T00:00:00Z', answer_text: a.text || '', mentioned: named ? 1 : 0, cited_urls: Array.isArray(a.cited) ? a.cited : [], variant: 0 };
+    })), []);
     const INS = RUN_ROWS.length ? {
       personas: MONITOR.personaStats(D.questions, D.demo.results || {}, PERSONAS),
       site: MONITOR.ownSiteUse(RUN_ROWS, BRAND.domain),

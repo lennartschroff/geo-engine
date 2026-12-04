@@ -132,6 +132,8 @@ def build_answers(rows: list[sqlite3.Row]) -> dict[str, list[dict]]:
         out[qid].append({
             "engine": engine, "variant": variant, "model": row["model"], "date": row["timestamp"][:10],
             "prompt": prompt, "text": text[:MAX_ANSWER_CHARS] + ("…" if len(text) > MAX_ANSWER_CHARS else ""),
+            # Same fields as monitor.js buildAnswers: the app rebuilds rows from them.
+            "cited": json.loads(row["cited_urls"] or "[]"), "named": bool(row["mentioned"]),
         })
     return dict(out)
 
