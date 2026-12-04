@@ -964,3 +964,11 @@ button.ins-row:hover { background: var(--hover); }
 .static-intro h1 { font-size: 30px; line-height: 1.2; }
 .static-intro h2 { margin-top: 28px; font-size: 19px; }
 @keyframes static-in { from { opacity: 0; } }
+
+/* Segmented filters (Radar, Sources …) can be wider than a phone: scroll instead of overflowing the page. */
+@media (max-width: 720px) {
+  .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg button { flex-shrink: 0; }
+}
+/* The status banner wraps on phones; its dividers would dangle at line ends. */
+@media (max-width: 720px) { .banner .sep { display: none; } }
