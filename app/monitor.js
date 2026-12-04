@@ -59,6 +59,8 @@
     if (engine === 'claude') {
       const body = { model: cfg.model, max_tokens: cfg.max_tokens || 1024, thinking: { type: 'disabled' }, messages: [{ role: 'user', content: prompt }] };
       if (cfg.max_searches > 0) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: cfg.max_searches }];
+      // Site check: Anthropic fetches the pages named in the prompt.
+      if (cfg.fetch_pages > 0) body.tools = (body.tools || []).concat([{ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: cfg.fetch_pages }]);
       return { url: 'https://api.anthropic.com/v1/messages', init: { method: 'POST', body: json(body), headers: {
         'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01',
         // Anthropic requires this opt-in for calls made from a browser.
@@ -67,6 +69,8 @@
     if (engine === 'gemini') {
       const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }] };
       if (cfg.grounding) body.tools = [{ google_search: {} }];
+      // Site check: Google reads the URLs named in the prompt (URL context tool).
+      if (cfg.fetch_pages > 0) body.tools = (body.tools || []).concat([{ url_context: {} }]);
       return { url: 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.model) + ':generateContent',
         init: { method: 'POST', body: json(body), headers: { 'content-type': 'application/json', 'x-goog-api-key': key } } };
     }
@@ -578,6 +582,112 @@
     ]).map(text => ({ text, topic: o }));
   }
 
+  // ---------- Site check: the assistant reads the website ----------
+  // The browser may only talk to the three AI providers (CSP), and websites
+  // don't allow reading them from another page anyway. So the assistant
+  // fetches the pages: first the home page and robots.txt (which pages matter,
+  // which AI crawlers are blocked), then those pages against the same seven
+  // rules as scripts/score_pages.py. The to-do list is built here from what it
+  // reports, not written by the AI.
+  const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Google-Extended'];
+  const PAGE_RULES = ['def', 'nums', 'qh', 'faq', 'words', 'h1', 'case'];
+  const SITE_PAGES = 6;
+  // The address as typed ("celonis.com/de" starts at /de); robots.txt is always at the root.
+  const siteRoot = website => {
+    const w = String(website || '').trim();
+    if (!w) return '';
+    try { const u = new URL(/^https?:\/\//i.test(w) ? w : 'https://' + w); return u.origin + (u.pathname === '/' ? '/' : u.pathname); } catch (e) { return ''; }
+  };
+  const siteOrigin = website => { try { return new URL(siteRoot(website)).origin; } catch (e) { return ''; } };
+  function siteLinksPrompt(c) {
+    const root = siteRoot(c.website);
+    return [
+      'Fetch these URLs: ' + root + ' , ' + siteOrigin(c.website) + '/robots.txt and ' + siteOrigin(c.website) + '/sitemap.xml (it may be missing; if it is a sitemap index, it lists further sitemaps you may fetch).',
+      'Company: ' + c.name + '. It offers: ' + c.offer + '.',
+      'Reply with JSON only, no other text, in this shape:',
+      '{"home_ok":true,"links":["..."],"robots_blocked":["..."]}',
+      '"home_ok": whether you could read the home page. "links": up to ' + SITE_PAGES + ' full URLs on the same site, from the home page\'s links or the sitemap, that matter most to a customer (offers, services or products, about, FAQ, case studies, key articles); same language section as the home page if the site has several; no legal pages, no login, no files.',
+      '"robots_blocked": which of these user agents robots.txt disallows for the whole site or for "/": ' + AI_BOTS.join(', ') + '. Rules for "*" count for every agent without its own group. Empty list if robots.txt is missing or allows them.',
+    ].join('\n');
+  }
+  function parseSiteLinks(text, website) {
+    const j = jsonFrom(text);
+    if (!j) return null;
+    const root = siteRoot(website);
+    const host = root ? new URL(root).hostname.replace(/^www\./, '') : '';
+    const sameSite = u => { try { const h = new URL(u).hostname.replace(/^www\./, ''); return h === host || h.endsWith('.' + host); } catch (e) { return false; } };
+    const links = [...new Set((Array.isArray(j.links) ? j.links : []).map(x => str(x, 300)).filter(u => /^https?:\/\//i.test(u) && sameSite(u)))]
+      .filter(u => u.replace(/\/$/, '') !== root.replace(/\/$/, '')).slice(0, SITE_PAGES);
+    const blocked = (Array.isArray(j.robots_blocked) ? j.robots_blocked : []).map(x => str(x, 40)).filter(x => AI_BOTS.includes(x));
+    return { homeOk: j.home_ok !== false, links: [root].concat(links), blocked };
+  }
+  function sitePagesPrompt(c, urls) {
+    return [
+      'Fetch each of these pages of ' + c.name + ' (' + c.offer + '):',
+      urls.map(u => '- ' + u).join('\n'),
+      'For every page you could read, answer as someone checking whether an AI assistant could quote the page. Reply with JSON only, no other text, in this shape:',
+      '{"pages":[{"url":"...","name_en":"...","name_de":"...","def":true,"nums":true,"qh":true,"faq":true,"words":true,"h1":true,"case":true}]}',
+      '"name_en"/"name_de": a short name for the page (2 to 4 words) in English and German.',
+      '"def": the first paragraph says plainly what the page is about, in one to three sentences.',
+      '"nums": the text has concrete figures with context (amounts, years, counts, percentages).',
+      '"qh": at least one heading is phrased as a question.',
+      '"faq": the page has a FAQ section with several questions and answers.',
+      '"words": the main text has at least 300 words.',
+      '"h1": the main heading names ' + c.name + ' or says what it offers.',
+      '"case": it names or links a concrete customer example or case study.',
+      'Leave out pages you could not read. Judge only what is on the page; do not guess.',
+    ].join('\n');
+  }
+  function parseSitePages(text, urls) {
+    const j = jsonFrom(text);
+    if (!j || !Array.isArray(j.pages)) return null;
+    const known = new Set(urls.map(u => u.replace(/\/$/, '')));
+    const seen = new Set();
+    const pages = j.pages.map(x => {
+      const url = str(x && x.url, 300);
+      const key = url.replace(/\/$/, '');
+      if (!known.has(key) || seen.has(key)) return null;
+      seen.add(key);
+      let path = '/'; try { const u = new URL(url); path = u.pathname + u.search; } catch (e) { /* keep "/" */ }
+      const missing = PAGE_RULES.filter(r => x[r] !== true);
+      return { en: str(x.name_en, 60) || path, de: str(x.name_de, 60) || str(x.name_en, 60) || path, path, score: Math.round((PAGE_RULES.length - missing.length) / PAGE_RULES.length * 100), missing };
+    }).filter(Boolean);
+    return pages.length ? pages : null;
+  }
+  // To-do list in the format of scripts/audit_findings.py (priority, effort, en/de: title, finding, fix).
+  const SITE_FIX = {
+    def: ['high', 'low', ['Pages don\'t open with the answer', 'Assistants quote the first sentences. A page that starts with a slogan gives them nothing to quote.', 'Start each page with one to three sentences that say plainly what it offers and for whom.'],
+      ['Seiten beginnen nicht mit der Antwort', 'Assistenten zitieren die ersten Sätze. Eine Seite, die mit einem Slogan beginnt, gibt ihnen nichts zum Zitieren.', 'Jede Seite mit ein bis drei Sätzen beginnen, die klar sagen, was sie anbietet und für wen.']],
+    h1: ['mid', 'low', ['Main headings don\'t say what you do', 'The main heading tells assistants what a page is about.', 'Put the company name or the offer into each page\'s main heading.'],
+      ['Hauptüberschriften sagen nicht, was du machst', 'Die Hauptüberschrift sagt Assistenten, worum es auf einer Seite geht.', 'Firmennamen oder Angebot in die Hauptüberschrift jeder Seite schreiben.']],
+    nums: ['mid', 'mid', ['Few concrete figures', 'Assistants like to repeat figures they can check: prices, years, project counts, results.', 'Add verifiable figures with context, e.g. founding year, number of customers or typical costs.'],
+      ['Wenige konkrete Zahlen', 'Assistenten übernehmen gern Zahlen, die sich prüfen lassen: Preise, Jahre, Projektzahlen, Ergebnisse.', 'Prüfbare Zahlen mit Kontext ergänzen, z. B. Gründungsjahr, Zahl der Kunden oder typische Kosten.']],
+    faq: ['mid', 'mid', ['No FAQ sections', 'An FAQ matches the way people ask assistants, so answers there are easy to reuse.', 'Add a short FAQ with the questions customers really ask, each with a direct answer.'],
+      ['Keine FAQ-Bereiche', 'Ein FAQ entspricht der Art, wie Menschen Assistenten fragen. Antworten daraus lassen sich leicht übernehmen.', 'Ein kurzes FAQ mit den Fragen ergänzen, die Kunden wirklich stellen, jeweils mit direkter Antwort.']],
+    case: ['mid', 'high', ['No customer examples', 'A named example connects your company to a concrete result.', 'Describe at least one customer project: starting point, what you did, the result.'],
+      ['Keine Kundenbeispiele', 'Ein konkretes Beispiel verbindet deine Firma mit einem greifbaren Ergebnis.', 'Mindestens ein Kundenprojekt beschreiben: Ausgangslage, Vorgehen, Ergebnis.']],
+    qh: ['low', 'low', ['No headings phrased as questions', 'Question headings match the questions people type into assistants.', 'Phrase some subheadings as the questions customers ask.'],
+      ['Keine Überschriften als Fragen', 'Fragen als Überschriften entsprechen dem, was Menschen in Assistenten tippen.', 'Einige Zwischenüberschriften als Fragen formulieren, die Kunden stellen.']],
+    words: ['low', 'mid', ['Thin pages', 'Pages with little text give assistants little to work with.', 'Expand the key pages to at least 300 words of real content.'],
+      ['Dünne Seiten', 'Seiten mit wenig Text geben Assistenten wenig Material.', 'Die wichtigsten Seiten auf mindestens 300 Wörter echten Inhalt ausbauen.']],
+  };
+  function siteFindings(pages, blocked) {
+    const out = [];
+    if (blocked && blocked.length) {
+      out.push({ id: 'ai-robots', priority: 'high', effort: 'low', status: 'open',
+        en: ['AI crawlers are blocked', 'robots.txt blocks: ' + blocked.join(', ') + '. Assistants that respect it can\'t read your pages.', 'Remove the Disallow rules for these user agents from robots.txt.'],
+        de: ['KI-Crawler werden blockiert', 'robots.txt sperrt: ' + blocked.join(', ') + '. Assistenten, die sich daran halten, können deine Seiten nicht lesen.', 'Die Disallow-Regeln für diese User-Agents aus robots.txt entfernen.'] });
+    }
+    PAGE_RULES.forEach(r => {
+      const miss = (pages || []).filter(p => p.missing.includes(r));
+      if (!miss.length) return;
+      const f = SITE_FIX[r]; const n = miss.length, t = pages.length;
+      const where = { en: ' Affected: ' + n + ' of ' + t + (t === 1 ? ' page (' : ' pages (') + miss.slice(0, 3).map(p => p.path).join(', ') + (n > 3 ? ', …' : '') + ').', de: ' Betroffen: ' + n + ' von ' + t + (t === 1 ? ' Seite (' : ' Seiten (') + miss.slice(0, 3).map(p => p.path).join(', ') + (n > 3 ? ', …' : '') + ').' };
+      out.push({ id: 'ai-' + r, priority: f[0], effort: f[1], status: 'open', en: [f[2][0], f[2][1] + where.en, f[2][2]], de: [f[3][0], f[3][1] + where.de, f[3][2]] });
+    });
+    return out;
+  }
+
   // ---------- Radar: a horizon scan for questions that are starting to come up ----------
   // Strategic foresight in one request: look for change (technology, market,
   // society, regulation, environment), name the observable signal, and sort
@@ -660,7 +770,7 @@
 
   return {
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
-    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, LANG_NAMES,
+    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, sitePagesPrompt, parseSitePages, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
     request, parse, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize,
   };

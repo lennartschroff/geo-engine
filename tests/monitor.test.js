@@ -383,3 +383,20 @@ describe('cited sources', () => {
     assert.equal(by['x.example'].kind, 'portal'); assert.equal(by['x.example'].present, null);
   });
 });
+
+describe('site check', () => {
+  test('fetch tools: Claude web fetch, Gemini URL context', () => {
+    const c = JSON.parse(M.request('claude', { model: 'm', fetch_pages: 3 }, 'p', 'k').init.body);
+    assert.deepEqual(c.tools, [{ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 3 }]);
+    const g = JSON.parse(M.request('gemini', { model: 'm', fetch_pages: 3 }, 'p', 'k').init.body);
+    assert.deepEqual(g.tools, [{ url_context: {} }]);
+  });
+  test('links stay on the site, pages are scored by the seven rules, findings follow', () => {
+    const l = M.parseSiteLinks('{"home_ok":true,"links":["https://www.acme.example/a","https://other.example/x"],"robots_blocked":["GPTBot","Nope"]}', 'acme.example');
+    assert.deepEqual(l.links, ['https://acme.example/', 'https://www.acme.example/a']);
+    assert.deepEqual(l.blocked, ['GPTBot']);
+    const p = M.parseSitePages('{"pages":[{"url":"https://acme.example/","name_en":"Home","def":true,"nums":true,"qh":false,"faq":false,"words":true,"h1":true,"case":false},{"url":"https://made.up/"}]}', l.links);
+    assert.equal(p.length, 1); assert.equal(p[0].score, 57); assert.deepEqual(p[0].missing, ['qh', 'faq', 'case']);
+    assert.deepEqual(M.siteFindings(p, l.blocked).map(f => f.id), ['ai-robots', 'ai-qh', 'ai-faq', 'ai-case']);
+  });
+});

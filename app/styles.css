@@ -952,3 +952,9 @@ button.ins-row:hover { background: var(--hover); }
 .pub-form input[type=url] { flex: 1 1 200px; }
 .rep-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .rep-row .seg button { min-width: 36px; justify-content: center; }
+
+/* Website check (own brand) */
+.site-bar { display: flex; justify-content: flex-end; margin: -6px 0 14px; }
+.site-dev { margin-top: 16px; }
+.site-dev summary { cursor: pointer; padding: 6px 0; }
+.site-dev[open] summary { margin-bottom: 10px; }

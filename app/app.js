@@ -251,6 +251,8 @@
   function resetVolatile() {
     Object.assign(RUN, { status: 'idle', errors: {} });
     Object.assign(RADAR_SCAN, { busy: null, error: null });
+    Object.assign(SITE_CHECK, { busy: null, step: 0, error: null });
+    SITE_CHECK.token++;
   }
   function switchCompany(id) {
     if (RUN.status === 'running' || !parkCurrent() || !unpark(id)) return;
@@ -297,6 +299,7 @@
   }
   // Radar scan in progress (busy = engine id) and its last error; token drops stale answers.
   const RADAR_SCAN = { busy: null, error: null, token: 0 };
+  const SITE_CHECK = { busy: null, step: 0, error: null, token: 0 };
   // AI first draft in the studio (TASKS.md I13): busy = engine id, for = question id.
   const DRAFT_AI = { busy: null, for: null, error: null };
   window.addEventListener('beforeunload', e => { if (RUN.status === 'running') { e.preventDefault(); e.returnValue = ''; } });
@@ -347,6 +350,7 @@
   // ---------- Onboarding: welcome, company, connect, questions, first check ----------
   let OB = null;          // guide state while it is open
   let AUTO_CHECK = false; // start a check right after the guide hands over to the app
+  let AUTO_SITE = false;  // read the website once the guide is done (free with Gemini)
   function startOnboarding(edit) {
     const b = edit && own ? own.brand : {};
     const about = (edit && own && own.about) || {};
@@ -532,6 +536,9 @@
     OB = null;
     mode = 'own'; saveMode('own');
     AUTO_CHECK = !!check && connectedIds().length > 0;
+    // A website and a free Gemini key: read the site right away. With only
+    // Claude connected the Website page offers it, because it costs money.
+    AUTO_SITE = !!domain && !!KEYS.gemini && !(same && prev && prev.pages && prev.pages.length);
     boot({ tab: AUTO_CHECK ? 'runs' : 'overview' });
   }
   function obSetLang(lang) { try { window.localStorage.setItem('geo-engine:lang', lang); } catch (e) { /* storage unavailable */ } renderOnboarding(); }
@@ -576,7 +583,7 @@
         '</div>' + preview + '</div>' + how;
     } else if (OB.step === 1) {
       body = '<div class="ob-card"><h1>' + esc(T.s1Title) + '</h1><p class="muted">' + esc(T.s1Text) + '</p>' +
-        '<div class="ob-form">' + field('ob-name', T.name, 'name', T.namePh) + field('ob-web', T.website, 'website', T.websitePh) +
+        '<div class="ob-form">' + field('ob-name', T.name, 'name', T.namePh) + field('ob-web', T.website, 'website', T.websitePh, T.websiteHint) +
         field('ob-offer', T.offer, 'offer', T.offerPh, T.offerHint) + field('ob-where', T.where, 'where', T.wherePh) + '</div>' + err +
         (OB.edit ? '<p class="small" style="color:var(--amber);margin:0">' + esc(T.editNote) + '</p>' : '') +
         nav(T.next, () => obGo(2)) +
@@ -1353,13 +1360,21 @@
           '<div style="display:flex;flex-direction:column;gap:6px;font-size:13px"><span><b class="num">' + doneN + '</b> / ' + A.length + ' ' + esc(l.webStatDone) + '</span>' +
           ['high', 'mid', 'low'].map(pr => { const n = A.filter(a => a.priority === pr && !state.auditDone[a.id]).length; return n ? '<span style="display:flex;align-items:center;gap:8px"><span class="badge" style="background:' + prioCol[pr][0] + ';color:' + prioCol[pr][1] + '">' + esc(l.prio[pr]) + '</span><span class="num">' + n + '</span></span>' : ''; }).join('') +
           '</div></div></div>' : '') + '</div>' : '';
-      return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(l.webSub(meta.date, meta.pages, meta.posts)) + '</p></div></div>' +
-        '<div class="kpis">' + stat(meta.pages + meta.posts, l.webStatPages) + stat(A.filter(a => a.priority === 'high' && !state.auditDone[a.id]).length, l.webStatHigh, 'var(--warn)') + stat(avg, l.webStatAvg) + stat(doneN + '/' + A.length, l.webStatDone, 'var(--good)') + '</div>' +
+      const W = l.ui.site;
+      const sub = mode !== 'own' ? l.webSub(meta.date, meta.pages, meta.posts) : meta.source === 'ai' ? W.sub(meta.date, meta.pages, engineName(meta.engine)) : meta.date ? l.webSub(meta.date, meta.pages, meta.posts) : W.subNone;
+      const devLoad = IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(W.dev) + '</summary>' + ownHint('python scripts/audit_crawl.py --base https://yoursite.com\npython scripts/audit_findings.py\npython scripts/score_pages.py', l.webHint) + loadPageScoresCard('web-audit-file') + '</details>' : '';
+      const emptyOwn = '<div class="empty">' + esc(W.empty) + '</div>';
+      if (mode === 'own' && !P.length && !A.length) {
+        return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' + siteCard() + devLoad + '</section>';
+      }
+      return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' +
+        (mode === 'own' ? siteCard() : '') +
+        '<div class="kpis">' + stat(meta.pages + meta.posts, meta.source === 'ai' ? l.ui.site.statPages : l.webStatPages) + stat(A.filter(a => a.priority === 'high' && !state.auditDone[a.id]).length, l.webStatHigh, 'var(--warn)') + stat(avg, l.webStatAvg) + stat(doneN + '/' + A.length, l.webStatDone, 'var(--good)') + '</div>' +
         panels +
-        '<div class="panel"><div class="panel-h"><h2>' + esc(l.webActions) + '</h2></div>' + (rows ? '<div>' + rows + '</div>' : '<div class="panel-b">' + (mode === 'own' ? ownHint('python scripts/audit_crawl.py --base https://yoursite.com\npython scripts/audit_findings.py', l.webHint) + loadPageScoresCard('web-audit-file') : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
+        '<div class="panel"><div class="panel-h"><h2>' + esc(l.webActions) + '</h2></div>' + (rows ? '<div>' + rows + '</div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.webPages) + '</h2><span class="sub">' + esc(l.webPagesSub) + '</span></div></div>' +
-        (pages ? '<div class="scroll"><div style="min-width:760px">' + pages + '</div></div>' : '<div class="panel-b">' + (mode === 'own' ? ownHint('python scripts/score_pages.py', l.webHint2) + loadPageScoresCard('web-pages-file') : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
-        '<span class="small muted">' + esc(l.webNote) + '</span></section>';
+        (pages ? '<div class="scroll"><div style="min-width:760px">' + pages + '</div></div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
+        '<span class="small muted">' + esc(mode === 'own' ? (meta.source === 'ai' ? W.note : '') : l.webNote) + '</span>' + (mode === 'own' ? devLoad : '') + '</section>';
     }
 
     function loadPageScoresCard(inputId) {
@@ -1870,6 +1885,66 @@
     }
     function writeRadar(c) { openDraft(trackRadar(c)); }
     function hideRadar(c, hide) { const h = Object.assign({}, state.radarHidden); if (hide) h[c.id] = true; else delete h[c.id]; set({ radarHidden: h }); }
+
+    // ---------- Website: the assistant reads the site ----------
+    // Two requests with the visitor's key (Gemini first, it's free): home page
+    // and robots.txt, then the most important pages. See MONITOR.siteLinksPrompt.
+    const siteEngine = () => ['gemini', 'claude'].find(x => KEYS[x]) || null;
+    const ownWebsite = () => own ? ((own.about && own.about.website) || own.brand.domain || '') : '';
+    async function checkSite() {
+      if (mode !== 'own' || SITE_CHECK.busy || !ownWebsite()) return;
+      const id = siteEngine();
+      if (!id) { openSetup(); return; }
+      const W = L().ui.site;
+      const token = ++SITE_CHECK.token;
+      Object.assign(SITE_CHECK, { busy: id, step: 1, error: null });
+      render();
+      const about = own.about || {};
+      const c = { name: own.brand.name, website: ownWebsite(), offer: about.offer || CATS.map(x => catLabel(x.id)).join(', ') };
+      const cfg = Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false });
+      let links = null, pages = null, err = null;
+      try {
+        const r1 = await MONITOR.callEngine(id, Object.assign({}, cfg, { fetch_pages: 5, max_tokens: 1500 }), MONITOR.siteLinksPrompt(c), KEYS[id]);
+        links = MONITOR.parseSiteLinks(r1.answer_text, c.website);
+        if (links && links.homeOk && token === SITE_CHECK.token) {
+          SITE_CHECK.step = 2; SITE_CHECK.pages = links.links.length; render();
+          const r2 = await MONITOR.callEngine(id, Object.assign({}, cfg, { fetch_pages: links.links.length, max_tokens: 4000 }), MONITOR.sitePagesPrompt(c, links.links), KEYS[id]);
+          pages = MONITOR.parseSitePages(r2.answer_text, links.links);
+        }
+      } catch (e) { err = e; }
+      if (token !== SITE_CHECK.token) return; // company switched or check restarted meanwhile
+      SITE_CHECK.busy = null;
+      if (!pages) {
+        SITE_CHECK.error = err ? runErrorText(id, err) : links && !links.homeOk ? W.unreachable(c.website) : W.failed;
+        render(); return;
+      }
+      own.pages = pages;
+      own.audit = MONITOR.siteFindings(pages, links.blocked);
+      own.demo = Object.assign({}, own.demo, { audit_meta: { date: new Date().toISOString().slice(0, 10), pages: pages.length, posts: 0, source: 'ai', engine: id } });
+      saveOwn(own);
+      // A running question check reboots the app itself when it's done.
+      if (RUN.status !== 'running') boot({ tab: state.tab });
+      toast(W.done(pages.length));
+    }
+    function siteCard() {
+      const W = L().ui.site;
+      const id = siteEngine(); const site = ownWebsite(); const meta = D.demo.audit_meta || {};
+      const has = meta.source === 'ai' && D.pages.length;
+      if (SITE_CHECK.busy) {
+        return '<div class="panel"><div class="check-card"><div class="check-h"><span class="spinner" aria-hidden="true"></span><h2>' +
+          esc(SITE_CHECK.step === 1 ? W.busy1(engineName(SITE_CHECK.busy)) : W.busy2(engineName(SITE_CHECK.busy), SITE_CHECK.pages || 0)) + '</h2></div>' +
+          '<p class="s13 muted" style="margin:0">' + esc(W.busyText) + '</p></div></div>';
+      }
+      const err = SITE_CHECK.error ? '<p class="s13 warn" style="margin:0">' + esc(SITE_CHECK.error) + '</p>' : '';
+      let action;
+      if (!site) action = '<p class="s13 muted" style="margin:0">' + esc(W.noWebsite) + '</p><button class="btn" ' + click(() => { set({ setup: false }); startOnboarding(true); }) + '>' + esc(W.addWebsite) + '</button>';
+      else if (!id) action = '<p class="s13 muted" style="margin:0">' + esc(W.needKey) + '</p><button class="btn" ' + click(openSetup) + '>' + esc(W.connect) + '</button>';
+      else action = '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button class="btn' + (has ? ' plain' : '') + '" ' + click(checkSite) + '>' + ic('search', 15) + esc(has ? W.again : W.btn) + '</button>' +
+        '<span class="s13 muted">' + esc(W.cost[id]) + '</span></div>';
+      if (has && !err) return '<div class="site-bar">' + action + '</div>';
+      return '<div class="panel"><div class="check-card"><div class="check-h">' + ic('search', 18) + '<h2>' + esc(W.title) + '</h2></div>' +
+        '<p class="s13" style="margin:0;color:var(--fg2)">' + esc(W.text(site || '-', engineName(id || 'gemini'))) + '</p>' + err + action + '</div></div>';
+    }
 
     // Scan with the visitor's own key: one request, the AI's foresight
     // judgement (not measured data). Measured candidates from radar.py and
@@ -2611,6 +2686,7 @@
     if (mode === 'own' && !later && setupLeft() > 0) Object.assign(state, { setup: true, fx: 'setup' });
     render();
     if (AUTO_CHECK) { AUTO_CHECK = false; startCheck(); }
+    else if (AUTO_SITE && RUN.status !== 'running') { AUTO_SITE = false; checkSite(); }
   }
 
   // ---------- Boot dispatch ----------
