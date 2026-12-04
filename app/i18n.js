@@ -433,7 +433,7 @@ window.makeStrings = (b) => {
       site: {
         title: 'Check your website', text: (w, e) => e + ' reads ' + w + ' and up to 6 of its most important pages, and checks whether an AI assistant could quote them.',
         btn: 'Check website', again: 'Check again',
-        cost: { gemini: 'Free with Gemini · about 1 minute', claude: 'Two requests to Claude, about $0.10 · about 1 minute' },
+        cost: { gemini: 'Free with Gemini · about 1 minute', claude: 'Several requests to Claude, about $0.10–0.30 · about 1 minute' },
         busy1: e => e + ' is reading your home page…', busy2: (e, n, d) => e + ' is checking ' + n + (n === 1 ? ' page' : ' pages') + (d ? ' (' + d + ' done)…' : '…'), busyText: 'This takes about a minute. You can keep using the app meanwhile.',
         noWebsite: 'Add your website address to the brand settings first.', addWebsite: 'Add website',
         needKey: 'Connect Gemini (free) or Claude to check your website.', needKeyGpt: 'Through its API, ChatGPT can search the web but not open a specific page, so the website check needs Gemini (free) or Claude.', connect: 'Connect an assistant',
@@ -1063,7 +1063,7 @@ window.makeStrings = (b) => {
       site: {
         title: 'Website prüfen', text: (w, e) => e + ' liest ' + w + ' und bis zu 6 der wichtigsten Unterseiten und prüft, ob ein KI-Assistent sie zitieren könnte.',
         btn: 'Website prüfen', again: 'Erneut prüfen',
-        cost: { gemini: 'Mit Gemini kostenlos · dauert etwa 1 Minute', claude: 'Zwei Anfragen an Claude, etwa 0,10 $ · dauert etwa 1 Minute' },
+        cost: { gemini: 'Mit Gemini kostenlos · dauert etwa 1 Minute', claude: 'Mehrere Anfragen an Claude, etwa 0,10–0,30 $ · dauert etwa 1 Minute' },
         busy1: e => e + ' liest deine Startseite…', busy2: (e, n, d) => e + ' prüft ' + n + (n === 1 ? ' Seite' : ' Seiten') + (d ? ' (' + d + ' fertig)…' : '…'), busyText: 'Das dauert etwa eine Minute. Du kannst die App solange weiter nutzen.',
         noWebsite: 'Trag zuerst die Adresse deiner Website in den Markeneinstellungen ein.', addWebsite: 'Website eintragen',
         needKey: 'Verbinde Gemini (kostenlos) oder Claude, um deine Website zu prüfen.', needKeyGpt: 'Über die Schnittstelle kann ChatGPT im Web suchen, aber keine bestimmte Seite öffnen. Für die Website-Prüfung brauchst du deshalb Gemini (kostenlos) oder Claude.', connect: 'Assistent verbinden',
