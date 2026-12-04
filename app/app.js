@@ -1123,7 +1123,7 @@
       }).join('');
       const empty = '<div class="empty">' + ic('search', 22) + '<b>' + esc(l.ui.noMatch) + '</b><span class="s13">' + esc(l.ui.noMatchSub) + '</span>' +
         '<button class="btn sm plain" ' + click(() => set({ qSearch: '', qTopic: 'all', qPersona: 'all', onlyGaps: false, scope: 'all' })) + '>' + esc(l.ui.clear) + '</button></div>';
-      return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.questions) + '</h1><p>' + esc(l.questionsSub) + '</p></div></div>' +
+      return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.questions) + '</h1><p>' + esc(l.questionsSub(QUESTIONS.filter(q => q.key).length)) + '</p></div></div>' +
         '<div class="toolbar">' +
         '<div class="search">' + ic('search', 15) + '<label for="q-filter" class="sr">' + esc(l.ui.filterQ) + '</label><input id="q-filter" data-filter type="search" placeholder="' + esc(l.ui.filterQ) + '" value="' + esc(state.qSearch) + '" ' + attr('input', e => set({ qSearch: e.target.value, qSel: -1 })) + '></div>' +
         '<div class="seg" role="group" aria-label="Scope">' + scopes + '</div>' +
