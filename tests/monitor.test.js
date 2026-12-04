@@ -271,6 +271,12 @@ describe('insights from stored answers', () => {
     assert.deepEqual(r[1].questions, ['q1', 'q2']);
     assert.deepEqual(M.missedCompetitors(rows, ['X'], [], { exclude: ['Feldwerke'] }).map(c => c.name), ['Elysium Solar']);
   });
+  test('no generic words, articles or amounts as competitor names', () => {
+    const row = (q, t) => ({ question_id: q, engine: 'claude', variant: 0, timestamp: '2026-12-03T10:00:00Z', answer_text: t, cited_urls: [] });
+    const rows = [row('q1', 'Die Software AG (ARIS). Software ist wichtig. **13 Milliarden US-Dollar** wert. **Software AG (ARIS)**'),
+      row('q2', 'Die Software AG bietet ARIS. Software hier. SAP SE auch. **13 Milliarden US-Dollar**'), row('q3', 'Software. SAP SE.'), row('q4', 'Software')];
+    assert.deepEqual(M.missedCompetitors(rows, ['Celonis'], []).map(c => [c.name, c.answers]), [['SAP', 2], ['Software AG', 2]]);
+  });
 });
 
 describe('what stands out', () => {

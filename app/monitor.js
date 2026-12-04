@@ -315,6 +315,13 @@
   // and words without a legal form that turn up in most answers ("Agri-PV") are
   // the subject, not a company.
   const WITH_FORM = /([A-ZÄÖÜ][\p{L}\p{N}&.\-]*(?:\s+[A-ZÄÖÜ&][\p{L}\p{N}&.\-]*){0,3})\s+(GmbH|AG|SE|UG|KG|Inc\.|Ltd\.|LLC|e\.\s?V\.)(?![\p{L}])/gu;
+  const ARTICLE = /^(die|der|das|den|dem|the)\s+/i;
+  const AMOUNT = /(milliarde|million|mrd\.?|mio\.?|billion|dollar|euro|prozent|percent|[%€$£])/i;
+  // One capitalised word that is also a generic term ("Software", "Consulting").
+  const GENERIC = new Set(['software', 'systems', 'system', 'solutions', 'consulting', 'services', 'service', 'group', 'gruppe', 'holding',
+    'technologies', 'technology', 'technik', 'digital', 'data', 'daten', 'analytics', 'cloud', 'partner', 'management', 'beratung', 'energie',
+    'energy', 'solar', 'media', 'medien', 'marketing', 'logistik', 'logistics', 'industries', 'international', 'deutschland', 'germany', 'europe', 'europa']);
+  const plainWord = w => !/\s/.test(w) && GENERIC.has(w.toLowerCase());
   function missedCompetitors(rows, brandAliasesList, competitors, opts) {
     const o = Object.assign({ minAnswers: 2, exclude: [] }, opts);
     const latest = latestRows(rows);
@@ -327,11 +334,16 @@
     const matchesDomain = n => { const c = compact(n); return c.length >= 4 && [...domains].some(d => d.split('.')[0].replace(/[^a-z0-9]/g, '') === c); };
     const cands = {};
     const add = (raw, formal) => {
-      let name = String(raw).replace(/^\s*(\d+[.)]\s*)/, '').replace(/[:–—-]\s*$/, '').trim();
+      let name = String(raw).replace(/^\s*(\d+[.)]\s*)/, '').replace(/[:–—-]\s*$/, '').replace(/\s*\([^)]*\)\s*$/, '').replace(ARTICLE, '').trim();
       if (!name || name.length > 60 || name.split(/\s+/).length > 5) return;
-      const short = brandAliases(name).slice(-1)[0] || name;
+      // Amounts and dates in bold ("13 Milliarden US-Dollar", "2024") are not names.
+      if (/^\p{N}/u.test(name) || AMOUNT.test(name)) return;
+      let short = brandAliases(name).slice(-1)[0] || name;
+      // "Software AG" without its legal form is just the word "Software":
+      // keep the legal form when the short name is an everyday word.
+      if (short !== name && plainWord(short)) short = name;
       if (isKnown(short)) return;
-      if (!formal && !(/[a-zäöü][A-ZÄÖÜ]|\p{N}/u.test(short) || matchesDomain(short) || WITH_FORM.test(name))) { WITH_FORM.lastIndex = 0; return; }
+      if (!formal && !(/[a-zäöü][A-ZÄÖÜ]|\p{L}\p{N}|\p{N}\p{L}/u.test(short) || matchesDomain(short) || WITH_FORM.test(name))) { WITH_FORM.lastIndex = 0; return; }
       WITH_FORM.lastIndex = 0;
       const k = normalize(short);
       if (!cands[k] || (formal && !cands[k].formal)) cands[k] = { name: short, formal: !!formal };
