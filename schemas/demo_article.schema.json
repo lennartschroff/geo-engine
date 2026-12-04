@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "demo_article",
+  "type": "object",
+  "required": ["question", "blocks", "polished"],
+  "additionalProperties": false,
+  "properties": {
+    "_comment": { "type": "string" },
+    "question": { "type": "string", "minLength": 1 },
+    "blocks": { "type": "array", "minItems": 3, "maxItems": 7, "items": { "type": "string", "minLength": 1 } },
+    "model": { "type": "string" },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "polished": {
+      "type": "object",
+      "required": ["en", "de"],
+      "additionalProperties": false,
+      "properties": {
+        "en": { "type": "string", "pattern": "^# " },
+        "de": { "type": "string", "pattern": "^# " }
+      }
+    }
+  }
+}

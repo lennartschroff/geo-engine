@@ -974,3 +974,7 @@ button.ins-row:hover { background: var(--hover); }
 }
 /* The status banner wraps on phones; its dividers would dangle at line ends. */
 @media (max-width: 720px) { .banner .sep { display: none; } }
+
+/* The written article in step 2: room to read, not a scroll box. */
+.preview.art-read { scroll-margin-top: 140px; max-height: none; background: var(--surface); font-size: 15px; line-height: 1.65; padding: 24px 28px; }
+.preview.art-read > * { max-width: 72ch; }

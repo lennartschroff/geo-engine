@@ -34,6 +34,7 @@ FILES = {
     "page_scores": "page_scores.json",
     "demo_monitoring": "demo_monitoring.json",
     "monitoring_settings": "monitoring_settings.json",
+    "demo_article": "demo_article.json",
 }
 
 
@@ -109,6 +110,13 @@ def reference_errors() -> list[str]:
         unknown = set(piece.get("qs", [])) - question_ids
         if unknown:
             errors.append(f"demo_monitoring.json/pieces/{piece.get('mark')}: unknown question id(s) {sorted(unknown)}")
+
+    example = load("demo_article")
+    if example["question"] not in question_ids:
+        errors.append(f"demo_article.json/question: unknown question id {example['question']!r}")
+    unknown = set(example["blocks"]) - {b["id"] for b in blocks}
+    if unknown:
+        errors.append(f"demo_article.json/blocks: unknown block id(s) {sorted(unknown)}")
 
     return errors
 

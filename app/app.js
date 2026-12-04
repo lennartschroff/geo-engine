@@ -779,7 +779,7 @@
       libCat: 'all', libType: 'all', writeStep: 1, allBlocks: false, selectedQ: DEFAULT_Q,
       brief: '', newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
-      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {},
+      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {},
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false,
       // Redesign: overlays, filters, sorting. Not persisted.
@@ -1605,6 +1605,24 @@
       toast(L().ui.toastBlock);
     }
 
+    // Demo: one worked example from question to finished article, so the
+    // result is visible without connecting an assistant (data/demo_article.json).
+    const EXAMPLE = mode === 'demo' && D.example && D.example.polished ? D.example : null;
+    function loadExample() {
+      const E = EXAMPLE; if (!E) return;
+      const d = Object.assign({}, state.drafts); d[E.question] = E.blocks.slice();
+      const m = Object.assign({}, state.polished); m[E.question] = E.polished[state.lang];
+      const f = Object.assign({}, state.factConfirm); delete f[E.question];
+      set({ tab: 'write', writeStep: 2, selectedQ: E.question, allBlocks: false, drafts: d, polished: m, factConfirm: f });
+      setTimeout(() => { const a = document.querySelector('.art-read') || document.querySelector('.article'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+    }
+    function exampleCard() {
+      if (!EXAMPLE) return '';
+      const X = L().ui.example; const q = QUESTIONS.find(x => x.id === EXAMPLE.question);
+      return '<div class="panel ai-draft"><div class="panel-b" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
+        '<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:2px"><b>' + esc(X.title) + '</b><span class="s13 muted">' + esc(X.text(q ? q.text : '', EXAMPLE.blocks.length)) + '</span></div>' +
+        '<button class="btn plain" ' + click(loadExample) + '>' + ic('write', 15) + esc(X.btn) + '</button></div></div>';
+    }
     function viewWriteBrief(ctx) {
       const l = L();
       const ranked = ctx.ranked;
@@ -1619,7 +1637,7 @@
       const reason = mode === 'own' && !HAS_RUNS ? l.reasonNoRuns : st.gapQs.length === 0 ? l.reasonNone : l.reason(st.gapQs.length, st.keyGaps, st.absent, st.answers, mode_ === 'default');
       const firstQ = st.gapQs[0] || st.qs[0];
       const qs = st.gapQs.slice(0, 4).map(q => '<button class="recq" ' + click(() => openDraft(q.id)) + '><span>' + esc(q.text) + '</span><span class="small warn" style="white-space:nowrap">' + esc(l.missingShort(absentCount(q), answeredCount(q))) + ' →</span></button>').join('');
-      return '<section class="brief"><div style="display:flex;flex-direction:column;gap:14px"><label for="brief">' + esc(l.writeQ) + '</label>' +
+      return '<section class="brief">' + exampleCard() + '<div style="display:flex;flex-direction:column;gap:14px"><label for="brief">' + esc(l.writeQ) + '</label>' +
         '<input id="brief" type="text" maxlength="200" value="' + esc(state.brief) + '" placeholder="' + esc(l.briefPh) + '" ' + attr('input', e => set({ brief: e.target.value })) + '>' +
         '<span class="s13 muted">' + esc(l.briefHint) + '</span></div>' +
         '<div class="card"><div style="display:flex;flex-direction:column;gap:4px"><span class="s13" style="color:' + (mode_ === 'nomatch' ? C.warn : C.muted) + '">' + esc(mode_ === 'match' ? l.kMatch : mode_ === 'nomatch' ? l.kNo : l.kDefault) + '</span><span style="font-size:24px;font-weight:500">' + esc(catLabel(pick.c.id)) + '</span></div>' +
@@ -1841,6 +1859,8 @@
       const f = Object.assign({}, state.factConfirm); delete f[sel.id];
       set({ polished: m, factConfirm: f });
     }
+    // [Placeholders] stand out in the previews: they must be filled before publishing.
+    const markPlaceholdersHtml = html => html.replace(/\[[^\]\n<>]{2,160}\]/g, m => '<mark class="ph-mark">' + m + '</mark>');
     function articlePanel(sel, draftBlocks) {
       const l = L();
       const items = draftItems(draftBlocks);
@@ -1865,19 +1885,26 @@
             '<label class="s14" style="display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer"><input type="checkbox" id="factconfirm-' + esc(sel.id) + '"' + (confirmed ? ' checked' : '') + ' ' +
             attr('change', () => { const m = Object.assign({}, state.factConfirm); m[sel.id] = !confirmed; set({ factConfirm: m }); }) + '><span>' + esc(l.artConfirm) + '</span></label></div>';
       return '<div class="article"><div class="head"><h2>' + esc(l.artTitle) + '</h2><p class="s14 muted" style="margin:0">' + esc(l.artSub) + '</p></div>' +
-        '<div class="artstep"><h3>' + esc(l.artStep1) + '</h3><p class="s13 muted">' + esc(l.artStep1Sub) + '</p><div class="preview">' + CORE.mdToHtml(composed) + '</div></div>' +
+        '<div class="artstep"><h3>' + esc(l.artStep1) + '</h3><p class="s13 muted">' + esc(l.artStep1Sub) + '</p><div class="preview">' + markPlaceholdersHtml(CORE.mdToHtml(composed)) + '</div></div>' +
         '<div class="artstep"><h3>' + esc(l.artStep2) + '</h3><p class="s13 muted">' + esc(polishEngine() ? l.ui.polish.sub(engineName(polishEngine())) : l.artStep2Sub) + '</p>' +
         (POLISH_AI.busy && POLISH_AI.for === sel.id
           ? '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s14">' + esc(l.ui.polish.busy(engineName(POLISH_AI.busy))) + '</span></div>'
           : '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
             (polishEngine() ? '<button class="btn sm" ' + click(() => polishArticle(sel, composed)) + '>' + ic('write', 14) + esc(polished ? l.ui.polish.again(engineName(polishEngine())) : l.ui.polish.btn(engineName(polishEngine()))) + '</button>' : '') +
-            '<button class="btn sm' + (polishEngine() ? ' plain' : '') + '" ' + click(() => copyToClipboard(CORE.buildPolishPrompt(composed, state.lang), 'prompt')) + '>' + esc(state.copied === 'prompt' ? l.copied : l.artCopyPrompt) + '</button></div>') +
+            '<button class="btn sm' + (polishEngine() ? ' plain' : '') + '" ' + click(() => copyToClipboard(CORE.buildPolishPrompt(composed, state.lang), 'prompt')) + '>' + esc(state.copied === 'prompt' ? l.copied : l.artCopyPrompt) + '</button>' +
+            (EXAMPLE && !polishEngine() && !polished ? '<button class="btn sm plain" ' + click(loadExample) + '>' + esc(l.ui.example.btn) + '</button>' : '') + '</div>') +
+        (EXAMPLE && sel.id === EXAMPLE.question && polished && polished === EXAMPLE.polished[state.lang].trim() ? '<p class="s13 muted" style="margin:0">' + esc(l.ui.example.note(EXAMPLE.date)) + '</p>' : '') +
         (POLISH_AI.error && POLISH_AI.for === sel.id ? '<p class="s13 warn" style="margin:0">' + esc(POLISH_AI.error) + '</p>' : '') +
-        '<label for="polished-' + esc(sel.id) + '" class="s13" style="font-weight:500">' + esc(l.artPasteLabel) + '</label>' +
-        '<textarea id="polished-' + esc(sel.id) + '" rows="8" placeholder="' + esc(l.artPastePh) + '" ' + attr('input', e => {
-          const m = Object.assign({}, state.polished); m[sel.id] = e.target.value; const f = Object.assign({}, state.factConfirm); delete f[sel.id]; set({ polished: m, factConfirm: f });
-        }) + '>' + esc(state.polished[sel.id] || '') + '</textarea>' +
-        (polished ? '<button class="link s13" style="align-self:flex-start" ' + click(() => { const m = Object.assign({}, state.polished); delete m[sel.id]; set({ polished: m }); }) + '>' + esc(l.artClear) + '</button>' : '') + '</div>' +
+        // A written article reads as an article; the text field opens on "Edit".
+        (polished && !state.polishEdit[sel.id]
+          ? '<div class="preview art-read">' + markPlaceholdersHtml(CORE.mdToHtml(polished)) + '</div>' +
+            '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link s13" ' + click(() => { const m = Object.assign({}, state.polishEdit); m[sel.id] = true; set({ polishEdit: m }); }) + '>' + esc(l.ui.polish.edit) + '</button>'
+          : '<label for="polished-' + esc(sel.id) + '" class="s13" style="font-weight:500">' + esc(l.artPasteLabel) + '</label>' +
+            '<textarea id="polished-' + esc(sel.id) + '" rows="' + (polished ? 16 : 8) + '" placeholder="' + esc(l.artPastePh) + '" ' + attr('input', e => {
+              const m = Object.assign({}, state.polished); m[sel.id] = e.target.value; const f = Object.assign({}, state.factConfirm); delete f[sel.id]; set({ polished: m, factConfirm: f });
+            }) + '>' + esc(state.polished[sel.id] || '') + '</textarea>' +
+            '<div style="display:flex;gap:14px;flex-wrap:wrap">' + (polished ? '<button class="link s13" ' + click(() => { const m = Object.assign({}, state.polishEdit); delete m[sel.id]; set({ polishEdit: m }); }) + '>' + esc(l.ui.polish.read) + '</button>' : '')) +
+        (polished ? '<button class="link s13" ' + click(() => { const m = Object.assign({}, state.polished); delete m[sel.id]; set({ polished: m }); }) + '>' + esc(l.artClear) + '</button>' : '') + '</div></div>' +
         '<div class="artstep"><h3>' + esc(l.artStep3) + '</h3>' + factBlock + '<div style="display:flex;flex-direction:column;gap:10px">' + checks + '</div>' +
         '<span class="s13 muted">' + esc(l.artVersion(polished ? 'polished' : 'composed')) + '</span>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +

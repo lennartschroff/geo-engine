@@ -436,7 +436,13 @@ window.makeStrings = (b) => {
       scopeKey: 'Key', scopeMore: 'More', scopeCustom: 'Yours', toggleOff: 'Switch off',
       chip: { cited: 'Cited', mentioned: 'Named', absent: 'Absent' },
       polish: { sub: e => e + ' turns the blocks into a flowing article. It may not invent anything: step 3 checks every number, name and quote against your blocks.' + (e === 'Claude' ? ' Written with Claude Opus, about 5–10 cents per article, takes up to 2 minutes.' : ''),
-        btn: e => 'Write the article with ' + e, again: e => 'Write it again with ' + e, busy: e => e + ' is writing the article…', failed: 'The answer could not be used. Please try again.' },
+        btn: e => 'Write the article with ' + e, again: e => 'Write it again with ' + e, busy: e => e + ' is writing the article…', failed: 'The answer could not be used. Please try again.', edit: 'Edit the text', read: 'Show as article' },
+      example: {
+        title: 'See an example first',
+        text: (q, n) => 'From the question “' + q + '” and ' + n + ' blocks to a finished article, written by Claude and checked against the blocks.',
+        btn: 'Show the example',
+        note: d => 'Example article, written by Claude Opus on ' + d + ' from the blocks above. Every number, name and quote passed the check in step 3; the [placeholders] mark what the blocks do not say.',
+      },
       gaps: {
         title: 'Read by the assistants, but without you',
         sub: 'Outside sites the assistants cited for your questions in answers that named you in fewer than half. Being on these pages counts most.',
@@ -1092,7 +1098,13 @@ window.makeStrings = (b) => {
       scopeKey: 'Kernfragen', scopeMore: 'Weitere', scopeCustom: 'Eigene', toggleOff: 'Ausschalten',
       chip: { cited: 'Zitiert', mentioned: 'Genannt', absent: 'Fehlt' },
       polish: { sub: e => e + ' macht aus den Bausteinen einen zusammenhängenden Artikel. Erfinden darf er nichts: Schritt 3 prüft jede Zahl, jeden Namen und jedes Zitat gegen deine Bausteine.' + (e === 'Claude' ? ' Geschrieben mit Claude Opus, etwa 5–10 Cent pro Artikel, dauert bis zu 2 Minuten.' : ''),
-        btn: e => 'Artikel mit ' + e + ' ausformulieren', again: e => 'Neu ausformulieren mit ' + e, busy: e => e + ' schreibt den Artikel…', failed: 'Mit der Antwort ließ sich nichts anfangen. Bitte versuch es noch einmal.' },
+        btn: e => 'Artikel mit ' + e + ' ausformulieren', again: e => 'Neu ausformulieren mit ' + e, busy: e => e + ' schreibt den Artikel…', failed: 'Mit der Antwort ließ sich nichts anfangen. Bitte versuch es noch einmal.', edit: 'Text bearbeiten', read: 'Als Artikel anzeigen' },
+      example: {
+        title: 'Erst ein Beispiel ansehen',
+        text: (q, n) => 'Von der Frage „' + q + '“ und ' + n + ' Bausteinen zum fertigen Artikel, geschrieben von Claude und gegen die Bausteine geprüft.',
+        btn: 'Beispiel ansehen',
+        note: d => 'Beispielartikel, am ' + d + ' von Claude Opus aus den Bausteinen oben geschrieben. Jede Zahl, jeder Name und jedes Zitat hat die Prüfung in Schritt 3 bestanden; die [Platzhalter] markieren, was die Bausteine nicht hergeben.',
+      },
       gaps: {
         title: 'Von den Assistenten gelesen, aber ohne dich',
         sub: 'Fremde Websites, die die Assistenten bei deinen Fragen zitiert haben, in Antworten, die dich in weniger als der Hälfte nennen. Hier vertreten zu sein, bringt am meisten.',

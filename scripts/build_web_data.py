@@ -27,6 +27,7 @@ SOURCES = (
     ("audit", "audit_actions.json"),
     ("pages", "page_scores.json"),
     ("demo", "demo_monitoring.json"),
+    ("example", "demo_article.json"),
 )
 TARGET = ROOT / "app" / "data.js"
 
