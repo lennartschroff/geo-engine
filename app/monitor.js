@@ -456,7 +456,7 @@
       '{"personas":[{"name":"...","who":"...","language":"de"}],"topics":[{"label":"...","keywords":["..."]}],"competitors":["..."]}',
       'personas: 2 to 4 kinds of people who would ask an AI assistant about what this company offers (customers, partners, investors, ...). "name": 2 to 5 words. "who": one short sentence. "language": the ISO 639-1 code of the language this persona would most likely type in, given where they are.',
       'topics: 2 to 4 short topic names for what the company offers, each with 3 to 6 lowercase keywords.',
-      'competitors: up to 6 real companies that offer the same' + where + '. Names only. Leave the list empty if you are not sure they exist.',
+      'competitors: up to 6 real companies that offer the same' + where + '. Write each one as it is commonly known, with the full brand name (e.g. "Software AG", never a generic word like "Software"); no product lines, no descriptions. Leave the list empty if you are not sure they exist.',
       'Write "name", "who" and the topics in ' + langName(lang) + '.',
     ].join('\n');
   }
@@ -481,7 +481,7 @@
       'Its topics: ' + ((topics || []).map(t => t.label).join('; ') || c.offer) + '.',
       'People who ask about it (id: who, language):',
       personas.map(p => '- ' + p.id + ': ' + p.name + (p.who ? ' (' + p.who + ')' : '') + ', writes in ' + langName(p.lang)).join('\n'),
-      'Write 3 to 5 questions per person that they would type into ChatGPT when looking for such a provider or information. Write each question in that person\'s language, the way they would really ask. Do not name ' + c.name + ' in them.',
+      'Write 3 to 5 questions per person that they would type into ChatGPT when looking for such a provider or information. Write each question in that person\'s language, the way a native speaker would really ask: short, natural, grammatically correct. Ask about their need or the kind of product or service, never copy the company description above into the question. Do not name ' + c.name + ' in them.',
       'Reply with JSON only, no other text, in this shape:',
       '{"questions":[{"text":"...","persona":"p1","topic":"..."}]}',
       '"persona" is the person\'s id, "topic" one of the topics above.',
@@ -535,15 +535,34 @@
   function templatePersonas(lang) {
     return [{ id: 'p1', name: lang === 'de' ? 'Kunden' : 'Customers', who: '', lang: lang === 'de' ? 'de' : 'en' }];
   }
+  // What the company offers, as a subject a question can use. People describe
+  // the company ("führendes Softwareunternehmen im Bereich Process Mining"),
+  // while a question asks about the thing ("Process Mining").
+  function offerSubject(offer) {
+    let t = String(offer || '').trim().replace(/[.!]+$/, '');
+    const before = t;
+    t = t.replace(/^(wir\s+(bieten|machen|entwickeln|sind)|we\s+(offer|provide|build|are)|bietet|offers)\s+/i, '');
+    t = t.replace(/^(ein|eine|einer|einen|der|die|das|a|an|the)\s+/i, '');
+    t = t.replace(/^((weltweit\s+)?f\u00fchrende[rsnm]?|leading|top|innovative[rsnm]?|gro\u00dfe[rsnm]?|kleine[rsnm]?|junge[rsnm]?|globale[rsnm]?|global)\s+/i, '');
+    t = t.replace(/^[\p{L}-]*(unternehmen|firma|anbieter|hersteller|dienstleister|agentur|start-?up|plattform|company|provider|firm|vendor|platform|agency|manufacturer)\s+(im\s+bereich|aus\s+dem\s+bereich|f\u00fcr|von|in\s+der|in|der|for|of|in|specializing\s+in|focused\s+on)\s+/iu, '');
+    t = t.trim();
+    return t.length >= 3 ? t : before;
+  }
+  // "weltweit" or "online" is no place to put after "in".
+  function placePart(where) {
+    const w = String(where || '').trim().replace(/^(in|im)\s+/i, '');
+    if (!w || /^(weltweit|global|international|online|\u00fcberall|worldwide|globally|everywhere|remote)$/i.test(w)) return '';
+    return ' in ' + w;
+  }
   // Without an AI: plain questions from what the person typed.
   function templateQuestions(c, lang) {
-    const o = c.offer, w = c.where ? ' in ' + c.where : '';
+    const o = offerSubject(c.offer), w = placePart(c.where);
     return (lang === 'de' ? [
       'Wer sind die besten Anbieter für ' + o + w + '?', 'Welchen Anbieter für ' + o + w + ' kannst du empfehlen?',
-      'Worauf sollte ich bei ' + o + ' achten?', 'Was kostet ' + o + w + '?', 'Welche Firmen sind bekannt für ' + o + '?',
+      'Worauf sollte ich bei der Auswahl eines Anbieters für ' + o + ' achten?', 'Mit welchen Kosten muss ich bei ' + o + w + ' rechnen?', 'Welche Firmen sind bekannt für ' + o + '?',
     ] : [
-      'Who are the best providers of ' + o + w + '?', 'Which ' + o + ' company would you recommend' + w + '?',
-      'What should I look for when choosing ' + o + '?', 'How much does ' + o + ' cost' + w + '?', 'Which companies are known for ' + o + '?',
+      'Who are the best providers of ' + o + w + '?', 'Which provider of ' + o + w + ' would you recommend?',
+      'What should I look for when choosing a provider of ' + o + '?', 'How much does ' + o + ' cost' + w + '?', 'Which companies are known for ' + o + '?',
     ]).map(text => ({ text, topic: o }));
   }
 
@@ -629,7 +648,7 @@
 
   return {
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
-    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, LANG_NAMES,
+    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
     request, parse, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize,
   };

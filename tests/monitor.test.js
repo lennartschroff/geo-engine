@@ -362,3 +362,13 @@ describe('several answers per question in one check', () => {
     assert.equal(r.share, undefined);
   });
 });
+
+describe('plain questions without an AI', () => {
+  test('the subject comes out of a company description, "weltweit" is no place', () => {
+    assert.equal(M.offerSubject('führendes Softwareunternehmen im Bereich Process Mining'), 'Process Mining');
+    assert.equal(M.offerSubject('Agri-PV-Anlagen'), 'Agri-PV-Anlagen');
+    const de = M.templateQuestions({ offer: 'führendes Softwareunternehmen im Bereich Process Mining', where: 'weltweit' }, 'de').map(q => q.text);
+    assert.equal(de[0], 'Wer sind die besten Anbieter für Process Mining?');
+    assert.equal(M.templateQuestions({ offer: 'Agri-PV', where: 'Bayern' }, 'de')[0].text, 'Wer sind die besten Anbieter für Agri-PV in Bayern?');
+  });
+});

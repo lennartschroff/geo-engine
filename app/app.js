@@ -404,7 +404,7 @@
     OB.busy = false;
     OB.personas = MONITOR.templatePersonas(uiLang());
     OB.pOn = [true];
-    OB.topics = [{ label: company().offer, keywords: [] }];
+    OB.topics = [{ label: MONITOR.offerSubject(company().offer), keywords: [] }];
     OB.note = note;
     renderOnboarding();
   }
@@ -443,7 +443,7 @@
     OB.busy = false;
     OB.personas = res.personas;
     OB.pOn = res.personas.map(() => true);
-    OB.topics = res.topics.length ? res.topics : [{ label: company().offer, keywords: [] }];
+    OB.topics = res.topics.length ? res.topics : [{ label: MONITOR.offerSubject(company().offer), keywords: [] }];
     OB.comps = res.competitors.slice();
     renderOnboarding();
   }
@@ -481,7 +481,7 @@
   function obFinish(check) {
     const c = company();
     const used = {};
-    const topics = (OB.topics && OB.topics.length ? OB.topics : [{ label: c.offer, keywords: [] }]);
+    const topics = (OB.topics && OB.topics.length ? OB.topics : [{ label: MONITOR.offerSubject(c.offer), keywords: [] }]);
     const cats = topics.map(t => {
       let id = CORE.slugify(t.label) || 'topic'; let n = 2;
       while (used[id]) id = (CORE.slugify(t.label) || 'topic') + '-' + n++;
