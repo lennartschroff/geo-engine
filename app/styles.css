@@ -605,6 +605,8 @@ label { font-size: 13px; font-weight: 500; }
 
 /* Website */
 .agrid, .pgrid { display: grid; align-items: start; }
+.gap-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 14px 18px; align-items: start; }
+@media (max-width: 720px) { .gap-row { grid-template-columns: 1fr; gap: 8px; } }
 .agrid { grid-template-columns: 24px minmax(0, 1fr) 120px; gap: 14px; padding: 16px 18px; }
 .pgrid { grid-template-columns: minmax(0, 1.2fr) 160px minmax(0, 1.8fr); gap: 20px; padding: 12px 18px; }
 

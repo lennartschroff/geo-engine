@@ -410,6 +410,34 @@
     return Object.keys(per).map(domain => ({ domain, answers: per[domain] })).sort((a, b) => b.answers - a.answers || a.domain.localeCompare(b.domain));
   }
 
+  // Outside sites the assistants read for your questions while naming someone
+  // else: where a listing, a guest post or a correction would count most.
+  // Per external domain over the latest answers: how many cite it, how many of
+  // those name the brand, and which competitors they name instead. Kept: cited
+  // in at least two answers and the brand named in fewer than half of them.
+  function sourceGaps(rows, brandAliasesList, competitors, ownDomain) {
+    const per = {};
+    latestRows(rows).forEach(r => {
+      const doms = new Set((r.cited_urls || []).filter(d => d && !onDomain(d, ownDomain)));
+      if (!doms.size) return;
+      const m = detectMention(r.answer_text, brandAliasesList, competitors);
+      const rivals = new Set(m.providers.filter(p => p !== '(brand)'));
+      doms.forEach(d => {
+        const g = per[d] = per[d] || { answers: 0, named: 0, rivals: {}, qs: new Set() };
+        g.answers++; g.qs.add(r.question_id);
+        if (m.mentioned || r.mentioned) g.named++;
+        rivals.forEach(p => { g.rivals[p] = (g.rivals[p] || 0) + 1; });
+      });
+    });
+    return Object.keys(per).filter(d => per[d].answers >= 2 && per[d].named * 2 < per[d].answers).map(d => {
+      const g = per[d];
+      return {
+        domain: d, kind: kindOf(d, ownDomain), answers: g.answers, named: g.named, questions: [...g.qs].sort(),
+        rivals: Object.keys(g.rivals).map(name => ({ name, answers: g.rivals[name] })).sort((a, b) => b.answers - a.answers || a.name.localeCompare(b.name)).slice(0, 3),
+      };
+    }).sort((a, b) => (b.answers - b.named) - (a.answers - a.named) || b.rivals.length - a.rivals.length || a.domain.localeCompare(b.domain));
+  }
+
   /**
    * "What stands out" (TASKS.md I4): the strongest findings, most useful first.
    * Pure rules over numbers the app already has; wording lives in i18n.js.
@@ -786,6 +814,6 @@
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
-    request, parse, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize,
+    request, parse, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize, sourceGaps,
   };
 });

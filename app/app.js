@@ -1286,7 +1286,7 @@
       const empty = '<div class="empty">' + ic('search', 22) + '<b>' + esc(l.ui.noMatch) + '</b><button class="btn sm plain" ' + click(() => set({ srcSearch: '', srcFilter: 'all' })) + '>' + esc(l.ui.clear) + '</button></div>';
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.sources) + '</h1><p>' + esc(l.srcSub) + '</p></div></div>' +
         '<div class="kpis">' + stat(S.length, l.srcStatTotal) + stat(yes, l.srcStatYes, 'var(--accent)') + stat(no, l.srcStatTargets, 'var(--warn)') + '</div>' +
-        panels +
+        panels + gapsPanel() +
         (S.length ? '<div class="toolbar"><div class="search">' + ic('search', 15) + '<label for="src-filter" class="sr">' + esc(l.ui.filterSrc) + '</label><input id="src-filter" data-filter type="search" placeholder="' + esc(l.ui.filterSrc) + '" value="' + esc(state.srcSearch) + '" ' + attr('input', e => set({ srcSearch: e.target.value })) + '></div>' +
           '<div class="seg" role="group">' + [['all', l.srcAll, S.length], ['targets', l.srcOnlyTargets, no]].map(f => '<button class="' + (state.srcFilter === f[0] ? 'on' : '') + '" aria-pressed="' + (state.srcFilter === f[0]) + '" ' + click(() => set({ srcFilter: f[0] })) + '>' + esc(f[1]) + '<span class="c">' + f[2] + '</span></button>').join('') + '</div>' +
           '<div class="seg" role="group" aria-label="Sort">' + [['cites', l.colCites], ['name', l.colSource]].map(f => '<button class="' + (state.srcSort === f[0] ? 'on' : '') + '" aria-pressed="' + (state.srcSort === f[0]) + '" ' + click(() => set({ srcSort: f[0] })) + '>' + ic('sort', 12) + ' ' + esc(f[1]) + '</button>').join('') + '</div>' +
@@ -1296,6 +1296,21 @@
           : mode === 'own' ? noChecksCard(l.ui.noChecks.sources) : '<div class="empty">' + esc(l.noRows) + '</div>') +
         sovSection() +
         '<span class="small muted">' + esc(mode === 'own' ? l.srcNoteOwn : l.srcNote) + '</span></section>';
+    }
+
+    // Outside sites the assistants read while naming someone else (own checks only;
+    // the demo's invented list already carries its targets in the table).
+    function gapsPanel() {
+      if (mode !== 'own' || !RUN_ROWS.some(r => r.cited_urls.length)) return '';
+      const G = L().ui.gaps;
+      const gaps = MONITOR.sourceGaps(RUN_ROWS, BRAND_NAMES, COMPETITORS, BRAND.domain).slice(0, 8);
+      const rows = gaps.map(g => '<div class="row gap-row"><div style="display:flex;flex-direction:column;gap:4px;min-width:0">' +
+        '<a class="link" style="font-weight:550" target="_blank" rel="noopener noreferrer" href="https://' + esc(g.domain) + '" title="' + esc(G.open) + '">' + esc(g.domain) + '</a>' +
+        '<span class="small muted">' + esc(G.line(g.answers, g.named) + ' · ' + G.qs(g.questions.length)) + '</span>' +
+        (g.rivals.length ? '<span class="s13" style="display:flex;flex-wrap:wrap;gap:4px;align-items:center"><span class="muted">' + esc(G.instead) + '</span>' + g.rivals.map(r => '<span class="badge" style="background:var(--soft);color:var(--fg2)">' + esc(r.name) + ' · ' + r.answers + '</span>').join('') + '</span>' : '') +
+        '</div><span class="s13" style="color:var(--fg2)">' + esc(G.act[g.kind] || G.act.portal) + '</span></div>').join('');
+      return '<div class="panel"><div class="panel-h"><div><h2>' + esc(G.title) + '</h2><span class="sub">' + esc(G.sub) + '</span></div></div>' +
+        (rows ? '<div>' + rows + '</div>' : '<div class="panel-b"><span class="s13 muted">' + esc(G.none) + '</span></div>') + '</div>';
     }
 
     // Own brand, nothing checked yet: say so and lead to the check, instead

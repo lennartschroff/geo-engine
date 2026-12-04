@@ -288,6 +288,21 @@ describe('what stands out', () => {
     assert.deepEqual(c.competitors, [{ name: 'Next2Sun', answers: 2 }, { name: 'BayWa', answers: 0 }]);
     assert.deepEqual(M.topSources(rows, 'acme.de'), [{ domain: 'feldwerke.de', answers: 2 }, { domain: 'x.de', answers: 1 }]);
   });
+  test('source gaps: outside sites cited in answers that name someone else', () => {
+    const rows = [
+      row('q1', 'Next2Sun und BayWa', ['portal.de', 'acme.de', 'blog.de']),
+      row('q2', 'Next2Sun', ['portal.de', 'reddit.com']),
+      row('q3', 'Acme ist gut', ['blog.de', 'reddit.com']),
+      row('q4', 'nichts', ['blog.de']),
+      row('q5', 'Acme', ['once.de']),
+    ];
+    const g = M.sourceGaps(rows, ['Acme'], ['Next2Sun', 'BayWa'], 'acme.de');
+    assert.deepEqual(g.map(x => x.domain), ['blog.de', 'portal.de']); // same gap (2), then by name
+    assert.deepEqual(g[1], { domain: 'portal.de', kind: 'portal', answers: 2, named: 0, questions: ['q1', 'q2'],
+      rivals: [{ name: 'Next2Sun', answers: 2 }, { name: 'BayWa', answers: 1 }] });
+    assert.equal(g[0].named, 1); assert.equal(g[0].answers, 3);
+    assert.equal(g.some(x => x.domain === 'reddit.com'), false); // named in 1 of 2: not below half
+  });
   test('findings are picked by rules and ordered by usefulness', () => {
     const f = M.findings({
       daysSinceCheck: 9,
