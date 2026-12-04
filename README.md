@@ -164,6 +164,7 @@ The project's API keys only live in `.env` or repository secrets and are read by
 
 - [docs/CASE_STUDY.md](docs/CASE_STUDY.md): the problem, the approach, the scoring rationale and what was learned
 - Answer page, written with the tool for its own key question: [How can I check if ChatGPT mentions my brand?](https://lennartschroff.github.io/geo-engine/guides/check-if-chatgpt-mentions-your-brand.html) ([German](https://lennartschroff.github.io/geo-engine/guides/pruefen-ob-chatgpt-deine-marke-nennt.html))
+- Answer page: [How do I make my website content citable by AI assistants?](https://lennartschroff.github.io/geo-engine/guides/make-content-citable-by-ai-assistants.html) ([German](https://lennartschroff.github.io/geo-engine/guides/inhalte-zitierfaehig-fuer-ki-assistenten.html))
 - [ROADMAP.md](ROADMAP.md) and [TASKS.md](TASKS.md): what's done and what's next
 
 ## License

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How do I make my website content citable by AI assistants? · GEO Engine</title>
+  <meta name="description" content="Make sure assistants can read your pages, put the answer first, add checkable figures, a named example, a quote and an FAQ. A checklist with the reasons behind each point.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <link rel="alternate" hreflang="de" href="inhalte-zitierfaehig-fuer-ki-assistenten.html">
+  <link rel="stylesheet" href="guide.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "How do I make my website content citable by AI assistants?",
+        "inLanguage": "en",
+        "datePublished": "2026-12-04",
+        "dateModified": "2026-12-04",
+        "publisher": { "@type": "Organization", "name": "GEO Engine", "url": "https://lennartschroff.github.io/geo-engine/" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Does structured data (JSON-LD) make a page citable?",
+            "acceptedAnswer": { "@type": "Answer", "text": "It helps assistants understand who is behind a page, for example with Organization data on the home page and FAQPage data on answer pages. It does not replace readable text: an assistant quotes sentences, not markup." } },
+          { "@type": "Question", "name": "How long does it take until assistants quote a new page?",
+            "acceptedAnswer": { "@type": "Answer", "text": "There is no fixed time. Assistants with web search can find a page soon after it is published; what a model knows without search changes only with new training. Check weekly and give each page at least four weeks before judging it." } },
+          { "@type": "Question", "name": "How can I test whether my pages are citable?",
+            "acceptedAnswer": { "@type": "Answer", "text": "GEO Engine's website check has Gemini (free) or Claude read your key pages and rates each one: answer first, figures, question headings, FAQ, length, main heading and a customer example. It also reports AI crawlers blocked in robots.txt and pages that show no text without JavaScript." } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+<main>
+  <header><a href="../">GEO Engine</a><nav><a href="inhalte-zitierfaehig-fuer-ki-assistenten.html" hreflang="de">Deutsch</a></nav></header>
+  <article>
+    <h1>How do I make my website content citable by AI assistants?</h1>
+    <p class="meta">Updated 4 December 2026</p>
+    <p class="answer"><strong>Short answer:</strong> first make sure assistants can read your pages at all: no blocked AI crawlers and the main text in the HTML, not only drawn by JavaScript. Then write each page so its first sentences answer one question plainly, and back the answer with a checkable figure, a named customer example, a quote from a named person and a short FAQ. Assistants quote sentences that stand on their own; slogans and vague claims give them nothing to quote.</p>
+
+    <h2>1. Let assistants read your pages</h2>
+    <ul>
+      <li><strong>robots.txt:</strong> check that it does not block AI crawlers such as GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot or Google-Extended. Assistants that respect robots.txt skip blocked pages.</li>
+      <li><strong>Text in the HTML:</strong> many sites build their text in the browser with JavaScript. Tools that fetch a page for an assistant often see an empty page then. GEO Engine's own start page had exactly this problem until 4 December 2026: a website check with Claude found no text on it.</li>
+    </ul>
+
+    <h2>2. Put the answer first</h2>
+    <p>Start each page with one to three sentences that say plainly what it offers and for whom, or that answer the question in its title. Name the company in that answer. An assistant that quotes the first sentences then quotes something useful and connects it to you.</p>
+
+    <h2>3. Give assistants something to repeat</h2>
+    <ul>
+      <li><strong>A checkable figure:</strong> a founding year, a number of customers, a typical cost, a measured result, always with context.</li>
+      <li><strong>A named example:</strong> one customer project with starting point, what you did and the result.</li>
+      <li><strong>A quote from a named person</strong> with their role, so it can be attributed.</li>
+      <li><strong>An FAQ</strong> with the questions customers really ask, each answered directly. It matches how people phrase questions to assistants.</li>
+    </ul>
+
+    <h2>4. Make every paragraph stand on its own</h2>
+    <p>An assistant may quote a single paragraph without the rest of the page. Name the subject instead of starting with "it" or "this", keep sentences short, phrase some subheadings as questions, and add a year so the reader can date the statement.</p>
+
+    <h2>How GEO Engine scores a page</h2>
+    <p>GEO Engine's GEO score adds up these properties: the answer comes first (20 points), a figure someone can check (20), a concrete case (15), a quote with a named person (15), an FAQ (10), the text fits the target question (10) and 3 to 7 content blocks (10). The weights are a judgement call informed by published GEO research, written down so they can be questioned, not because they are proven.</p>
+
+    <h2>Example</h2>
+    <p>The answer page <a href="check-if-chatgpt-mentions-your-brand.html">How can I check if ChatGPT mentions my brand?</a> was checked with Claude on 4 December 2026 and scored 86 of 100 on the website check's page rules. The only point missing was a concrete example, so a measured example from GEO Engine's own monitoring was added the same day.</p>
+
+    <h2>FAQ</h2>
+    <dl class="faq">
+      <dt>Does structured data (JSON-LD) make a page citable?</dt>
+      <dd>It helps assistants understand who is behind a page, for example with Organization data on the home page and FAQPage data on answer pages. It does not replace readable text: an assistant quotes sentences, not markup.</dd>
+      <dt>How long does it take until assistants quote a new page?</dt>
+      <dd>There is no fixed time. Assistants with web search can find a page soon after it is published; what a model knows without search changes only with new training. Check weekly and give each page at least four weeks before judging it.</dd>
+      <dt>How can I test whether my pages are citable?</dt>
+      <dd>GEO Engine's website check has Gemini (free) or Claude read your key pages and rates each one: answer first, figures, question headings, FAQ, length, main heading and a customer example. It also reports AI crawlers blocked in robots.txt and pages that show no text without JavaScript.</dd>
+    </dl>
+
+    <p><a class="cta" href="../">Check your website with GEO Engine</a></p>
+  </article>
+</main>
+</body>
+</html>

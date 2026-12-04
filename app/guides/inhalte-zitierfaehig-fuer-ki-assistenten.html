@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wie schreibe ich Inhalte, die von KI-Assistenten zitiert werden? · GEO Engine</title>
+  <meta name="description" content="Sorg dafür, dass Assistenten deine Seiten lesen können, stell die Antwort an den Anfang und ergänze prüfbare Zahlen, ein konkretes Beispiel, ein Zitat und ein FAQ. Eine Checkliste mit den Gründen.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <link rel="alternate" hreflang="en" href="make-content-citable-by-ai-assistants.html">
+  <link rel="stylesheet" href="guide.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Wie schreibe ich Inhalte, die von KI-Assistenten zitiert werden?",
+        "inLanguage": "de",
+        "datePublished": "2026-12-04",
+        "dateModified": "2026-12-04",
+        "publisher": { "@type": "Organization", "name": "GEO Engine", "url": "https://lennartschroff.github.io/geo-engine/" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Machen strukturierte Daten (JSON-LD) eine Seite zitierfähig?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sie helfen Assistenten zu verstehen, wer hinter einer Seite steht, zum Beispiel Organization-Daten auf der Startseite und FAQPage-Daten auf Antwortseiten. Lesbaren Text ersetzen sie nicht: Ein Assistent zitiert Sätze, kein Markup." } },
+          { "@type": "Question", "name": "Wie lange dauert es, bis Assistenten eine neue Seite zitieren?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Dafür gibt es keine feste Zeit. Assistenten mit Websuche können eine Seite bald nach der Veröffentlichung finden; was ein Modell ohne Suche weiß, ändert sich erst mit neuem Training. Prüf wöchentlich und gib jeder Seite mindestens vier Wochen, bevor du sie bewertest." } },
+          { "@type": "Question", "name": "Wie teste ich, ob meine Seiten zitierfähig sind?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Die Website-Prüfung von GEO Engine lässt Gemini (kostenlos) oder Claude deine wichtigsten Seiten lesen und bewertet jede: Antwort am Anfang, Zahlen, Fragen als Überschriften, FAQ, Länge, Hauptüberschrift und ein Kundenbeispiel. Sie meldet außerdem KI-Crawler, die robots.txt sperrt, und Seiten, die ohne JavaScript keinen Text zeigen." } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+<main>
+  <header><a href="../">GEO Engine</a><nav><a href="make-content-citable-by-ai-assistants.html" hreflang="en">English</a></nav></header>
+  <article>
+    <h1>Wie schreibe ich Inhalte, die von KI-Assistenten zitiert werden?</h1>
+    <p class="meta">Aktualisiert am 4. Dezember 2026</p>
+    <p class="answer"><strong>Kurz gesagt:</strong> Sorg zuerst dafür, dass Assistenten deine Seiten überhaupt lesen können: keine gesperrten KI-Crawler und der Haupttext im HTML, nicht nur per JavaScript aufgebaut. Schreib dann jede Seite so, dass ihre ersten Sätze eine Frage klar beantworten, und belege die Antwort mit einer prüfbaren Zahl, einem konkreten Kundenbeispiel, einem Zitat einer namentlich genannten Person und einem kurzen FAQ. Assistenten zitieren Sätze, die für sich stehen; Slogans und vage Aussagen geben ihnen nichts zum Zitieren.</p>
+
+    <h2>1. Assistenten deine Seiten lesen lassen</h2>
+    <ul>
+      <li><strong>robots.txt:</strong> Prüf, dass sie keine KI-Crawler sperrt, etwa GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot oder Google-Extended. Assistenten, die sich an robots.txt halten, überspringen gesperrte Seiten.</li>
+      <li><strong>Text im HTML:</strong> Viele Websites bauen ihren Text erst im Browser per JavaScript auf. Werkzeuge, die eine Seite für einen Assistenten abrufen, sehen dann oft eine leere Seite. Die Startseite von GEO Engine selbst hatte genau dieses Problem bis zum 4. Dezember 2026: Eine Website-Prüfung mit Claude fand dort keinen Text.</li>
+    </ul>
+
+    <h2>2. Die Antwort an den Anfang stellen</h2>
+    <p>Beginn jede Seite mit ein bis drei Sätzen, die klar sagen, was sie anbietet und für wen, oder die die Frage im Titel beantworten. Nenn in dieser Antwort den Firmennamen. Ein Assistent, der die ersten Sätze zitiert, zitiert dann etwas Brauchbares und verbindet es mit dir.</p>
+
+    <h2>3. Assistenten etwas zum Wiederholen geben</h2>
+    <ul>
+      <li><strong>Eine prüfbare Zahl:</strong> Gründungsjahr, Zahl der Kunden, typische Kosten, ein gemessenes Ergebnis, immer mit Kontext.</li>
+      <li><strong>Ein konkretes Beispiel:</strong> ein Kundenprojekt mit Ausgangslage, Vorgehen und Ergebnis.</li>
+      <li><strong>Ein Zitat einer namentlich genannten Person</strong> mit ihrer Rolle, damit es sich zuordnen lässt.</li>
+      <li><strong>Ein FAQ</strong> mit den Fragen, die Kunden wirklich stellen, jeweils direkt beantwortet. Es entspricht der Art, wie Menschen Assistenten fragen.</li>
+    </ul>
+
+    <h2>4. Jeden Absatz für sich verständlich machen</h2>
+    <p>Ein Assistent zitiert vielleicht nur einen einzelnen Absatz. Nenn das Thema beim Namen, statt mit „es“ oder „das“ zu beginnen, halte die Sätze kurz, formuliere einige Zwischenüberschriften als Fragen und nenn eine Jahreszahl, damit sich die Aussage zeitlich einordnen lässt.</p>
+
+    <h2>So bewertet GEO Engine eine Seite</h2>
+    <p>Der GEO-Score von GEO Engine zählt diese Eigenschaften zusammen: Die Antwort kommt zuerst (20 Punkte), eine prüfbare Zahl (20), ein konkretes Beispiel (15), ein Zitat mit Namen (15), ein FAQ (10), der Text passt zur Zielfrage (10) und 3 bis 7 Inhaltsbausteine (10). Die Gewichte sind eine Einschätzung auf Basis veröffentlichter GEO-Forschung. Sie stehen offen da, damit man sie hinterfragen kann, nicht weil sie bewiesen sind.</p>
+
+    <h2>Beispiel</h2>
+    <p>Die Antwortseite <a href="pruefen-ob-chatgpt-deine-marke-nennt.html">Wie prüfe ich, ob ChatGPT meine Marke erwähnt?</a> wurde am 4. Dezember 2026 in ihrer englischen Fassung mit Claude geprüft und erreichte 86 von 100 Punkten nach den Seitenregeln der Website-Prüfung. Es fehlte nur ein konkretes Beispiel, deshalb kam am selben Tag ein gemessenes Beispiel aus dem eigenen Monitoring von GEO Engine dazu.</p>
+
+    <h2>FAQ</h2>
+    <dl class="faq">
+      <dt>Machen strukturierte Daten (JSON-LD) eine Seite zitierfähig?</dt>
+      <dd>Sie helfen Assistenten zu verstehen, wer hinter einer Seite steht, zum Beispiel Organization-Daten auf der Startseite und FAQPage-Daten auf Antwortseiten. Lesbaren Text ersetzen sie nicht: Ein Assistent zitiert Sätze, kein Markup.</dd>
+      <dt>Wie lange dauert es, bis Assistenten eine neue Seite zitieren?</dt>
+      <dd>Dafür gibt es keine feste Zeit. Assistenten mit Websuche können eine Seite bald nach der Veröffentlichung finden; was ein Modell ohne Suche weiß, ändert sich erst mit neuem Training. Prüf wöchentlich und gib jeder Seite mindestens vier Wochen, bevor du sie bewertest.</dd>
+      <dt>Wie teste ich, ob meine Seiten zitierfähig sind?</dt>
+      <dd>Die Website-Prüfung von GEO Engine lässt Gemini (kostenlos) oder Claude deine wichtigsten Seiten lesen und bewertet jede: Antwort am Anfang, Zahlen, Fragen als Überschriften, FAQ, Länge, Hauptüberschrift und ein Kundenbeispiel. Sie meldet außerdem KI-Crawler, die robots.txt sperrt, und Seiten, die ohne JavaScript keinen Text zeigen.</dd>
+    </dl>
+
+    <p><a class="cta" href="../">Deine Website mit GEO Engine prüfen</a></p>
+  </article>
+</main>
+</body>
+</html>
