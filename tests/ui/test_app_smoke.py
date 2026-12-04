@@ -1,0 +1,115 @@
+"""Clicks through the web app in a real browser and fails on any script error.
+
+Every page in the demo and in a freshly set-up own brand, in English and
+German, on a desktop and a phone screen. Catches what unit tests can't: a
+syntax error in i18n.js that leaves the app blank, a view that throws on
+empty data, a page that renders nothing.
+
+Needs Playwright (CI installs it); skipped where it isn't installed:
+    pip install playwright && python -m playwright install chromium
+    pytest tests/ui
+"""
+from __future__ import annotations
+
+import functools
+import http.server
+import json
+import threading
+from pathlib import Path
+
+import pytest
+
+sync_api = pytest.importorskip("playwright.sync_api")
+
+APP = Path(__file__).resolve().parents[2] / "app"
+SETUP_SEEN = "geo-engine:setup-later"  # app.js SETUP_KEY
+PAGES = 9  # sidebar entries: overview, questions, radar, checks, sources, impact, website, write, library
+
+OWN = {
+    "brand": {"name": "Testdach GmbH", "short": "Testdach", "domain": "example.org", "aliases": ["Testdach"]},
+    "categories": [{"id": "t1", "label_en": "Roofs", "label_de": "Dächer", "keywords": ["dach", "roof"]}],
+    "questions": [{"id": "q1", "nr": 1, "text": "Wer deckt Dächer in Ulm?", "categories": ["t1"],
+                   "key": True, "schedule": "weekly"}],
+    "blocks": [], "audit": [], "pages": [],
+    "demo": {"results": {}, "cited_sources": [], "trend": [], "pieces": [],
+             "audit_meta": {"date": "", "pages": 0, "posts": 0}},
+    "competitors": ["Schmidt Bau"],
+}
+
+
+@pytest.fixture(scope="module")
+def base_url():
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    handler = functools.partial(Quiet, directory=str(APP))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}/"
+    server.shutdown()
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_api.sync_playwright() as p:
+        b = p.chromium.launch()
+        yield b
+        b.close()
+
+
+def open_app(browser, base_url, mode: str, lang: str, viewport: dict):
+    ctx = browser.new_context(viewport=viewport)
+    seed = {"geo-engine:mode": mode, "geo-engine:lang": lang}
+    if mode == "own":
+        seed["geo-engine:own:v1"] = json.dumps(OWN)
+    # The setup list opens once per browser session over an own brand; seen here.
+    ctx.add_init_script(f"Object.entries({json.dumps(seed)}).forEach(([k, v]) => localStorage.setItem(k, v));"
+                        f"sessionStorage.setItem({json.dumps(SETUP_SEEN)}, '1');")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+    page.goto(base_url)
+    page.wait_for_selector(".nav-item", state="attached")
+    return ctx, page, errors
+
+
+@pytest.mark.parametrize("mode", ["demo", "own"])
+@pytest.mark.parametrize("lang", ["en", "de"])
+@pytest.mark.parametrize("screen", [{"width": 1280, "height": 800}, {"width": 390, "height": 844}],
+                         ids=["desktop", "phone"])
+def test_every_page_renders_without_errors(browser, base_url, mode, lang, screen):
+    ctx, page, errors = open_app(browser, base_url, mode, lang, screen)
+    try:
+        assert page.locator("html").get_attribute("lang") == lang
+        items = page.locator(".nav-item")
+        assert items.count() == PAGES
+        for i in range(PAGES):
+            if screen["width"] < 800:
+                page.locator(".menu-btn").click()
+            items.nth(i).click()
+            if screen["width"] < 800:  # the menu closes after a choice; let it slide away
+                page.locator(".shell.nav-open").wait_for(state="detached")
+                page.wait_for_timeout(400)
+            main = page.locator("main")
+            assert len(main.inner_text().strip()) > 40, f"page {i} renders (almost) nothing"
+            # A new page starts at its top.
+            assert page.evaluate("window.scrollY") == 0, f"page {i} opened scrolled"
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_demo_example_article_passes_the_fact_check(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "de", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(7).click()  # Write
+        page.get_by_role("button", name="Beispiel ansehen").click()
+        page.wait_for_selector(".art-read")
+        assert page.locator(".art-read h1").inner_text().startswith("Wie evaluiere ich")
+        assert page.locator(".art-read mark.ph-mark").count() >= 1
+        assert "nichts Neues kam hinzu" in page.locator("main").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
