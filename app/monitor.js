@@ -334,7 +334,7 @@
     const matchesDomain = n => { const c = compact(n); return c.length >= 4 && [...domains].some(d => d.split('.')[0].replace(/[^a-z0-9]/g, '') === c); };
     const cands = {};
     const add = (raw, formal) => {
-      let name = String(raw).replace(/^\s*(\d+[.)]\s*)/, '').replace(/[:–—-]\s*$/, '').replace(/\s*\([^)]*\)\s*$/, '').replace(ARTICLE, '').trim();
+      let name = String(raw).replace(/^\s*(\d+[.)]\s*)/, '').replace(/[:–—-]\s*$/, '').replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+[\/|]\s+.*$/, '').replace(ARTICLE, '').trim();
       if (!name || name.length > 60 || name.split(/\s+/).length > 5) return;
       // Amounts and dates in bold ("13 Milliarden US-Dollar", "2024") are not names.
       if (/^\p{N}/u.test(name) || AMOUNT.test(name)) return;
