@@ -2656,7 +2656,9 @@
         ranked: CATS.map(c => ({ c, st: catStats(c.id) })).sort((a, b) => b.st.weight - a.st.weight)
       };
 
-      const isFreshOwn = mode === 'own' && allBlocksList().length === 0 && D.audit.length === 0 && D.pages.length === 0 && Object.keys(D.demo.results).length === 0;
+      // No answers yet (website results or blocks don't count): the checklist,
+      // not a dashboard of zeros that says "no open gaps".
+      const isFreshOwn = mode === 'own' && !HAS_RUNS && Object.keys(D.demo.results || {}).length === 0;
       const views = {
         overview: isFreshOwn ? viewGettingStarted : viewOverview, questions: viewQuestions, radar: viewRadar, runs: viewRuns, sources: viewSources, website: viewWebsite, impact: viewImpact, library: viewLibrary,
         write: c => state.writeStep === 1 ? viewWriteBrief(c) : viewStudio(c)
