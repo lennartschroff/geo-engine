@@ -368,18 +368,23 @@
   // "ein" is too common as an article to count as the number one.
   const NUMBER_WORD_RE = new RegExp('(?<![\\p{L}])(' + Object.keys(NUMBER_WORDS).filter(w => w !== 'ein').join('|') + ')(?![\\p{L}])', 'giu');
 
-  /** Numbers (thousand separators removed, number words 1-12 as digits), acronyms, quotes. */
+  // Common acronyms of the trade are words, not names: an article that says
+  // "AI" or "FAQ" where the blocks didn't has invented nothing.
+  const GENERIC_ACRONYMS = new Set(['AI', 'KI', 'LLM', 'FAQ', 'API', 'RAG', 'SEO', 'GEO', 'ML', 'NLP', 'GPU', 'IT', 'EU', 'US', 'USA', 'UK', 'B2B', 'B2C', 'CEO', 'CTO', 'ROI', 'KPI', 'PDF', 'HTML', 'URL']);
+  const plainNumber = n => /^\d{1,3}([.,]\d{3})+$/.test(n) ? n.replace(/[.,]/g, '') : n.replace(',', '.');
+
+  /** Numbers (thousand separators removed, number words 1-12 as digits), acronyms, quotes.
+   * small = numbers 1-3 written only as words ("three areas", "zwei Zwecke"). */
   function extractFacts(text, knownNames) {
     const t = String(text || '');
     const numbers = new Set();
-    (t.replace(NUMBER_WORD_RE, w => String(NUMBER_WORDS[w.toLowerCase()])).match(/\d+(?:[.,]\d+)*/g) || []).forEach(n => {
-      const plain = /^\d{1,3}([.,]\d{3})+$/.test(n) ? n.replace(/[.,]/g, '') : n.replace(',', '.');
-      numbers.add(plain);
-    });
-    const names = new Set((t.match(/(?<![\p{L}\p{N}])[A-ZÄÖÜ]{2,}[a-z]?(?![\p{L}\p{N}])/gu) || []).map(x => x.replace(/s$/, '')));
+    (t.replace(NUMBER_WORD_RE, w => String(NUMBER_WORDS[w.toLowerCase()])).match(/\d+(?:[.,]\d+)*/g) || []).forEach(n => numbers.add(plainNumber(n)));
+    const digits = new Set((t.match(/\d+(?:[.,]\d+)*/g) || []).map(plainNumber));
+    const small = [...numbers].filter(n => !digits.has(n) && Number(n) <= 3);
+    const names = new Set((t.match(/(?<![\p{L}\p{N}])[A-ZÄÖÜ]{2,}[a-z]?(?![\p{L}\p{N}])/gu) || []).map(x => x.replace(/s$/, '')).filter(x => !GENERIC_ACRONYMS.has(x)));
     (knownNames || []).forEach(n => { if (findMentions(t, [n], []).length) names.add(n); });
     const quotes = (t.match(/[„“"»«][^„“”"»«]{12,}[“”"»«]/g) || []).map(q => q.slice(1, -1).trim()).filter(q => q.split(/\s+/).length >= 4);
-    return { numbers: [...numbers], names: [...names], quotes };
+    return { numbers: [...numbers], names: [...names], quotes, small };
   }
 
   /**
@@ -400,7 +405,8 @@
       ...a.quotes.filter(q => rew.indexOf(flat(q)) === -1).map(v => ({ kind: 'quote', value: v })),
     ];
     const added = [
-      ...b.numbers.filter(n => a.numbers.indexOf(n) === -1 && (allowed || []).indexOf(n) === -1).map(v => ({ kind: 'number', value: v })),
+      // "one", "two", "three" as words mostly count the article's own parts.
+      ...b.numbers.filter(n => a.numbers.indexOf(n) === -1 && (allowed || []).indexOf(n) === -1 && b.small.indexOf(n) === -1).map(v => ({ kind: 'number', value: v })),
       ...b.names.filter(n => a.names.indexOf(n) === -1).map(v => ({ kind: 'name', value: v })),
     ];
     return { missing, added, ok: !missing.length && !added.length };

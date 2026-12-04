@@ -527,6 +527,10 @@ describe('Write: compose, polish prompt, fact check (answer-first articles)', ()
 
   test('an allowed number (the current year) is not flagged as new', () => {
     const src = 'Contoso has 3 offices.';
+    // Small counts as words and trade acronyms are not invented facts; digits still are.
+    assert.equal(CORE.checkFacts('Contoso has 7 checklists.', 'Contoso has 7 checklists for AI, covering three areas.', []).ok, true);
+    assert.equal(CORE.checkFacts('Contoso has 7 checklists.', 'Contoso has 7 checklists and 3 offices.', []).ok, false);
+    assert.equal(CORE.checkFacts('Contoso has 7 checklists.', 'Contoso has 7 checklists and nine offices.', []).ok, false);
     assert.equal(CORE.checkFacts(src, 'As of 2026, Contoso has 3 offices.', [], ['2026']).ok, true);
     assert.equal(CORE.checkFacts(src, 'Since 2019, Contoso has 3 offices.', [], ['2026']).ok, false);
   });
