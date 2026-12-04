@@ -11,6 +11,35 @@ how reversible / how much it touches running behavior.
 
 ## Next session — pick up here
 
+Left off 2026-12-04. The owner clicked through the app with a test brand (a large software company, only in
+the browser, not stored in the repo) and found bugs; fixed and pushed the same day:
+- Setup: a new company no longer inherits personas, topics, competitors and questions
+  from the previous one; plain questions take the subject out of the description
+  ("Process Mining", not "führendes Softwareunternehmen im Bereich …"); the AI prompt asks
+  for a mix (use case, alternatives to a competitor, constraint, cost) because broad
+  questions always name the market leader (the test brand was at 100 %).
+- Missed competitors: no generic words ("Software" from "Software AG"), articles or
+  amounts. Own domain counts as "own" source, subdomains keep their kind.
+- Brand editor keeps answers for questions that stay; another name or website starts empty.
+- Website check in the app: Gemini (URL context, free) or Claude (web fetch) reads home
+  page, robots.txt, sitemap and up to 6 pages, scored by the page-score rules; runs on its
+  own after setup when Gemini is connected. Tested with Gemini on the test brand's site (3 pages).
+- Welcome page redesigned; interface text: one term per thing (Kernfragen, API-Schlüssel,
+  Assistent, Wettbewerber, Prüfungen). New test: German covers every English key.
+- First answer pages published (`app/guides/`, q1 EN + q9 DE). Mark them as published in
+  the app (Questions → q1/q9) so Impact shows before / after.
+- Weekly monitoring switched on (Mondays), Claude and Gemini: about $1.50 a run for Claude.
+
+Open:
+1. Claude website check tested on the project site ($0.10): works, and showed that the
+   app's own pages have no text without JavaScript (now its own to-do item). The answer
+   pages in `app/guides/` are plain HTML.
+2. **E2 GIF** not recorded: the browser window could not be resized to a desktop width.
+3. **H5 events:** code done; `targets/geo-engine/radar.json` events stay empty until
+   there is a sourced event.
+
+### Session notes (2026-11-25)
+
 Left off 2026-11-25. First real use (DoppelErnte GmbH, a company the owner checked out of
 interest, Claude only, 20 German questions from 4 personas) showed that the numbers are
 there but the conclusions had to be pulled out by hand: no engine names the brand for
@@ -115,7 +144,7 @@ first real Claude probe (~$0.25 for 5) awaits approval; Gemini free-tier probe h
 - [x] **H4.** Weak-answer test: one call per candidate per engine, score how open the
   slot is (no named providers, hedging, few sources). **Show the cost estimate and ask
   before the first real run.** — *M*
-- [ ] **H5.** Future events list (`events.json`: date, topic, expected questions), entered
+- [x] **H5.** Future events list (`events.json`: date, topic, expected questions), entered
   by hand, feeding candidates N weeks ahead. — *S*
 - [x] **H6.** Community/search momentum sources (Reddit, GitHub, Stack Overflow, Trends).
   Public posts only, store question text without usernames. — *L*
@@ -133,8 +162,10 @@ first real Claude probe (~$0.25 for 5) awaits approval; Gemini free-tier probe h
 - [x] **G3.** `run.py`/`export_monitoring.py` read the target from settings (`--target` overrides);
   export carries a `setup` section; the setup wizard loads it in one step.
 - [ ] **G4.** "GEO Engine" is a generic phrase: after the first real runs, read the flagged
-  mentions in the answer viewer and check for false matches.
-- [ ] **G5.** Content: turn README/case study into Library blocks and publish a few
+  mentions in the answer viewer and check for false matches. *Checked 2026-12-04: 63 stored answers (Claude 2026-11-23,
+  Gemini 2026-12-04), the phrase occurs in none, so no false matches and no mentions yet.
+  Check again after the first answer that names it.*
+- [x] **G5.** Content: turn README/case study into Library blocks and publish a few
   answer-first articles (Write tab) on the GitHub Pages site, then watch the trend.
 
 ---
@@ -263,7 +294,7 @@ each task below gets its own PR and its own review before running against real k
   still raise `NotImplementedError`, so a real run could pay for `claude` calls and
   then lose all of them when `gpt` crashed the process. Now commits per row and
   drops unimplemented engines before the cost estimate.
-- [ ] **C6.** Weekly schedule: GitHub Action with API keys as encrypted repo secrets.
+- [x] **C6.** Weekly schedule: GitHub Action with API keys as encrypted repo secrets.
   **Gate: you add the secrets yourself in Settings; I never see the keys.** — *M,
   medium — recurring spend, needs your explicit go-ahead on the cadence/cost*
 
