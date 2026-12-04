@@ -1953,7 +1953,7 @@
       const err = SITE_CHECK.error ? '<p class="s13 warn" style="margin:0">' + esc(SITE_CHECK.error) + '</p>' : '';
       let action;
       if (!site) action = '<p class="s13 muted" style="margin:0">' + esc(W.noWebsite) + '</p><button class="btn" ' + click(() => { set({ setup: false }); startOnboarding(true); }) + '>' + esc(W.addWebsite) + '</button>';
-      else if (!id) action = '<p class="s13 muted" style="margin:0">' + esc(W.needKey) + '</p><button class="btn" ' + click(openSetup) + '>' + esc(W.connect) + '</button>';
+      else if (!id) action = '<p class="s13 muted" style="margin:0">' + esc(KEYS.gpt ? W.needKeyGpt : W.needKey) + '</p><button class="btn" ' + click(openSetup) + '>' + esc(W.connect) + '</button>';
       else action = '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button class="btn' + (has ? ' plain' : '') + '" ' + click(checkSite) + '>' + ic('search', 15) + esc(has ? W.again : W.btn) + '</button>' +
         '<span class="s13 muted">' + esc(W.cost[id]) + '</span></div>';
       if (has && !err) return '<div class="site-bar">' + action + '</div>';
