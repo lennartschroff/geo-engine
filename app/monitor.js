@@ -596,7 +596,7 @@
   const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Google-Extended'];
   const PAGE_RULES = ['def', 'nums', 'qh', 'faq', 'words', 'h1', 'case'];
   const SITE_PAGES = 6;
-  // The address as typed ("celonis.com/de" starts at /de); robots.txt is always at the root.
+  // The address as typed ("example.com/de" starts at /de); robots.txt is always at the root.
   const siteRoot = website => {
     const w = String(website || '').trim();
     if (!w) return '';
@@ -658,7 +658,15 @@
       const missing = PAGE_RULES.filter(r => x[r] !== true);
       return { url, en: str(x.name_en, 60) || path, de: str(x.name_de, 60) || str(x.name_en, 60) || path, path, score: Math.round((PAGE_RULES.length - missing.length) / PAGE_RULES.length * 100), missing };
     }).filter(Boolean);
-    return pages.length ? pages : null;
+    // An empty list is an answer too: the assistant read nothing (often a page
+    // that shows its text only with JavaScript). null means the reply was unusable.
+    return pages;
+  }
+  // The assistant reached the site but found no readable text on any page.
+  function siteNoTextFinding(url) {
+    return { id: 'ai-notext', priority: 'high', effort: 'mid', status: 'open',
+      en: ['Assistants find no text on your pages', 'The assistant opened ' + url + ' but found no readable text. Pages that build their text with JavaScript often look empty to AI assistants, so there is nothing to quote.', 'Make sure the main text is in the HTML the server sends (server-side rendering or static pages), at least for the key pages.'],
+      de: ['Assistenten finden keinen Text auf deinen Seiten', 'Der Assistent hat ' + url + ' geöffnet, aber keinen lesbaren Text gefunden. Seiten, die ihren Text erst per JavaScript aufbauen, wirken für KI-Assistenten oft leer. Dann gibt es nichts zu zitieren.', 'Dafür sorgen, dass der Haupttext im HTML steht, das der Server ausliefert (serverseitiges Rendern oder statische Seiten), zumindest auf den wichtigsten Seiten.'] };
   }
   // To-do list in the format of scripts/audit_findings.py (priority, effort, en/de: title, finding, fix).
   const SITE_FIX = {
@@ -776,7 +784,7 @@
 
   return {
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
-    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, sitePagesPrompt, parseSitePages, siteFindings, SITE_PAGES, LANG_NAMES,
+    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
     request, parse, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize,
   };

@@ -1911,12 +1911,13 @@
           // Two or three pages per request: with all of them at once the
           // assistant skipped most pages (4 of 6 in a test on 2026-12-04).
           // Pages it couldn't read get one more try on their own.
-          const found = [];
+          const found = []; let answered = false;
           const ask = async urls => {
             if (token !== SITE_CHECK.token) return;
             try {
               const r = await MONITOR.callEngine(id, Object.assign({}, cfg, { fetch_pages: urls.length, max_tokens: 2500 }), MONITOR.sitePagesPrompt(c, urls), KEYS[id]);
-              (MONITOR.parseSitePages(r.answer_text, urls) || []).forEach(p => found.push(p));
+              const got = MONITOR.parseSitePages(r.answer_text, urls);
+              if (got) { answered = true; got.forEach(p => found.push(p)); }
             } catch (e) { if (!found.length) err = e; }
             SITE_CHECK.done = found.length; render();
           };
@@ -1924,7 +1925,7 @@
           for (const g of groups) await ask(g);
           const missed = links.links.filter(u => !found.some(p => MONITOR.samePage(p.url, u)));
           for (const u of missed) await ask([u]);
-          pages = found.length ? found : null;
+          pages = found.length ? found : answered ? [] : null;
         }
       } catch (e) { err = e; }
       if (token !== SITE_CHECK.token) return; // company switched or check restarted meanwhile
@@ -1934,7 +1935,7 @@
         render(); return;
       }
       own.pages = pages;
-      own.audit = MONITOR.siteFindings(pages, links.blocked);
+      own.audit = pages.length ? MONITOR.siteFindings(pages, links.blocked) : [MONITOR.siteNoTextFinding(c.website)].concat(MONITOR.siteFindings([], links.blocked));
       own.demo = Object.assign({}, own.demo, { audit_meta: { date: new Date().toISOString().slice(0, 10), pages: pages.length, posts: 0, source: 'ai', engine: id } });
       saveOwn(own);
       // A running question check reboots the app itself when it's done.
@@ -1944,7 +1945,7 @@
     function siteCard() {
       const W = L().ui.site;
       const id = siteEngine(); const site = ownWebsite(); const meta = D.demo.audit_meta || {};
-      const has = meta.source === 'ai' && D.pages.length;
+      const has = meta.source === 'ai' && (D.pages.length || D.audit.length);
       if (SITE_CHECK.busy) {
         return '<div class="panel"><div class="check-card"><div class="check-h"><span class="spinner" aria-hidden="true"></span><h2>' +
           esc(SITE_CHECK.step === 1 ? W.busy1(engineName(SITE_CHECK.busy)) : W.busy2(engineName(SITE_CHECK.busy), SITE_CHECK.pages || 0, SITE_CHECK.done || 0)) + '</h2></div>' +
