@@ -105,6 +105,10 @@ No API key is needed until you want real monitoring data.
 4. Audit your website as shown above.
 5. For real visibility data, see [Real monitoring](#real-monitoring). For checks every week without keeping the app open, follow [docs/WEEKLY_CHECKS.md](docs/WEEKLY_CHECKS.md): save your setup as `target.json`, put it in your own copy of this repository and add your API key as a secret.
 
+## Products and topics
+
+A company often covers several products or topics. The switch in the top bar puts one in focus: every page then shows only its questions, answers, checks, sources and trend. Under *Edit products and topics* each one gets the page that should answer for it and its own competitors; the answers are searched for all of them, the website check always reads the product pages, and a check started in focus asks only that product's questions.
+
 ## From blocks to an article
 
 Blocks keep facts precise, but a stack of blocks doesn't read well. Under *Content → Write*:

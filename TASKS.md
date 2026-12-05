@@ -86,6 +86,19 @@ Also on 2026-12-05, writing quality (the owner: "das muss sitzen"):
   free, or Claude with the capped basic web fetch, about 1.5 cents).
 - Rule: change the brief only with an eval run before and after.
 
+Products and topics (2026-12-05, the owner's idea): a focus switch in the top bar filters
+every page to one topic; each topic can have a product page and its own competitors
+(edited in the app, carried to GitHub runs via target.json). Next for products:
+- Setup asks for the products (name, page) and suggests personas and questions per product.
+- Overview: a small table of all products side by side (visibility, gaps, last check).
+- In focus: "Write a better version" of the product page straight from the focus bar.
+
+Waiting for Anthropic credit (it ran out on 2026-12-05):
+- Held-out cases for the writing eval (5 other demo questions), so the brief isn't only
+  tuned to its own test set.
+- Eval for the AI block drafts (`draftPrompt`) and for page rewrites (own guides).
+- `scripts/compare_writing.js` head-to-head of the editing pass (built, not run).
+
 Open, next ideas (in order of value):
 1. **List questions** ("best / top providers"): still the weakest articles. Ideas: ask
    for selection criteria as the backbone and a short "how to compare" section.
