@@ -72,3 +72,12 @@ def test_main_reports_a_broken_file(tmp_path, capsys):
     f.write_text("{", encoding="utf-8")
     assert it.main([str(f)]) == 1
     assert "Can't use" in capsys.readouterr().err
+
+
+def test_product_page_and_competitors_come_along():
+    data = dict(SAMPLE, categories=[{"id": "t1", "label_en": "Roofs", "page": "https://mueller.de/dach",
+                                     "competitors": ["Dachprofi"], "keywords": []}])
+    p = it.parse(data)
+    assert p["categories"][0]["page"] == "https://mueller.de/dach"
+    assert p["categories"][0]["keywords"] == ["roofs"]
+    assert "Dachprofi" in p["competitors"]

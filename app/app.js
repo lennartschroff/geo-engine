@@ -2626,7 +2626,8 @@
         _comment: 'Brand setup saved from the GEO Engine app for scheduled checks on GitHub. Put it in the root of your copy of the repository (docs/WEEKLY_CHECKS.md). Holds no API keys.',
         format: 'geo-engine-target/1', saved: new Date().toISOString().slice(0, 10),
         brand: { name: BRAND.name, short: BRAND.short || BRAND.name, domain: BRAND.domain || '', aliases: BRAND_NAMES },
-        categories: (own.categories || []).map(c => ({ id: c.id, label_en: c.label_en, label_de: c.label_de, keywords: c.keywords || [] })),
+        categories: (own.categories || []).map(c => Object.assign({ id: c.id, label_en: c.label_en, label_de: c.label_de, keywords: c.keywords || [] },
+          c.page ? { page: c.page } : {}, c.competitors && c.competitors.length ? { competitors: c.competitors } : {})),
         competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),
       };
       const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + '\n'], { type: 'application/json' }));

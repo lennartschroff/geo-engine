@@ -54,8 +54,16 @@ def parse(data: dict) -> dict:
     for i, c in enumerate(data.get("categories") or []):
         cid = _text(c.get("id") if isinstance(c, dict) else None, f"categories[{i}].id", 60)
         label_en = str(c.get("label_en") or cid)
-        categories.append({"id": cid, "label_en": label_en, "label_de": str(c.get("label_de") or label_en),
-                           "keywords": [k for k in c.get("keywords") or [] if isinstance(k, str)]})
+        keywords = [k for k in c.get("keywords") or [] if isinstance(k, str) and k.strip()]
+        cat = {"id": cid, "label_en": label_en, "label_de": str(c.get("label_de") or label_en),
+               "keywords": keywords or [label_en.lower()]}
+        page = str(c.get("page") or "").strip()
+        if re.match(r"^https?://", page):
+            cat["page"] = page
+        own = [x.strip() for x in c.get("competitors") or [] if isinstance(x, str) and x.strip()]
+        if own:
+            cat["competitors"] = own
+        categories.append(cat)
     cat_ids = {c["id"] for c in categories}
 
     questions, seen = [], set()
@@ -74,7 +82,9 @@ def parse(data: dict) -> dict:
         raise ValueError("no questions")
 
     run_ids = [qid for qid in data.get("run_list") or [] if qid in seen] or [q["id"] for q in questions if q["key"]]
+    # Product competitors are searched for too (monitoring/run.py reads competitors.json only).
     names = {c.strip() for c in data.get("competitors") or [] if isinstance(c, str) and c.strip()}
+    names |= {x for cat in categories for x in cat.get("competitors", [])}
     return {"brand": brand, "categories": categories, "questions": questions,
             "competitors": sorted(names, key=str.lower), "run_ids": run_ids}
 
