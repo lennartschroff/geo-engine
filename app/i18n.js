@@ -584,6 +584,7 @@ window.makeStrings = (b) => {
         noCredit: 'The key works, but the account has no credit yet.',
         okKey: n => n + ' connected',
         remember: 'Remember on this device', forget: 'Forget all keys',
+        spent: (usd, n) => 'This month in this browser: about ' + usd + ' for ' + n + (n === 1 ? ' request' : ' requests') + ', estimated from the tokens each provider reports. Your provider\'s bill is what counts.',
         listTitle: n => 'Questions · ' + n, listSub: 'Untick a question to leave it out.',
       },
       setup: {
@@ -1268,6 +1269,7 @@ window.makeStrings = (b) => {
         noCredit: 'Der Schlüssel funktioniert, aber das Konto hat noch kein Guthaben.',
         okKey: n => n + ' verbunden',
         remember: 'Auf diesem Gerät merken', forget: 'Alle Schlüssel vergessen',
+        spent: (usd, n) => 'Diesen Monat in diesem Browser: etwa ' + usd + ' für ' + n + (n === 1 ? ' Anfrage' : ' Anfragen') + ', geschätzt aus den Token-Angaben der Anbieter. Maßgeblich ist die Abrechnung deines Anbieters.',
         listTitle: n => 'Fragen · ' + n, listSub: 'Haken entfernen, um eine Frage auszulassen.',
       },
       setup: {

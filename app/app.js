@@ -213,6 +213,25 @@
     try { (k.remember ? window.localStorage : window.sessionStorage).setItem(KEYS_KEY, data); } catch (e) { /* storage unavailable */ }
   }
   const KEYS = loadKeys();
+  // What the app's own calls cost this month, from the tokens each provider
+  // reports (MONITOR.callCost). Only a running total per month and engine is
+  // kept; the provider's bill is what counts.
+  const SPEND_KEY = 'geo-engine:spend:v1';
+  function loadSpend() { try { const v = JSON.parse(window.localStorage.getItem(SPEND_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function addSpend(engine, usd) {
+    const s = loadSpend(); const m = new Date().toISOString().slice(0, 7);
+    const row = s[m] = s[m] || { usd: 0, calls: 0, by: {} };
+    row.usd += usd; row.calls += 1; row.by[engine] = (row.by[engine] || 0) + usd;
+    Object.keys(s).sort().slice(0, -12).forEach(k => { delete s[k]; }); // a year is enough
+    try { window.localStorage.setItem(SPEND_KEY, JSON.stringify(s)); } catch (e) { /* storage unavailable */ }
+  }
+  const spendThisMonth = () => loadSpend()[new Date().toISOString().slice(0, 7)] || { usd: 0, calls: 0, by: {} };
+  // Every call the app makes to an assistant goes through here.
+  async function aiCall(engine, cfg, prompt, key, opts) {
+    const r = await MONITOR.callEngine(engine, cfg, prompt, key, opts);
+    addSpend(engine, MONITOR.callCost(engine, cfg, r && r.usage));
+    return r;
+  }
   // A running check outlives re-renders (and a switch to the demo and back).
   const RUN = { status: 'idle', q: 0, qTotal: 0, current: '', errors: {}, hits: 0, answers: 0, cancel: false };
 
@@ -337,7 +356,7 @@
   // Prove a key works with one tiny request before storing it.
   async function testKey(id, key) {
     try {
-      await MONITOR.callEngine(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false }), 'Reply with the word OK.', key, { sleep: () => Promise.resolve() });
+      await aiCall(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false }), 'Reply with the word OK.', key, { sleep: () => Promise.resolve() });
       return 'ok';
     } catch (err) {
       if (err.status === 401 || err.status === 403 || err.status === 400) return 'bad';
@@ -443,7 +462,7 @@
     renderOnboarding();
     let res = null;
     try {
-      const r = await MONITOR.callEngine(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 2000 }), MONITOR.personaPrompt(company(), uiLang()), KEYS[id]);
+      const r = await aiCall(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 2000 }), MONITOR.personaPrompt(company(), uiLang()), KEYS[id]);
       res = MONITOR.parsePersonas(r.answer_text);
     } catch (e) { /* falls back to one simple persona below */ }
     if (!OB || token !== OB.token) return; // skipped or left meanwhile
@@ -465,7 +484,7 @@
     let qs = null;
     const ps = activePersonas();
     try {
-      const r = await MONITOR.callEngine(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), MONITOR.questionsPrompt(company(), ps, OB.topics, OB.comps), KEYS[id]);
+      const r = await aiCall(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), MONITOR.questionsPrompt(company(), ps, OB.topics, OB.comps), KEYS[id]);
       qs = MONITOR.parseQuestions(r.answer_text, ps);
     } catch (e) { /* falls back to simple questions below */ }
     if (!OB || token !== OB.token) return;
@@ -1730,7 +1749,7 @@
       const lang = q.lang || state.lang;
       let blocks = null, err = null;
       try {
-        const r = await MONITOR.callEngine(id, Object.assign({}, engineCfg(id), { max_tokens: 3000 }), MONITOR.draftPrompt({
+        const r = await aiCall(id, Object.assign({}, engineCfg(id), { max_tokens: 3000 }), MONITOR.draftPrompt({
           company: { name: BRAND.short || BRAND.name, website: about.website || BRAND.domain || '', offer: about.offer || '', where: about.where || BRAND.city || '' },
           question: q.text, persona: q.persona ? personaName(q.persona) : '', lang, today: { competitors: comps, sources: srcs } }), KEYS[id]);
         blocks = MONITOR.parseDraftBlocks(r.answer_text);
@@ -1861,7 +1880,7 @@
       render();
       let text = '', err = null;
       try {
-        const r = await MONITOR.callEngine(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 3000 }, WRITE_CFG[id] || {}), CORE.buildPolishPrompt(composed, state.lang), KEYS[id], { timeoutMs: 240000 });
+        const r = await aiCall(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 3000 }, WRITE_CFG[id] || {}), CORE.buildPolishPrompt(composed, state.lang), KEYS[id], { timeoutMs: 240000 });
         text = CORE.cleanPolished(r.answer_text);
       } catch (e) { err = e; }
       if (token !== POLISH_AI.token) return;
@@ -1884,7 +1903,7 @@
       render();
       let list = null, err = null;
       try {
-        const r = await MONITOR.callEngine(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 2000 }), CORE.buildClaimPrompt(composed, text, BRAND.name || BRAND.short), KEYS[id]);
+        const r = await aiCall(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 2000 }), CORE.buildClaimPrompt(composed, text, BRAND.name || BRAND.short), KEYS[id]);
         list = CORE.parseClaims(r.answer_text, text);
       } catch (e) { err = e; }
       if (token !== CLAIM_AI.token) return;
@@ -2060,7 +2079,7 @@
       let text = '', err = null;
       try {
         const cfg = Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 4000, fetch_pages: 1 }, WRITE_CFG[id] || {});
-        const r = await MONITOR.callEngine(id, cfg, MONITOR.pageRewritePrompt(c, g.url, g.missing, state.lang), KEYS[id], { timeoutMs: 240000 });
+        const r = await aiCall(id, cfg, MONITOR.pageRewritePrompt(c, g.url, g.missing, state.lang), KEYS[id], { timeoutMs: 240000 });
         text = /^\s*NO_TEXT/.test(r.answer_text || '') ? '' : CORE.cleanPolished(r.answer_text);
       } catch (e) { err = e; }
       if (token !== REWRITE_AI.token) return;
@@ -2097,7 +2116,7 @@
       const cfg = Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false });
       let links = null, pages = null, err = null;
       try {
-        const r1 = await MONITOR.callEngine(id, Object.assign({}, cfg, { fetch_pages: 5, max_tokens: 1500 }), MONITOR.siteLinksPrompt(c), KEYS[id]);
+        const r1 = await aiCall(id, Object.assign({}, cfg, { fetch_pages: 5, max_tokens: 1500 }), MONITOR.siteLinksPrompt(c), KEYS[id]);
         links = MONITOR.parseSiteLinks(r1.answer_text, c.website);
         if (links && links.homeOk && token === SITE_CHECK.token) {
           SITE_CHECK.step = 2; SITE_CHECK.pages = links.links.length; SITE_CHECK.done = 0; render();
@@ -2108,7 +2127,7 @@
           const ask = async urls => {
             if (token !== SITE_CHECK.token) return;
             try {
-              const r = await MONITOR.callEngine(id, Object.assign({}, cfg, { fetch_pages: urls.length, max_tokens: 2500 }), MONITOR.sitePagesPrompt(c, urls), KEYS[id]);
+              const r = await aiCall(id, Object.assign({}, cfg, { fetch_pages: urls.length, max_tokens: 2500 }), MONITOR.sitePagesPrompt(c, urls), KEYS[id]);
               const got = MONITOR.parseSitePages(r.answer_text, urls);
               if (got) { answered = true; got.forEach(p => found.push(p)); }
             } catch (e) { if (!found.length) err = e; }
@@ -2170,7 +2189,7 @@
         topics: CATS.map(c => catLabel(c.id)), questions: allQ().map(q => q.text), personas: own.personas || [] };
       let parsed = null, err = null;
       try {
-        const r = await MONITOR.callEngine(id, Object.assign({}, engineCfg(id), { max_tokens: MONITOR.RADAR_SCAN_TOKENS }), MONITOR.radarScanPrompt(company, state.lang), KEYS[id]);
+        const r = await aiCall(id, Object.assign({}, engineCfg(id), { max_tokens: MONITOR.RADAR_SCAN_TOKENS }), MONITOR.radarScanPrompt(company, state.lang), KEYS[id]);
         parsed = MONITOR.parseRadarScan(r.answer_text, CATS.map(c => ({ id: c.id, label: catLabel(c.id) })));
       } catch (e) { err = e; }
       if (token !== RADAR_SCAN.token) return;
@@ -2333,7 +2352,7 @@
       set({ keyMsg: Object.assign({}, state.keyMsg, { [id]: 'checking' }) });
       let msg = 'ok';
       try {
-        await MONITOR.callEngine(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false }), 'Reply with the word OK.', key, { sleep: () => Promise.resolve() });
+        await aiCall(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false }), 'Reply with the word OK.', key, { sleep: () => Promise.resolve() });
       } catch (err) {
         if (err.status === 401 || err.status === 403 || err.status === 400) msg = 'bad';
         else if (err.status === 429 || err.status === 402) msg = 'credit';
@@ -2384,7 +2403,7 @@
           // Repeats of one engine go one after the other; engines run side by side.
           for (let i = 0; i < reps && !dead[e] && !RUN.cancel; i++) {
             try {
-              const ans = await MONITOR.callEngine(e, engineCfg(e), q.text, KEYS[e]);
+              const ans = await aiCall(e, engineCfg(e), q.text, KEYS[e]);
               const row = MONITOR.makeRow(q, e, engineCfg(e).model, q.text, ans, aliases, comps, null, reps > 1 ? { check: RUN.started, run_index: i } : null);
               own.runs.push(row);
               RUN.answers++; if (row.mentioned) RUN.hits++;
@@ -2426,7 +2445,8 @@
       return '<div class="keys-list">' + order.map(e => row(e, ENGINES.indexOf(e))).join('') + '</div>' +
         '<div class="key-foot"><label class="s13" style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer"><input type="checkbox"' + (KEYS.remember ? ' checked' : '') + ' ' +
         attr('change', () => { KEYS.remember = !KEYS.remember; saveKeys(KEYS); render(); }) + '>' + esc(R.remember) + '</label>' +
-        (connected().length ? '<button class="link s13" style="margin-left:auto" ' + click(() => { ENGINES.forEach(e => { delete KEYS[e.id]; }); saveKeys(KEYS); render(); }) + '>' + esc(R.forget) + '</button>' : '') + '</div>';
+        (connected().length ? '<button class="link s13" style="margin-left:auto" ' + click(() => { ENGINES.forEach(e => { delete KEYS[e.id]; }); saveKeys(KEYS); render(); }) + '>' + esc(R.forget) + '</button>' : '') + '</div>' +
+        (spendThisMonth().calls ? '<p class="s13 muted" style="margin:8px 0 0">' + esc(R.spent(spendThisMonth().usd > 0 && spendThisMonth().usd < 0.01 ? '< ' + money(0.01) : money(spendThisMonth().usd), spendThisMonth().calls)) + '</p>' : '');
     }
 
     // The big "check now" card, shared by the Runs page and the setup popup.
