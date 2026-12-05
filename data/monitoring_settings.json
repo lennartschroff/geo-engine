@@ -10,12 +10,12 @@
   "questions": "key",
   "runs_per_question": 1,
   "variants": {
-    "_comment": "Per question, also ask N randomized rephrasings (zero-cost templates in monitoring/variants.py, different each run). Each variant is one extra call per engine.",
-    "enabled": true,
+    "_comment": "Per question, also ask N randomized rephrasings (zero-cost templates in monitoring/variants.py, different each run). Each variant is one extra call per engine, so it doubles the cost; off since 2026-12-05 to save credit.",
+    "enabled": false,
     "per_question": 1
   },
   "engines": {
-    "claude": { "_comment": "About $1.50 per weekly run (15 key questions + 15 variants, ~5 cents each).", "enabled": true, "model": "claude-sonnet-5", "max_searches": 1 },
+    "claude": { "_comment": "About $0.75 per weekly run (15 key questions, ~5 cents each, no variants).", "enabled": true, "model": "claude-sonnet-5", "max_searches": 1 },
     "gpt": { "enabled": false, "model": "gpt-5-mini", "reasoning_effort": "low" },
     "gemini": {
       "_comment": "grounding=false: plain generation, works on the free tier (no citations). grounding=true needs a billed Google account (429 on free tier, tested 2026-11-19).",
@@ -27,7 +27,7 @@
   },
   "budget": {
     "_comment": "Hard caps per run. A run whose estimate exceeds either cap is aborted before any API call.",
-    "max_usd_per_run": 3.0,
+    "max_usd_per_run": 1.0,
     "max_calls_per_run": 120
   }
 }

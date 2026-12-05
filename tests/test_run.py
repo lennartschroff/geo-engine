@@ -302,7 +302,8 @@ class TestMainWithSettings:
         return code, rows
 
     def test_variants_add_one_prompt_per_question_shared_across_engines(self, monkeypatch, env):
-        code, rows = self._run(monkeypatch, env, _settings(), "--dry-run", "--engines", "claude,gemini", "--seed", "3")
+        on = _settings(variants={"enabled": True, "per_question": 1})  # the shipped settings may have them off
+        code, rows = self._run(monkeypatch, env, on, "--dry-run", "--engines", "claude,gemini", "--seed", "3")
         assert code == 0
         assert sorted((r["engine"], r["variant"]) for r in rows) == [
             ("claude", 0), ("claude", 1), ("gemini", 0), ("gemini", 1)]
@@ -339,7 +340,8 @@ class TestMainWithSettings:
         monkeypatch.setitem(run_module.ENGINE_CALLS, "gemini",
                             Mock(return_value={"answer_text": "Brand is good.", "cited_urls": []}))
         monkeypatch.setattr(run_module, "_sleep", lambda s: None)
-        code, rows = self._run(monkeypatch, env, _settings(), "--engines", "claude,gemini", "--yes")
+        s = _settings(variants={"enabled": True, "per_question": 1})  # one question + one variant for gemini
+        code, rows = self._run(monkeypatch, env, s, "--engines", "claude,gemini", "--yes")
         assert code == 2  # partial success
         assert claude.call_count == len(run_module.RETRY_WAITS) + 1  # retried, then skipped for the run
         assert {r["engine"] for r in rows} == {"gemini"} and len(rows) == 2
