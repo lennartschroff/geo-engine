@@ -664,3 +664,25 @@ describe('claim check', () => {
     assert.equal(CORE.parseClaims('no json', article), null);
   });
 });
+
+describe('readZipText', () => {
+  // A zip as GitHub hands out artifacts: one deflated, one stored entry.
+  const { execFileSync } = require('node:child_process');
+  const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'geo-zip-'));
+  const zipPath = path.join(dir, 'results.zip');
+  execFileSync('python3', ['-c', [
+    'import zipfile, sys',
+    'z = zipfile.ZipFile(sys.argv[1], "w")',
+    'z.writestr("runs.sqlite", b"x" * 100, compress_type=zipfile.ZIP_STORED)',
+    'z.writestr("monitoring/monitoring_export.json", \'{"results": {"q1": {"r": "c1"}}, "note": "Grüße"}\' * 1, compress_type=zipfile.ZIP_DEFLATED)',
+    'z.close()'].join('\n'), zipPath]);
+  test('finds and inflates the entry by its name', async () => {
+    const text = await CORE.readZipText(fs.readFileSync(zipPath), 'monitoring_export.json');
+    assert.equal(JSON.parse(text).note, 'Grüße');
+    assert.equal(await CORE.readZipText(fs.readFileSync(zipPath), 'missing.json'), null);
+  });
+  test('rejects what is not a zip', async () => {
+    await assert.rejects(CORE.readZipText(Buffer.from('{"results":{}}'), 'x.json'), /not a zip/);
+  });
+});
