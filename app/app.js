@@ -304,6 +304,7 @@
   const DRAFT_AI = { busy: null, for: null, error: null };
   const POLISH_AI = { busy: null, for: null, error: null, token: 0 };
   const REWRITE_AI = { busy: null, for: null, error: null, token: 0 };
+  const CLAIM_AI = { busy: null, for: null, error: null, token: 0 };
   window.addEventListener('beforeunload', e => { if (RUN.status === 'running') { e.preventDefault(); e.returnValue = ''; } });
 
   const MONITOR = window.GEO_MONITOR;
@@ -780,7 +781,7 @@
       libCat: 'all', libType: 'all', writeStep: 1, allBlocks: false, selectedQ: DEFAULT_Q,
       brief: '', newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
-      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null,
+      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, claims: {},
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false,
       // Redesign: overlays, filters, sorting. Not persisted.
@@ -804,14 +805,15 @@
           importCands: Array.isArray(v.importCands) ? v.importCands : [], importSource: typeof v.importSource === 'string' ? v.importSource : '',
           polished: v.polished && typeof v.polished === 'object' ? v.polished : {}, factConfirm: v.factConfirm && typeof v.factConfirm === 'object' ? v.factConfirm : {},
           radarHidden: v.radarHidden && typeof v.radarHidden === 'object' ? v.radarHidden : {}, radarTracked: v.radarTracked && typeof v.radarTracked === 'object' ? v.radarTracked : {},
-          rewrites: v.rewrites && typeof v.rewrites === 'object' ? v.rewrites : {}
+          rewrites: v.rewrites && typeof v.rewrites === 'object' ? v.rewrites : {},
+          claims: v.claims && typeof v.claims === 'object' ? v.claims : {}
         };
       } catch (e) { return {}; }
     }
     function persist() {
       try {
         window.localStorage.setItem('geo-engine:lang', state.lang);
-        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, importCands: state.importCands, importSource: state.importSource, polished: state.polished, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites }));
+        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, importCands: state.importCands, importSource: state.importSource, polished: state.polished, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites, claims: state.claims }));
       } catch (e) { /* storage unavailable – state stays in memory */ }
     }
     // fx names the one element that should play its entrance animation on
@@ -1863,9 +1865,45 @@
       const m = Object.assign({}, state.polished); m[sel.id] = text;
       const f = Object.assign({}, state.factConfirm); delete f[sel.id];
       set({ polished: m, factConfirm: f });
+      checkClaims(sel.id, composed, text);
     }
+    // Second look at a written article: sentences about the company that the
+    // blocks don't back (CORE.buildClaimPrompt). The cheaper monitoring model
+    // is enough here; a hint to read again, it doesn't block the export.
+    const claimEngine = () => ['claude', 'gpt', 'gemini'].find(x => KEYS[x]) || null;
+    async function checkClaims(qid, composed, text) {
+      const id = claimEngine();
+      if (!id || !text.trim()) return;
+      const token = ++CLAIM_AI.token;
+      Object.assign(CLAIM_AI, { busy: id, for: qid, error: null });
+      render();
+      let list = null, err = null;
+      try {
+        const r = await MONITOR.callEngine(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 2000 }), CORE.buildClaimPrompt(composed, text, BRAND.name || BRAND.short), KEYS[id]);
+        list = CORE.parseClaims(r.answer_text, text);
+      } catch (e) { err = e; }
+      if (token !== CLAIM_AI.token) return;
+      CLAIM_AI.busy = null;
+      if (!list) { CLAIM_AI.error = err ? runErrorText(id, err) : L().ui.claims.failed; render(); return; }
+      const c = Object.assign({}, state.claims); c[qid] = { text, list, engine: id };
+      set({ claims: c });
+    }
+    // Claims found for exactly this text (an edit makes them stale).
+    const claimsFor = (qid, text) => { const c = state.claims[qid]; return c && c.text.trim() === String(text || '').trim() ? c.list : null; };
+    const markClaimsHtml = (html, list) => (list || []).reduce((h, c) => { const e = esc(c.sentence); return h.indexOf(e) === -1 ? h : h.split(e).join('<mark class="claim-mark" data-tt="' + esc(c.why) + '">' + e + '</mark>'); }, html);
     // [Placeholders] stand out in the previews: they must be filled before publishing.
     const markPlaceholdersHtml = html => html.replace(/\[[^\]\n<>]{2,160}\]/g, m => '<mark class="ph-mark">' + m + '</mark>');
+    function claimBlock(sel, composed, polished) {
+      const X = L().ui.claims; const list = claimsFor(sel.id, polished);
+      if (CLAIM_AI.busy && CLAIM_AI.for === sel.id) return '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s14">' + esc(X.busy(engineName(CLAIM_AI.busy))) + '</span></div>';
+      const run = claimEngine() ? '<button class="btn sm plain" style="align-self:flex-start" ' + click(() => checkClaims(sel.id, composed, polished)) + '>' + esc(list ? X.again : X.btn(engineName(claimEngine()))) + '</button>' : '';
+      const err = CLAIM_AI.error && CLAIM_AI.for === sel.id ? '<p class="s13 warn" style="margin:0">' + esc(CLAIM_AI.error) + '</p>' : '';
+      if (!list) return '<div class="claims"><p class="s13 muted" style="margin:0">' + esc(claimEngine() ? X.intro : X.noKey) + '</p>' + err + run + '</div>';
+      if (!list.length) return '<div class="claims"><p class="s14" style="margin:0;color:' + C.accent + '">✓ ' + esc(X.ok(BRAND.short || BRAND.name)) + '</p>' + run + '</div>';
+      return '<div class="claims factwarn"><span class="s14" style="font-weight:500;color:' + C.amber + '">' + esc(X.found(list.length)) + '</span>' +
+        '<ul>' + list.map(c => '<li><span>' + esc(c.sentence) + '</span><span class="small muted" style="display:block">' + esc(c.why) + '</span></li>').join('') + '</ul>' +
+        '<span class="s13 muted">' + esc(X.hint) + '</span>' + run + '</div>';
+    }
     function articlePanel(sel, draftBlocks) {
       const l = L();
       const items = draftItems(draftBlocks);
@@ -1902,7 +1940,7 @@
         (POLISH_AI.error && POLISH_AI.for === sel.id ? '<p class="s13 warn" style="margin:0">' + esc(POLISH_AI.error) + '</p>' : '') +
         // A written article reads as an article; the text field opens on "Edit".
         (polished && !state.polishEdit[sel.id]
-          ? '<div class="preview art-read">' + markPlaceholdersHtml(CORE.mdToHtml(polished)) + '</div>' +
+          ? '<div class="preview art-read">' + markClaimsHtml(markPlaceholdersHtml(CORE.mdToHtml(polished)), claimsFor(sel.id, polished)) + '</div>' +
             '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link s13" ' + click(() => { const m = Object.assign({}, state.polishEdit); m[sel.id] = true; set({ polishEdit: m }); }) + '>' + esc(l.ui.polish.edit) + '</button>'
           : '<label for="polished-' + esc(sel.id) + '" class="s13" style="font-weight:500">' + esc(l.artPasteLabel) + '</label>' +
             '<textarea id="polished-' + esc(sel.id) + '" rows="' + (polished ? 16 : 8) + '" placeholder="' + esc(l.artPastePh) + '" ' + attr('input', e => {
@@ -1910,7 +1948,7 @@
             }) + '>' + esc(state.polished[sel.id] || '') + '</textarea>' +
             '<div style="display:flex;gap:14px;flex-wrap:wrap">' + (polished ? '<button class="link s13" ' + click(() => { const m = Object.assign({}, state.polishEdit); delete m[sel.id]; set({ polishEdit: m }); }) + '>' + esc(l.ui.polish.read) + '</button>' : '')) +
         (polished ? '<button class="link s13" ' + click(() => { const m = Object.assign({}, state.polished); delete m[sel.id]; set({ polished: m }); }) + '>' + esc(l.artClear) + '</button>' : '') + '</div></div>' +
-        '<div class="artstep"><h3>' + esc(l.artStep3) + '</h3>' + factBlock + '<div style="display:flex;flex-direction:column;gap:10px">' + checks + '</div>' +
+        '<div class="artstep"><h3>' + esc(l.artStep3) + '</h3>' + factBlock + (polished ? claimBlock(sel, composed, polished) : '') + '<div style="display:flex;flex-direction:column;gap:10px">' + checks + '</div>' +
         '<span class="s13 muted">' + esc(l.artVersion(polished ? 'polished' : 'composed')) + '</span>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn sm" ' + (canExport ? '' : 'disabled ') + click(() => copyToClipboard(current, 'artmd')) + '>' + esc(state.copied === 'artmd' ? l.copied : l.artCopyMd) + '</button>' +

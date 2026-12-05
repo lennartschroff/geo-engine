@@ -437,6 +437,16 @@ window.makeStrings = (b) => {
       chip: { cited: 'Cited', mentioned: 'Named', absent: 'Absent' },
       polish: { sub: e => e + ' turns the blocks into a flowing article. It may not invent anything: step 3 checks every number, name and quote against your blocks.' + (e === 'Claude' ? ' Written with Claude Opus, about 5–10 cents per article, takes up to 2 minutes.' : ''),
         btn: e => 'Write the article with ' + e, again: e => 'Write it again with ' + e, busy: e => e + ' is writing the article…', failed: 'The answer could not be used. Please try again.', edit: 'Edit the text', read: 'Show as article' },
+      claims: {
+        intro: 'The check above compares numbers, names and quotes. Invented statements in plain words slip through it, so a second look reads every sentence about the company against your blocks.',
+        noKey: 'Read every sentence about the company once more against your blocks: the check above only compares numbers, names and quotes.',
+        btn: e => 'Check statements with ' + e + ' (about 1 cent)', again: 'Check again',
+        busy: e => e + ' is checking every statement about the company…',
+        ok: b => 'Every statement about ' + b + ' is backed by your blocks.',
+        found: n => n + (n === 1 ? ' statement' : ' statements') + ' your blocks don\'t back directly. Please read again:',
+        hint: 'They are marked in the article. Keep a sentence only if it is true; otherwise rewrite it or turn it into a [placeholder].',
+        failed: 'The check gave no usable answer. Please try again.',
+      },
       rewrite: {
         btn: 'Write a better version', show: 'Show the new version', again: 'Write it again', close: 'Close',
         cost: e => e === 'Claude' ? 'Claude Opus reads the page and rewrites it: about 10–20 cents, up to 2 minutes.' : e + ' reads the page and rewrites it: free on the free tier, up to 2 minutes.',
@@ -1111,6 +1121,16 @@ window.makeStrings = (b) => {
       chip: { cited: 'Zitiert', mentioned: 'Genannt', absent: 'Fehlt' },
       polish: { sub: e => e + ' macht aus den Bausteinen einen zusammenhängenden Artikel. Erfinden darf er nichts: Schritt 3 prüft jede Zahl, jeden Namen und jedes Zitat gegen deine Bausteine.' + (e === 'Claude' ? ' Geschrieben mit Claude Opus, etwa 5–10 Cent pro Artikel, dauert bis zu 2 Minuten.' : ''),
         btn: e => 'Artikel mit ' + e + ' ausformulieren', again: e => 'Neu ausformulieren mit ' + e, busy: e => e + ' schreibt den Artikel…', failed: 'Mit der Antwort ließ sich nichts anfangen. Bitte versuch es noch einmal.', edit: 'Text bearbeiten', read: 'Als Artikel anzeigen' },
+      claims: {
+        intro: 'Die Prüfung oben vergleicht Zahlen, Namen und Zitate. Erfundene Aussagen in normalen Worten rutschen durch. Deshalb liest ein zweiter Blick jeden Satz über die Firma gegen deine Bausteine.',
+        noKey: 'Lies jeden Satz über die Firma noch einmal gegen deine Bausteine: Die Prüfung oben vergleicht nur Zahlen, Namen und Zitate.',
+        btn: e => 'Aussagen mit ' + e + ' prüfen (etwa 1 Cent)', again: 'Erneut prüfen',
+        busy: e => e + ' prüft jede Aussage über die Firma…',
+        ok: b => 'Jede Aussage über ' + b + ' ist durch deine Bausteine gedeckt.',
+        found: n => n + (n === 1 ? ' Aussage' : ' Aussagen') + ', die deine Bausteine nicht direkt belegen. Bitte noch einmal lesen:',
+        hint: 'Sie sind im Artikel markiert. Behalte einen Satz nur, wenn er stimmt; sonst umschreiben oder zum [Platzhalter] machen.',
+        failed: 'Die Prüfung lieferte keine brauchbare Antwort. Bitte versuch es noch einmal.',
+      },
       rewrite: {
         btn: 'Bessere Fassung schreiben', show: 'Neue Fassung zeigen', again: 'Neu schreiben', close: 'Schließen',
         cost: e => e === 'Claude' ? 'Claude Opus liest die Seite und schreibt sie neu: etwa 10–20 Cent, bis zu 2 Minuten.' : e + ' liest die Seite und schreibt sie neu: in der kostenlosen Stufe gratis, bis zu 2 Minuten.',
