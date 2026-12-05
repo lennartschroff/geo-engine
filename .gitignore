@@ -14,6 +14,7 @@ docs/audit-summary-*.md
 monitoring/*.sqlite
 monitoring/*.db
 output/website/*
+output/eval-*.json
 !output/website/.gitkeep
 
 # Python / OS
