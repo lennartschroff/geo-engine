@@ -73,10 +73,22 @@ Done on 2026-12-05 (all pushed, CI green):
   `aiCall` in app.js, prices in `MONITOR.callCost`).
 - Overview finding: the outside site read while a competitor is named.
 
+Also on 2026-12-05, writing quality (the owner: "das muss sitzen"):
+- `scripts/eval_writing.js` scores 10 articles (5 demo questions, EN + DE) on facts,
+  dropped blocks, step 3 checks, filler, unbacked statements and an editor's 1-5
+  ratings; about $0.70 per run, results in `output/` (git-ignored).
+- New brief (`POLISH_PROMPT`), measured: unbacked statements per article 2.2 -> 0.1;
+  flow 2.7 -> 3.7, usefulness 2.6 -> 3.7, headings 2.3 -> 3.5, language 3.9 -> 4.1;
+  all facts kept. Weakest case: "Top LLM consulting firms" (a list question with one
+  provider's facts) at about 3.
+- Step 3 flags filler phrases and repeated openers; date line under the title.
+- Statement check for page rewrites: the assistant re-reads the original page (Gemini
+  free, or Claude with the capped basic web fetch, about 1.5 cents).
+- Rule: change the brief only with an eval run before and after.
+
 Open, next ideas (in order of value):
-1. **Statement check for page rewrites:** the rewrite reads the page itself, so the app
-   has no source text to check against. Option: ask the rewrite call to return the
-   page's own text too, then run the same check.
+1. **List questions** ("best / top providers"): still the weakest articles. Ideas: ask
+   for selection criteria as the backbone and a short "how to compare" section.
 2. **Gemini paid price** in `cost_estimate.py` / `MONITOR.callCost` is still a
    [placeholder]; free tier counts as 0.
 3. **Statement check is not deterministic:** the same article got 0 flags in the app
