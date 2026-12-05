@@ -69,7 +69,7 @@
   if (own && own.brand && Array.isArray(own.runs) && own.runs.length && window.GEO_MONITOR) {
     const want = window.GEO_MONITOR.brandAliases(own.brand.name, own.brand.aliases);
     if (want.length > (own.brand.aliases || []).length) {
-      const comps = own.competitors || (own.demo && own.demo.competitors) || [];
+      const comps = competitorsOf(own);
       own.brand.aliases = want;
       own.runs = window.GEO_MONITOR.redetect(own.runs, want, comps);
       own.demo = Object.assign({}, own.demo, window.GEO_MONITOR.summarize(own.runs, own.brand, comps));
@@ -513,7 +513,10 @@
       let id = CORE.slugify(t.label) || 'topic'; let n = 2;
       while (used[id]) id = (CORE.slugify(t.label) || 'topic') + '-' + n++;
       used[id] = true;
-      return { id, label_en: t.label, label_de: t.label, keywords: t.keywords.length ? t.keywords : [t.label.toLowerCase()] };
+      // Editing keeps a topic's product page and competitors.
+      const old = OB.edit && own ? (own.categories || []).find(x => x.id === id || x.label_en === t.label) : null;
+      return Object.assign({ id, label_en: t.label, label_de: t.label, keywords: t.keywords.length ? t.keywords : [t.label.toLowerCase()] },
+        old && old.page ? { page: old.page } : {}, old && old.competitors && old.competitors.length ? { competitors: old.competitors } : {});
     });
     const catFor = label => (cats.find(x => x.label_en === label) || cats[0]).id;
     // Editing: a question that stays keeps its id, so its answers, drafts and
@@ -714,12 +717,50 @@
     };
     reader.readAsText(file);
   }
+  // ---------- Products and topics: one in focus ----------
+  // A company covers several products or topics. With one in focus, every page
+  // shows only its questions, answers and checks, its own competitors and its
+  // own page. Remembered per mode in this browser.
+  const focusKey = () => 'geo-engine:focus:' + mode;
+  const loadFocus = () => lsGet(focusKey());
+  function saveFocus(id) { try { if (id) window.localStorage.setItem(focusKey(), id); else window.localStorage.removeItem(focusKey()); } catch (e) { /* storage unavailable */ } }
+  // Every competitor a company's answers are searched for: its own list and each product's.
+  function competitorsOf(o) {
+    const seen = new Set();
+    const base = (o && (o.competitors || (o.demo && o.demo.competitors))) || [];
+    return base.concat(...((o && o.categories) || []).map(c => c.competitors || [])).filter(n => { const k = String(n).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+  // The data the pages read, cut down to one topic. Saving still goes to the full data.
+  function focusData(all, id) {
+    const cat = (all.categories || []).find(c => c.id === id);
+    const qs = (all.questions || []).filter(q => (q.categories || []).includes(id));
+    if (!cat || !qs.length) return all;
+    const ids = new Set(qs.map(q => q.id));
+    const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => ids.has(k)));
+    const demo = Object.assign({}, all.demo, {
+      results: pick(all.demo.results), answers: pick(all.demo.answers),
+      pieces: (all.demo.pieces || []).filter(p => (p.qs || []).some(q => ids.has(q))),
+      competitors: cat.competitors && cat.competitors.length ? cat.competitors : (all.demo.competitors || []),
+    });
+    const out = Object.assign({}, all, { questions: qs, demo });
+    if (Array.isArray(all.runs) && all.runs.length) {
+      out.runs = all.runs.filter(r => ids.has(r.question_id));
+      const t = MONITOR.buildTrend(out.runs);
+      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, cited_sources: MONITOR.buildCitedSources(out.runs, (all.brand && all.brand.domain) || '') });
+    }
+    return out;
+  }
+
   // ---------- Main app ----------
   function boot(init) {
-    const D = mode === 'own' ? own : window.GEO_DATA;
+    const ALL_D = mode === 'own' ? own : window.GEO_DATA;
+    const FOCUS = (() => { const f = loadFocus(); return f && (ALL_D.categories || []).some(c => c.id === f) ? f : null; })();
+    const D = FOCUS ? focusData(ALL_D, FOCUS) : ALL_D;
+    const FOCUS_CAT = FOCUS ? ALL_D.categories.find(c => c.id === FOCUS) : null;
     const BRAND = D.brand;
     const ANSWERS = (D.demo && D.demo.answers) || {};
-    const COMPETITORS = (D.demo && D.demo.competitors) || [];
+    // In focus: the product's competitors (or the company's); otherwise all of them.
+    const COMPETITORS = FOCUS ? ((D.demo && D.demo.competitors) || []) : mode === 'own' ? competitorsOf(D) : ((D.demo && D.demo.competitors) || []);
     const BRAND_NAMES = (BRAND.aliases && BRAND.aliases.length ? BRAND.aliases : [BRAND.name || BRAND.short]).filter(Boolean);
     const STR = window.makeStrings(BRAND.short);
     const ENGINES = [{ id: 'claude', name: 'Claude' }, { id: 'gpt', name: 'ChatGPT' }, { id: 'gemini', name: 'Gemini' }];
@@ -745,13 +786,13 @@
     // Findings from the stored answers (TASKS.md I1-I3). No API calls.
     const PERSONAS = (mode === 'own' && own && own.personas) || [];
     const personaName = id => { const p = PERSONAS.find(x => x.id === id); return p ? p.name : ''; };
-    const HAS_RUNS = mode === 'own' && own && Array.isArray(own.runs) && own.runs.length > 0;
+    const HAS_RUNS = mode === 'own' && own && Array.isArray(D.runs) && D.runs.length > 0;
     // The demo has stored answers but no rows; rebuild rows from them so the
     // findings, the report and the studio's "today" panel show in the demo too.
     const ENG_CODE_ORDER = ['claude', 'gpt', 'gemini'];
     // Results loaded from a scheduled GitHub run carry the latest answers (with
     // their links) but no raw rows, so those are rebuilt the same way.
-    const RUN_ROWS = HAS_RUNS ? own.runs : Object.keys(ANSWERS).reduce((acc, qid) => acc.concat((ANSWERS[qid] || []).filter(a => !a.variant).map(a => {
+    const RUN_ROWS = HAS_RUNS ? D.runs : Object.keys(ANSWERS).reduce((acc, qid) => acc.concat((ANSWERS[qid] || []).filter(a => !a.variant).map(a => {
       const code = ((D.demo.results[qid] || {}).r || '').split(' ')[ENG_CODE_ORDER.indexOf(a.engine)] || '';
       const named = typeof a.named === 'boolean' ? a.named : /^[cm]/.test(code);
       return { question_id: qid, engine: a.engine, timestamp: (a.date || '2026-01-01') + 'T00:00:00Z', answer_text: a.text || '', mentioned: named ? 1 : 0, cited_urls: Array.isArray(a.cited) ? a.cited : [], variant: 0 };
@@ -801,7 +842,7 @@
       libCat: 'all', libType: 'all', writeStep: 1, allBlocks: false, selectedQ: DEFAULT_Q,
       brief: '', newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
-      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, claims: {},
+      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, claims: {}, products: null,
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false,
       // Redesign: overlays, filters, sorting. Not persisted.
@@ -2033,6 +2074,8 @@
     const engineName = id => (ENGINES.find(e => e.id === id) || { name: id }).name;
     const connected = () => ENGINES.filter(e => KEYS[e.id]);
     const ownCompetitors = () => (own && (own.competitors || (own.demo && own.demo.competitors))) || [];
+    // Every competitor the answers are searched for: the company's and each product's.
+    const allCompetitors = () => competitorsOf(own);
     const money = v => v.toLocaleString(state.lang === 'de' ? 'de-DE' : 'en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
     // Engines answer in parallel, ~10 s per question (measured 2026-11-23).
     const checkMinutes = n => Math.max(1, Math.ceil(n * 10 / 60));
@@ -2153,6 +2196,9 @@
         const r1 = await aiCall(id, Object.assign({}, cfg, { fetch_pages: 5, max_tokens: 1500 }), MONITOR.siteLinksPrompt(c), KEYS[id]);
         links = MONITOR.parseSiteLinks(r1.answer_text, c.website);
         if (links && links.homeOk && token === SITE_CHECK.token) {
+          // Product pages set under Products and topics are always checked, first.
+          const productPages = (own.categories || []).map(x => x.page).filter(Boolean);
+          links.links = productPages.concat(links.links.filter(u => !productPages.some(pp => MONITOR.samePage(pp, u)))).slice(0, Math.max(MONITOR.SITE_PAGES, productPages.length));
           SITE_CHECK.step = 2; SITE_CHECK.pages = links.links.length; SITE_CHECK.done = 0; render();
           // Two or three pages per request: with all of them at once the
           // assistant skipped most pages (4 of 6 in a test on 2026-12-04).
@@ -2405,16 +2451,18 @@
     // A competitor found in the answers: add it and count every stored answer again.
     function addCompetitor(name) {
       if (mode !== 'own' || !own) return;
-      const list = ownCompetitors().slice();
+      // With a product in focus, the competitor belongs to that product.
+      const cat = FOCUS && own.categories.find(c => c.id === FOCUS);
+      const list = (cat ? (cat.competitors || []) : ownCompetitors()).slice();
       if (!list.some(c => c.toLowerCase() === name.toLowerCase())) list.push(name);
-      own.competitors = list;
-      own.runs = MONITOR.redetect(own.runs || [], BRAND_NAMES, list);
+      if (cat) cat.competitors = list; else own.competitors = list;
+      own.runs = MONITOR.redetect(own.runs || [], BRAND_NAMES, allCompetitors());
       applyRows(); saveOwn(own);
       boot({ tab: state.tab });
       toast(L().ui.toastCompAdded(name));
     }
     function applyRows() {
-      own.demo = Object.assign({}, own.demo, MONITOR.summarize(own.runs || [], own.brand, ownCompetitors()));
+      own.demo = Object.assign({}, own.demo, MONITOR.summarize(own.runs || [], own.brand, allCompetitors()), { competitors: ownCompetitors() });
     }
     const repeats = () => (own && [1, 2, 3].includes(own.repeats)) ? own.repeats : 1;
     async function startCheck() {
@@ -2424,7 +2472,7 @@
       if (!engines.length || !qs.length) return;
       const brand = own.brand;
       const aliases = brand.aliases && brand.aliases.length ? brand.aliases : [brand.name];
-      const comps = ownCompetitors();
+      const comps = allCompetitors();
       const reps = repeats();
       Object.assign(RUN, { status: 'running', q: 0, qTotal: qs.length, current: '', errors: {}, hits: 0, answers: 0, cancel: false, started: new Date().toISOString() });
       own.runs = own.runs || [];
@@ -2736,9 +2784,71 @@
         (st.p ? '<span class="p">#' + st.p + '</span>' : '') + (st.s ? '<span class="p">' + st.s[0] + '/' + st.s[1] + '</span>' : '') + '</span>';
     }
 
+    // ---------- Products and topics ----------
+    // The switch in the top bar: all topics, or one in focus.
+    function focusSwitch() {
+      const cats = ALL_D.categories || [];
+      if (cats.length < 2 && mode !== 'own') return '';
+      const P = L().ui.products;
+      const label = c => state.lang === 'de' ? (c.label_de || c.label_en) : (c.label_en || c.label_de);
+      return '<label class="focus-sw"><span class="sr">' + esc(P.focus) + '</span><select ' + attr('change', e => {
+        const v = e.target.value;
+        if (v === '__edit') { e.target.value = FOCUS || ''; set({ products: (ALL_D.categories || []).map(c => ({ id: c.id, name: label(c), page: c.page || '', competitors: (c.competitors || []).join(', ') })) }); return; }
+        saveFocus(v || null); boot({ tab: state.tab });
+      }) + '><option value="">' + esc(P.all) + '</option>' +
+        cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === FOCUS ? ' selected' : '') + '>' + esc(label(c)) + '</option>').join('') +
+        (mode === 'own' ? '<option value="__edit">' + esc(P.edit) + '</option>' : '') + '</select></label>';
+    }
+    // While one is in focus, every page says so and offers the way back.
+    function focusBar() {
+      if (!FOCUS_CAT) return '';
+      const P = L().ui.products;
+      const name = state.lang === 'de' ? (FOCUS_CAT.label_de || FOCUS_CAT.label_en) : (FOCUS_CAT.label_en || FOCUS_CAT.label_de);
+      const page = FOCUS_CAT.page ? '<a class="link" target="_blank" rel="noopener noreferrer" href="' + esc(FOCUS_CAT.page) + '">' + esc(FOCUS_CAT.page.replace(/^https?:\/\//, '').slice(0, 60)) + '</a>' : '';
+      return '<div class="focus-bar"><span>' + esc(P.inFocus(name, '')) + (page ? ' ' + esc(P.page) + ': ' + page : '') + '</span>' +
+        '<button class="link s13" style="margin-left:auto" ' + click(() => { saveFocus(null); boot({ tab: state.tab }); }) + '>' + esc(P.showAll) + '</button></div>';
+    }
+    // Edit products and topics: name, the page that should answer for it, its competitors.
+    function productsHtml(enter) {
+      const P = L().ui.products;
+      const close = () => set({ products: null });
+      const rows = state.products.map((r, i) => {
+        const upd = (k, v) => { const list = state.products.slice(); list[i] = Object.assign({}, list[i], { [k]: v }); state.products = list; };
+        return '<div class="prod-row"><label class="s13"><span>' + esc(P.name) + '</span><input type="text" maxlength="80" value="' + esc(r.name) + '" ' + attr('input', e => upd('name', e.target.value)) + '></label>' +
+          '<label class="s13"><span>' + esc(P.page) + '</span><input type="url" maxlength="300" placeholder="https://…" value="' + esc(r.page) + '" ' + attr('input', e => upd('page', e.target.value)) + '></label>' +
+          '<label class="s13"><span>' + esc(P.comps) + '</span><input type="text" maxlength="400" placeholder="' + esc(P.compsPh) + '" value="' + esc(r.competitors) + '" ' + attr('input', e => upd('competitors', e.target.value)) + '></label></div>';
+      }).join('');
+      return '<div class="scrim' + (enter ? ' enter' : '') + '" ' + click(close) + '></div>' +
+        '<div class="modal setup-modal' + (enter ? ' enter' : '') + '" role="dialog" aria-modal="true" aria-labelledby="prod-title">' +
+        '<div class="setup-top"><div><h2 id="prod-title" style="font-size:18px">' + esc(P.title) + '</h2><p class="s13 muted" style="margin:4px 0 0">' + esc(P.sub) + '</p></div>' +
+        '<button class="icon-btn" data-autofocus aria-label="' + esc(L().ui.close) + '" ' + click(close) + '>' + ic('x', 16) + '</button></div>' +
+        '<div class="prod-list">' + rows + '</div>' +
+        '<div class="setup-foot"><button class="btn plain" ' + click(close) + '>' + esc(P.cancel) + '</button><button class="btn" ' + click(saveProducts) + '>' + esc(P.save) + '</button></div></div>';
+    }
+    function saveProducts() {
+      if (mode !== 'own' || !own || !state.products) return;
+      const clean = v => String(v || '').trim();
+      state.products.forEach(r => {
+        const c = own.categories.find(x => x.id === r.id);
+        if (!c) return;
+        if (clean(r.name)) { c.label_en = clean(r.name); c.label_de = clean(r.name); }
+        const page = clean(r.page);
+        if (/^https?:\/\//i.test(page)) c.page = page; else if (page && /^[\w.-]+\.[a-z]{2,}/i.test(page)) c.page = 'https://' + page; else delete c.page;
+        const comps = clean(r.competitors).split(/[,;\n]/).map(clean).filter(Boolean);
+        if (comps.length) c.competitors = [...new Set(comps)]; else delete c.competitors;
+      });
+      // New competitors change what the stored answers name: count them again.
+      own.runs = MONITOR.redetect(own.runs || [], BRAND_NAMES, competitorsOf(own));
+      applyRows(); saveOwn(own);
+      state.products = null;
+      boot({ tab: state.tab });
+      toast(L().ui.products.saved);
+    }
+
     // ---------- Overlays: question drawer, command palette, shortcut help ----------
     function overlays(fx) {
       let html = '';
+      if (state.products) html += productsHtml(fx === 'products');
       if (state.drawerQ) html += drawerHtml(fx === 'drawer');
       if (state.palette) html += paletteHtml(fx === 'palette');
       if (state.help) html += helpHtml(fx === 'help');
@@ -2950,14 +3060,14 @@
       const topbar = '<header class="topbar">' +
         '<button class="icon-btn menu-btn" aria-label="' + esc(l.ui.menu) + '" aria-controls="sidenav" aria-expanded="' + state.navOpen + '" ' + click(() => set({ navOpen: !state.navOpen })) + '>' + ic('menu', 18) + '</button>' +
         '<div class="crumbs">' + (curGroup ? '<span class="crumb-group">' + esc(l.groups[curGroup]) + '</span><span class="crumb-group">' + ic('chevron', 13) + '</span>' : '') + '<b>' + esc(l.tabs[state.tab]) + '</b></div>' +
-        '<div class="right">' + langSwitch +
+        '<div class="right">' + focusSwitch() + langSwitch +
         '<button class="icon-btn" aria-label="' + esc(themeLabel) + '" data-tt="' + esc(themeLabel + ' (T)') + '" ' + click(themeClick) + '>' + ic(isDark() ? 'sun' : 'moon', 17) + '</button>' +
         '<button class="icon-btn" aria-label="' + esc(l.ui.search) + '" data-tt="' + esc(l.ui.search + ' (' + MOD + 'K)') + '" ' + click(openPalette) + '>' + ic('search', 17) + '</button></div></header>';
       root.innerHTML =
         '<a class="skip" href="#main">' + esc(state.lang === 'de' ? 'Zum Inhalt springen' : 'Skip to content') + '</a>' +
         '<div class="shell' + (state.navOpen ? ' nav-open' : '') + '">' + sidebar +
         '<div class="content">' + topbar +
-        '<main id="main" tabindex="-1"><div' + (fx === 'page' ? ' class="page-in"' : '') + '>' + withH1(views[state.tab](ctx), l.tabs[state.tab]) + '</div></main></div></div>' +
+        '<main id="main" tabindex="-1"><div' + (fx === 'page' ? ' class="page-in"' : '') + '>' + focusBar() + withH1(views[state.tab](ctx), l.tabs[state.tab]) + '</div></main></div></div>' +
         (state.navOpen ? '<div class="scrim" style="z-index:64" ' + click(() => set({ navOpen: false })) + '></div>' : '') +
         overlays(fx);
 

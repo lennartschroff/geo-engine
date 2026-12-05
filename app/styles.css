@@ -982,3 +982,10 @@ button.ins-row:hover { background: var(--hover); }
 .claims { display: flex; flex-direction: column; gap: 8px; }
 .claims ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .claim-mark { background: transparent; color: inherit; text-decoration: underline wavy var(--amber); text-underline-offset: 3px; }
+.focus-sw select { height: 32px; max-width: 220px; padding: 0 28px 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; font-size: 13px; }
+.prod-list { display: flex; flex-direction: column; gap: 14px; padding: 4px 20px 8px; max-height: 60vh; overflow: auto; }
+.prod-row { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.prod-row label { display: flex; flex-direction: column; gap: 4px; }
+.prod-row input { height: 34px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; font-size: 13px; }
+.focus-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 14px; margin-bottom: 14px; border-radius: var(--radius); background: var(--soft); font-size: 13px; }
+@media (max-width: 720px) { .prod-row { grid-template-columns: 1fr; } .focus-sw select { max-width: 130px; } }

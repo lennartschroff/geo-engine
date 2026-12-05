@@ -155,3 +155,22 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_focus_on_one_topic_filters_every_page(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(1).click()  # Questions
+        all_count = page.locator(".count-note").first.inner_text()
+        topic = page.locator(".focus-sw select option").nth(1).get_attribute("value")
+        page.locator(".focus-sw select").select_option(topic)
+        page.locator(".focus-bar").wait_for()
+        assert page.locator(".count-note").first.inner_text() != all_count
+        for i in range(9):  # every page still renders with a topic in focus
+            page.locator(".nav-item").nth(i).click()
+            assert page.locator(".focus-bar").count() == 1
+        page.get_by_role("button", name="Show all").click()
+        assert page.locator(".focus-bar").count() == 0
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

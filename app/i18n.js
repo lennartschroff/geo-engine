@@ -439,6 +439,13 @@ window.makeStrings = (b) => {
       chip: { cited: 'Cited', mentioned: 'Named', absent: 'Absent' },
       polish: { sub: e => e + ' turns the blocks into a flowing article. It may not invent anything: step 3 checks every number, name and quote against your blocks.' + (e === 'Claude' ? ' Written with Claude Opus, about 5–10 cents per article, takes up to 2 minutes.' : ''),
         btn: e => 'Write the article with ' + e, again: e => 'Write it again with ' + e, busy: e => e + ' is writing the article…', failed: 'The answer could not be used. Please try again.', edit: 'Edit the text', read: 'Show as article' },
+      products: {
+        focus: 'Product or topic in focus', all: 'All products and topics', edit: 'Edit products and topics…',
+        title: 'Products and topics', sub: 'Each one can have the page that should answer for it and its own competitors. With one chosen at the top, every page shows only its questions, answers and checks.',
+        name: 'Name', page: 'Product page', comps: 'Its competitors', compsPh: 'Separated by commas; empty = the company\'s list',
+        cancel: 'Cancel', save: 'Save', saved: 'Saved. Stored answers were counted again.',
+        inFocus: (n, page) => 'Showing only ' + n + (page ? ' · page: ' + page : '') + '.', showAll: 'Show all',
+      },
       claims: {
         intro: 'The check above compares numbers, names and quotes. Invented statements in plain words slip through it, so a second look reads every sentence about the company against your blocks.',
         noKey: 'Read every sentence about the company once more against your blocks: the check above only compares numbers, names and quotes.',
@@ -1129,6 +1136,13 @@ window.makeStrings = (b) => {
       chip: { cited: 'Zitiert', mentioned: 'Genannt', absent: 'Fehlt' },
       polish: { sub: e => e + ' macht aus den Bausteinen einen zusammenhängenden Artikel. Erfinden darf er nichts: Schritt 3 prüft jede Zahl, jeden Namen und jedes Zitat gegen deine Bausteine.' + (e === 'Claude' ? ' Geschrieben mit Claude Opus, etwa 5–10 Cent pro Artikel, dauert bis zu 2 Minuten.' : ''),
         btn: e => 'Artikel mit ' + e + ' ausformulieren', again: e => 'Neu ausformulieren mit ' + e, busy: e => e + ' schreibt den Artikel…', failed: 'Mit der Antwort ließ sich nichts anfangen. Bitte versuch es noch einmal.', edit: 'Text bearbeiten', read: 'Als Artikel anzeigen' },
+      products: {
+        focus: 'Produkt oder Thema im Fokus', all: 'Alle Produkte und Themen', edit: 'Produkte und Themen bearbeiten…',
+        title: 'Produkte und Themen', sub: 'Jedes kann die Seite haben, die dafür antworten soll, und eigene Wettbewerber. Ist oben eines gewählt, zeigt jede Seite nur dessen Fragen, Antworten und Prüfungen.',
+        name: 'Name', page: 'Produktseite', comps: 'Seine Wettbewerber', compsPh: 'Mit Kommas getrennt; leer = die Liste der Firma',
+        cancel: 'Abbrechen', save: 'Speichern', saved: 'Gespeichert. Die gespeicherten Antworten wurden neu ausgezählt.',
+        inFocus: (n, page) => 'Es wird nur ' + n + ' gezeigt' + (page ? ' · Seite: ' + page : '') + '.', showAll: 'Alle zeigen',
+      },
       claims: {
         intro: 'Die Prüfung oben vergleicht Zahlen, Namen und Zitate. Erfundene Aussagen in normalen Worten rutschen durch. Deshalb liest ein zweiter Blick jeden Satz über die Firma gegen deine Bausteine.',
         noKey: 'Lies jeden Satz über die Firma noch einmal gegen deine Bausteine: Die Prüfung oben vergleicht nur Zahlen, Namen und Zitate.',
