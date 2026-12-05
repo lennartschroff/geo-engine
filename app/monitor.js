@@ -62,7 +62,9 @@
       const body = { model: cfg.model, max_tokens: cfg.max_tokens || 1024, thinking: { type: cfg.thinking || 'disabled' }, messages: [{ role: 'user', content: prompt }] };
       if (cfg.max_searches > 0) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: cfg.max_searches }];
       // Site check: Anthropic fetches the pages named in the prompt.
-      if (cfg.fetch_pages > 0) body.tools = (body.tools || []).concat([{ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: cfg.fetch_pages }]);
+      if (cfg.fetch_pages > 0) body.tools = (body.tools || []).concat([Object.assign({ type: cfg.fetch_basic ? 'web_fetch_20250910' : 'web_fetch_20260209', name: 'web_fetch', max_uses: cfg.fetch_pages },
+        // A cap on the page text that enters the context: a full page fetch measured 65,000 input tokens on 2026-12-05.
+        cfg.fetch_max_tokens ? { max_content_tokens: cfg.fetch_max_tokens } : {})]);
       return { url: 'https://api.anthropic.com/v1/messages', init: { method: 'POST', body: json(body), headers: {
         'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01',
         // Anthropic requires this opt-in for calls made from a browser.

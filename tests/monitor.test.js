@@ -43,6 +43,11 @@ describe('provider requests and responses', () => {
       usage: { input_tokens: 1000, cache_read_input_tokens: 500, output_tokens: 200, server_tool_use: { web_search_requests: 2 } } });
     assert.deepEqual(out, { answer_text: 'Hello world', cited_urls: ['https://a.com/x'], usage: { input: 1500, output: 200, searches: 2 } });
   });
+  test('Claude web fetch: basic tool and a content cap on request', () => {
+    const tools = cfg => JSON.parse(M.request('claude', Object.assign({ model: 'm', max_searches: 0 }, cfg), 'Q', 'k').init.body).tools;
+    assert.deepEqual(tools({ fetch_pages: 2 }), [{ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 2 }]);
+    assert.deepEqual(tools({ fetch_pages: 1, fetch_basic: true, fetch_max_tokens: 8000 }), [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 1, max_content_tokens: 8000 }]);
+  });
   test('Claude without searches sends no tools', () => {
     assert.equal(JSON.parse(M.request('claude', { model: 'm', max_searches: 0 }, 'Q', 'k').init.body).tools, undefined);
     // Thinking stays off (billed as output) unless a call asks for it, as writing with Opus does.
