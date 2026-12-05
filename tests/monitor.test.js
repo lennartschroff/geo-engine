@@ -328,6 +328,13 @@ describe('what stands out', () => {
     assert.deepEqual(f.map(x => x.kind), ['stale', 'personaZero', 'siteUnnamed', 'competitorAhead', 'topSource', 'missed', 'oneEngine']);
     assert.equal(f[1].name, 'Landwirt'); assert.equal(f[1].question, 'q1');
   });
+  test('an outside site read while a competitor is named is a finding of its own', () => {
+    const gaps = [{ domain: 'next2sun.de', kind: 'competitor', answers: 5, named: 0, rivals: [{ name: 'Next2Sun', answers: 5 }] },
+      { domain: 'feldwerke.de', kind: 'portal', answers: 4, named: 1, rivals: [{ name: 'Next2Sun', answers: 3 }] }];
+    const f = M.findings({ counts: { answers: 10, brand: 1, competitors: [] }, sources: [{ domain: 'feldwerke.de', answers: 4 }], gaps });
+    assert.deepEqual(f.map(x => x.kind), ['sourceGap']); // same domain: no separate topSource
+    assert.deepEqual([f[0].domain, f[0].rival, f[0].rivalAnswers], ['feldwerke.de', 'Next2Sun', 3]);
+  });
   test('nothing to say when things look fine', () => {
     assert.deepEqual(M.findings({ daysSinceCheck: 2, personas: [{ id: 'p1', asked: 3, named: 2, gaps: [] }], site: { cited: 2, named: 2, questions: [] },
       counts: { answers: 10, brand: 6, competitors: [{ name: 'X', answers: 3 }] }, sources: [{ domain: 'a.de', answers: 2 }], missed: [], enginesRan: ['claude', 'gemini'] }), []);

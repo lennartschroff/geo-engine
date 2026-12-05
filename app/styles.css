@@ -912,7 +912,7 @@ button.ins-row:hover { background: var(--hover); }
 .find-a { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .find-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--viz-1); }
 .find-dot.find-personaZero, .find-dot.find-competitorAhead { background: var(--warn); }
-.find-dot.find-stale, .find-dot.find-siteUnnamed { background: var(--amber); }
+.find-dot.find-stale, .find-dot.find-siteUnnamed, .find-dot.find-sourceGap { background: var(--amber); }
 @media (max-width: 720px) { .find { grid-template-columns: 10px minmax(0, 1fr); } .find-a { grid-column: 2; justify-content: flex-start; } }
 .today { margin-bottom: 16px; }
 .today summary { list-style: none; }

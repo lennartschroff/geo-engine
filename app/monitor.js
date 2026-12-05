@@ -484,8 +484,11 @@
     if (s && s.cited - s.named >= 2) out.push({ kind: 'siteUnnamed', weight: 70, cited: s.cited, named: s.named, question: s.questions[0] || null });
     const c = inp.counts && inp.counts.competitors[0];
     if (c && c.answers >= 2 && c.answers > inp.counts.brand) out.push({ kind: 'competitorAhead', weight: 65, name: c.name, answers: c.answers, brand: inp.counts.brand });
+    // An outside site read while someone else is named beats a merely busy one.
+    const gap = (inp.gaps || []).find(g => g.rivals.length && g.kind !== 'competitor');
+    if (gap) out.push({ kind: 'sourceGap', weight: 55, domain: gap.domain, answers: gap.answers, named: gap.named, rival: gap.rivals[0].name, rivalAnswers: gap.rivals[0].answers });
     const src = (inp.sources || [])[0];
-    if (src && n >= 4 && src.answers >= Math.max(3, n * 0.3)) out.push({ kind: 'topSource', weight: 50, domain: src.domain, answers: src.answers, of: n });
+    if (src && n >= 4 && src.answers >= Math.max(3, n * 0.3) && !(gap && gap.domain === src.domain)) out.push({ kind: 'topSource', weight: 50, domain: src.domain, answers: src.answers, of: n });
     const m = (inp.missed || [])[0];
     if (m) out.push({ kind: 'missed', weight: 45, name: m.name, answers: m.answers });
     if ((inp.enginesRan || []).length === 1) out.push({ kind: 'oneEngine', weight: 40, engine: inp.enginesRan[0] });

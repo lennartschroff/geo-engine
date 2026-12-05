@@ -767,8 +767,9 @@
       INS.last = last;
       INS.counts = MONITOR.nameCounts(RUN_ROWS, BRAND_NAMES, COMPETITORS);
       INS.sources = HAS_RUNS ? MONITOR.topSources(RUN_ROWS, BRAND.domain) : [];
+      INS.gaps = MONITOR.sourceGaps(RUN_ROWS, BRAND_NAMES, COMPETITORS, BRAND.domain);
       INS.enginesRan = [...new Set(RUN_ROWS.map(r => r.engine))];
-      INS.findings = MONITOR.findings({ personas: INS.personas, site: INS.site, missed: INS.missed, counts: INS.counts, sources: INS.sources,
+      INS.findings = MONITOR.findings({ personas: INS.personas, site: INS.site, missed: INS.missed, counts: INS.counts, sources: INS.sources, gaps: INS.gaps,
         daysSinceCheck: HAS_RUNS && last ? Math.floor((Date.now() - Date.parse(last)) / 86400000) : null, enginesRan: INS.enginesRan })
         // The demo keeps answer texts for a few questions only, so counts from them
         // would contradict the totals; show only what is based on every question.
@@ -1107,6 +1108,7 @@
       const engName = id => (ENGINES.find(e => e.id === id) || { name: id }).name;
       return f.kind === 'stale' ? F.stale(f.days) : f.kind === 'personaZero' ? F.personaZero(f.name, f.asked, b) : f.kind === 'siteUnnamed' ? F.siteUnnamed(f.cited, f.named, BRAND.domain, b)
         : f.kind === 'competitorAhead' ? F.competitorAhead(f.name, f.answers, f.brand, b) : f.kind === 'topSource' ? F.topSource(f.domain, f.answers, f.of)
+          : f.kind === 'sourceGap' ? F.sourceGap(f.domain, f.answers, f.named, f.rival, f.rivalAnswers, b)
           : f.kind === 'missed' ? F.missed(f.name, f.answers) : f.kind === 'oneEngine' ? F.oneEngine(engName(f.engine)) : '';
     }
     function standsOut() {
@@ -1119,7 +1121,7 @@
         if (f.kind === 'personaZero') { text = findText(f); acts = (f.question ? act(F.write, () => openDraft(f.question), true) : '') + act(F.seeQuestions, () => set({ tab: 'questions', qPersona: f.persona, scope: 'all', qSel: -1 })); }
         if (f.kind === 'siteUnnamed') { text = findText(f); acts = f.question ? act(F.seeAnswer, () => openQuestion(f.question)) : ''; }
         if (f.kind === 'competitorAhead') { text = findText(f); acts = act(F.seeQuestions, () => set({ tab: 'questions', scope: 'all', qSel: -1 })); }
-        if (f.kind === 'topSource') { text = findText(f); acts = act(F.seeSources, () => set({ tab: 'sources' })); }
+        if (f.kind === 'topSource' || f.kind === 'sourceGap') { text = findText(f); acts = act(F.seeSources, () => set({ tab: 'sources' })); }
         if (f.kind === 'missed') { text = findText(f); acts = act(F.add, () => addCompetitor(f.name)); }
         if (f.kind === 'oneEngine') { text = findText(f); acts = act(F.connect, () => set({ tab: 'runs' })); }
         return '<li class="find"><span class="find-dot find-' + f.kind + '" aria-hidden="true"></span><span class="find-t">' + esc(text) + '</span><span class="find-a">' + acts + '</span></li>';
