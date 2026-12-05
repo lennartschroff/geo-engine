@@ -461,7 +461,7 @@ window.makeStrings = (b) => {
       },
       rewrite: {
         btn: 'Write a better version', show: 'Show the new version', again: 'Write it again', close: 'Close',
-        cost: e => e === 'Claude' ? 'Claude Opus reads the page and rewrites it: about 10–20 cents, up to 2 minutes.' : e + ' reads the page and rewrites it: free on the free tier, up to 2 minutes.',
+        cost: e => e === 'Claude' ? 'Claude Opus reads the page and rewrites it: about 5–10 cents, up to 2 minutes.' : e + ' reads the page and rewrites it: free on the free tier, up to 2 minutes.',
         busy: e => e + ' is reading the page and writing a new version… (up to 2 minutes)',
         note: (e, d) => 'New version by ' + e + ' on ' + d + ', from the page\'s own text. It invents nothing: what the page doesn\'t say is a [placeholder]. Fill those in, then replace the page text.',
         failed: 'The assistant could not read this page or gave no usable text. Please try again.',
@@ -498,7 +498,7 @@ window.makeStrings = (b) => {
       site: {
         title: 'Check your website', text: (w, e) => e + ' reads ' + w + ' and up to 6 of its most important pages, and checks whether an AI assistant could quote them.',
         btn: 'Check website', again: 'Check again',
-        cost: { gemini: 'Free with Gemini · about 1 minute', claude: 'Several requests to Claude, about $0.10–0.30 · about 1 minute' },
+        cost: { gemini: 'Free with Gemini · about 1 minute', claude: 'Several requests to Claude, about $0.10–0.20 · about 1 minute' },
         busy1: e => e + ' is reading your home page…', busy2: (e, n, d) => e + ' is checking ' + n + (n === 1 ? ' page' : ' pages') + (d ? ' (' + d + ' done)…' : '…'), busyText: 'This takes about a minute. You can keep using the app meanwhile.',
         noWebsite: 'Add your website address to the brand settings first.', addWebsite: 'Add website',
         needKey: 'Connect Gemini (free) or Claude to check your website.', needKeyGpt: 'Through its API, ChatGPT can search the web but not open a specific page, so the website check needs Gemini (free) or Claude.', connect: 'Connect an assistant',
@@ -1158,7 +1158,7 @@ window.makeStrings = (b) => {
       },
       rewrite: {
         btn: 'Bessere Fassung schreiben', show: 'Neue Fassung zeigen', again: 'Neu schreiben', close: 'Schließen',
-        cost: e => e === 'Claude' ? 'Claude Opus liest die Seite und schreibt sie neu: etwa 10–20 Cent, bis zu 2 Minuten.' : e + ' liest die Seite und schreibt sie neu: in der kostenlosen Stufe gratis, bis zu 2 Minuten.',
+        cost: e => e === 'Claude' ? 'Claude Opus liest die Seite und schreibt sie neu: etwa 5–10 Cent, bis zu 2 Minuten.' : e + ' liest die Seite und schreibt sie neu: in der kostenlosen Stufe gratis, bis zu 2 Minuten.',
         busy: e => e + ' liest die Seite und schreibt eine neue Fassung… (bis zu 2 Minuten)',
         note: (e, d) => 'Neue Fassung von ' + e + ' vom ' + d + ', aus dem Text der Seite selbst. Erfunden ist nichts: Was die Seite nicht hergibt, steht als [Platzhalter] da. Die ausfüllen, dann den Seitentext ersetzen.',
         failed: 'Der Assistent konnte die Seite nicht lesen oder lieferte keinen brauchbaren Text. Bitte versuch es noch einmal.',
@@ -1195,7 +1195,7 @@ window.makeStrings = (b) => {
       site: {
         title: 'Website prüfen', text: (w, e) => e + ' liest ' + w + ' und bis zu 6 der wichtigsten Unterseiten und prüft, ob ein KI-Assistent sie zitieren könnte.',
         btn: 'Website prüfen', again: 'Erneut prüfen',
-        cost: { gemini: 'Mit Gemini kostenlos · dauert etwa 1 Minute', claude: 'Mehrere Anfragen an Claude, etwa 0,10–0,30 $ · dauert etwa 1 Minute' },
+        cost: { gemini: 'Mit Gemini kostenlos · dauert etwa 1 Minute', claude: 'Mehrere Anfragen an Claude, etwa 0,10–0,20 $ · dauert etwa 1 Minute' },
         busy1: e => e + ' liest deine Startseite…', busy2: (e, n, d) => e + ' prüft ' + n + (n === 1 ? ' Seite' : ' Seiten') + (d ? ' (' + d + ' fertig)…' : '…'), busyText: 'Das dauert etwa eine Minute. Du kannst die App solange weiter nutzen.',
         noWebsite: 'Trag zuerst die Adresse deiner Website in den Markeneinstellungen ein.', addWebsite: 'Website eintragen',
         needKey: 'Verbinde Gemini (kostenlos) oder Claude, um deine Website zu prüfen.', needKeyGpt: 'Über die Schnittstelle kann ChatGPT im Web suchen, aber keine bestimmte Seite öffnen. Für die Website-Prüfung brauchst du deshalb Gemini (kostenlos) oder Claude.', connect: 'Assistent verbinden',

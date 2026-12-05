@@ -1937,7 +1937,8 @@
     // Second look at a written article: sentences about the company that the
     // blocks don't back (CORE.buildClaimPrompt). The cheaper monitoring model
     // is enough here; a hint to read again, it doesn't block the export.
-    const claimEngine = () => ['claude', 'gpt', 'gemini'].find(x => KEYS[x]) || null;
+    // Gemini first: free on its free tier, and this is a hint, not the writing itself.
+    const claimEngine = () => ['gemini', 'claude', 'gpt'].find(x => KEYS[x]) || null;
     async function checkClaims(qid, composed, text) {
       const id = claimEngine();
       if (!id || !text.trim()) return;
@@ -2123,7 +2124,8 @@
       const c = { name: own.brand.name };
       let text = '', err = null;
       try {
-        const cfg = Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 4000, fetch_pages: 1 }, WRITE_CFG[id] || {});
+        // Basic web fetch with a cap: the newer fetch tool read 38,000-65,000 tokens for one page (2026-12-05).
+        const cfg = Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 4000, fetch_pages: 1, fetch_basic: true, fetch_max_tokens: 10000 }, WRITE_CFG[id] || {});
         const r = await aiCall(id, cfg, MONITOR.pageRewritePrompt(c, g.url, g.missing, state.lang), KEYS[id], { timeoutMs: 240000 });
         text = /^\s*NO_TEXT/.test(r.answer_text || '') ? '' : CORE.cleanPolished(r.answer_text);
       } catch (e) { err = e; }
@@ -2193,7 +2195,8 @@
       const cfg = Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false });
       let links = null, pages = null, err = null;
       try {
-        const r1 = await aiCall(id, Object.assign({}, cfg, { fetch_pages: 5, max_tokens: 1500 }), MONITOR.siteLinksPrompt(c), KEYS[id]);
+        // Basic web fetch with a cap per page (see rewritePage): a fraction of the tokens.
+        const r1 = await aiCall(id, Object.assign({}, cfg, { fetch_pages: 5, max_tokens: 1500, fetch_basic: true, fetch_max_tokens: 6000 }), MONITOR.siteLinksPrompt(c), KEYS[id]);
         links = MONITOR.parseSiteLinks(r1.answer_text, c.website);
         if (links && links.homeOk && token === SITE_CHECK.token) {
           // Product pages set under Products and topics are always checked, first.
@@ -2207,7 +2210,7 @@
           const ask = async urls => {
             if (token !== SITE_CHECK.token) return;
             try {
-              const r = await aiCall(id, Object.assign({}, cfg, { fetch_pages: urls.length, max_tokens: 2500 }), MONITOR.sitePagesPrompt(c, urls), KEYS[id]);
+              const r = await aiCall(id, Object.assign({}, cfg, { fetch_pages: urls.length, max_tokens: 2500, fetch_basic: true, fetch_max_tokens: 8000 }), MONITOR.sitePagesPrompt(c, urls), KEYS[id]);
               const got = MONITOR.parseSitePages(r.answer_text, urls);
               if (got) { answered = true; got.forEach(p => found.push(p)); }
             } catch (e) { if (!found.length) err = e; }
