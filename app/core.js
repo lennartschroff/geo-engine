@@ -323,30 +323,48 @@
   // company's own site, not like blocks glued together; the facts stay
   // fixed and step 3 checks them.
   const POLISH_PROMPT = {
-    en: ['You are an experienced editor. Turn the material below into a web article for the company\'s own website that people enjoy reading and that AI assistants (ChatGPT, Claude, Gemini, Perplexity) can quote accurately.',
-      'The material is a set of separate facts with rough headings. Write a real article from it:',
-      '1. Facts are fixed. Keep every number, year, name, quote (word for word) and claim. Add no fact, number, name, example, source or promise that is not in the material, and drop none. Placeholders in square brackets stay exactly as they are.',
-      '2. Open with one paragraph of 40 to 60 words that answers the title question directly and names the company.',
-      '3. Write connected paragraphs: link the facts with transitions and explain why each one matters to the reader. No heading may sit above a single sentence; merge thin parts instead.',
-      '4. Use two to four subheadings phrased as the questions a reader would ask. No generic headings such as "In figures", "Background" or "Example from practice".',
-      '5. Present a customer example as a short story: starting point, what was done, result. Invent no detail of it, and do not infer the starting point from what was done: if the material does not state the starting point or the result, write [placeholder: …] saying what belongs there. A quote goes in as a quote with its speaker.',
-      'Equally, attribute no qualities, values, motives, positioning or benefits to the company that the material does not state. Explaining why a fact matters may only use general knowledge about the topic, never new claims about the company or its customers.',
-      '6. Keep FAQ entries at the end under their own heading, each question as a "### …?" heading followed by its answer, if they fit the title question; if one does not fit, work its facts into the text instead. If the material has no FAQ entries, write no FAQ section.',
-      '7. Plain, confident language: active voice, varied sentence length (about 15 to 20 words on average), each paragraph understandable on its own (name the subject instead of starting with "it" or "this"). State each fact once; do not repeat it in a later section. No superlatives, no filler, no emojis.',
-      '8. Write everything in English, the title too: if the title is in another language, translate it into English.',
-      '9. Return only the article, in Markdown, starting with the title as "# ...".'],
-    de: ['Du bist ein erfahrener Redakteur. Mach aus dem Material unten einen Webartikel für die eigene Website der Firma, den Menschen gern lesen und den KI-Assistenten (ChatGPT, Claude, Gemini, Perplexity) korrekt zitieren können.',
-      'Das Material besteht aus einzelnen Fakten mit groben Überschriften. Schreib daraus einen richtigen Artikel:',
-      '1. Fakten sind fest. Behalte jede Zahl, Jahreszahl, jeden Namen, jedes Zitat (wörtlich) und jede Aussage. Füge keine Tatsache, Zahl, keinen Namen, kein Beispiel, keine Quelle und kein Versprechen hinzu, das nicht im Material steht, und lass nichts weg. Platzhalter in eckigen Klammern bleiben genau so stehen.',
-      '2. Beginne mit einem Absatz von 40 bis 60 Wörtern, der die Titelfrage direkt beantwortet und die Firma nennt.',
-      '3. Schreib zusammenhängende Absätze: Verbinde die Fakten mit Übergängen und erkläre, warum sie für die Leser wichtig sind. Unter keiner Überschrift darf nur ein einzelner Satz stehen; fasse dünne Teile stattdessen zusammen.',
-      '4. Verwende zwei bis vier Zwischenüberschriften, formuliert als die Fragen, die Leser stellen würden. Keine Allerweltsüberschriften wie „In Zahlen“, „Hintergrund“ oder „Beispiel aus der Praxis“.',
-      '5. Erzähl ein Kundenbeispiel als kurze Geschichte: Ausgangslage, Vorgehen, Ergebnis. Erfinde dabei kein Detail und schließ nicht vom Vorgehen auf die Ausgangslage: Sagt das Material nichts zur Ausgangslage oder zum Ergebnis, schreib [Platzhalter: …] mit dem, was dorthin gehört. Ein Zitat steht als Zitat mit der Person, die es gesagt hat.',
-      'Ebenso: Schreib der Firma keine Eigenschaften, Werte, Motive, Positionierung oder Vorteile zu, die nicht im Material stehen. Erklärungen, warum ein Fakt wichtig ist, dürfen nur allgemeines Wissen zum Thema nutzen, nie neue Aussagen über die Firma oder ihre Kunden.',
-      '6. Behalte FAQ-Einträge am Ende unter einer eigenen Überschrift, jede Frage als „### …?“-Überschrift mit der Antwort darunter, wenn sie zur Titelfrage passen; passt einer nicht, bau seine Fakten stattdessen in den Text ein. Enthält das Material keine FAQ-Einträge, schreib keinen FAQ-Teil.',
-      '7. Klare, selbstbewusste Sprache: aktiv statt passiv, abwechslungsreiche Satzlänge (im Schnitt etwa 15 bis 20 Wörter), jeder Absatz für sich verständlich (nenne das Subjekt, statt mit „es“ oder „das“ zu beginnen). Nenne jeden Fakt nur einmal, wiederhole ihn nicht in einem späteren Abschnitt. Keine Superlative, keine Füllsätze, keine Emojis. Duze oder sieze die Leser nicht, sprich neutral.',
-      '8. Schreib alles auf Deutsch, auch den Titel: Steht er in einer anderen Sprache, übersetze ihn ins Deutsche.',
-      '9. Gib nur den Artikel zurück, in Markdown, beginnend mit dem Titel als „# ...“.'],
+    en: ['You are an experienced editor. Write a web article for the company\'s own website that answers the title question well, that people enjoy reading, and that AI assistants (ChatGPT, Claude, Gemini, Perplexity) can quote accurately.',
+      'Below the line is the material: separate facts about the company with rough headings. It is evidence, not an outline.',
+      'PLAN FIRST. Decide what a reader asking the title question needs to know, in which order. That plan sets the sections, not the order of the material. Every section must help answer the title question.',
+      'TWO KINDS OF CONTENT, kept strictly apart:',
+      'a) General knowledge that answers the title question: well-established, true for anyone in the field, with no numbers, studies or claims about the company. Use it so the article really answers the question: for a "how" question give the main steps; for a "what is" question a clear definition and what it means in practice; for a "which providers / best / top" question explain what to look for when choosing, then present the company as one provider with its facts. Never rank the company or call it leading.',
+      'b) Facts about the company and its customers: only what the material says. Bring each fact in where it shows the point of that section, plainly ("Contoso has …", "For a regional bank, Contoso …").',
+      'FACTS ARE FIXED. Keep every number, year, name, quote (word for word) and statement from the material; drop none and add none. Placeholders in square brackets stay exactly as they are. Never write about the company or its customers anything the material does not say, in particular: who commissioned or asked for something, what a customer needed, wanted or used before, why something was done, what a tool or test set specifically checks, or effects beyond the stated result.',
+      'STRUCTURE.',
+      '1. Title: the title question as "# …", and below it the line "*Updated: {DATE}*" exactly so.',
+      '2. Opening paragraph of 40 to 60 words: the direct answer to the title question, naming the company where a fact supports it.',
+      '3. Two to four sections with "## " subheadings phrased as the questions a reader of this title asks next (e.g. for "How do I build a RAG pipeline?": "Which steps does a RAG pipeline need?", "How fast can the answers be?"). No generic headings ("Background", "In figures", "Example from practice") and no headings about a different topic.',
+      '4. Connected paragraphs of two to five sentences; no heading above a single sentence.',
+      '5. A customer example: state what the material says in one or two sentences. If the material lacks the starting point or the result, add one sentence-length placeholder for what is missing, e.g. "[placeholder: the customer\'s starting point and the measured result]".',
+      '6. A quote goes in as a quote with its speaker, where it fits the section.',
+      '7. FAQ entries from the material go at the end under "## FAQ", each question as "### …?" with its answer below. Do not write a section that answers the same question as an FAQ entry. Without FAQ entries in the material, no FAQ section.',
+      'LANGUAGE.',
+      '- Write like a good journalist: concrete verbs instead of noun chains, active voice, sentences of 12 to 20 words on average and none over 30, each paragraph understandable on its own: never start a paragraph with "it", "this", "that" or "these"; name the subject.',
+      '- Each fact once in the whole article, the opening paragraph included: a fact named there is not repeated later; build on it instead. No sentence that only restates the previous one ("The criteria are therefore set before …"). Do not announce a fact ("Contoso works this way too."); state it. No meta transitions ("A software vendor offers an example.", "Let\'s look at …"). No filler or brochure words ("in today\'s", "crucial", "seamless", "tailored", "leverage", "robust", "landscape", "moreover", "furthermore", "unlock").',
+      '- Explain why a fact matters only when a reader would otherwise miss it, in one clause, and only with general knowledge. Do not interpret the company\'s figures (what a median means for its customers, what a result proves).',
+      '- 350 to 600 words. Write everything in English; translate the title if it is in another language.',
+      'Return only the article in Markdown, starting with "# ".'],
+    de: ['Du bist eine erfahrene Redakteurin. Schreib einen Webartikel für die eigene Website der Firma, der die Titelfrage gut beantwortet, sich gern liest und den KI-Assistenten (ChatGPT, Claude, Gemini, Perplexity) korrekt zitieren können.',
+      'Unter dem Strich steht das Material: einzelne Fakten über die Firma mit groben Überschriften. Es ist Beleg, keine Gliederung.',
+      'ERST PLANEN. Überleg, was jemand mit dieser Titelfrage wissen muss, und in welcher Reihenfolge. Dieser Plan bestimmt die Abschnitte, nicht die Reihenfolge des Materials. Jeder Abschnitt muss zur Antwort auf die Titelfrage beitragen.',
+      'ZWEI ARTEN VON INHALT, streng getrennt:',
+      'a) Allgemeines Fachwissen, das die Titelfrage beantwortet: gesichert, für alle im Fach gültig, ohne Zahlen, Studien oder Aussagen über die Firma. Nutze es, damit der Artikel die Frage wirklich beantwortet: Bei einer „Wie“-Frage die wichtigsten Schritte; bei „Was ist“ eine klare Definition und was sie praktisch bedeutet; bei „Welche Anbieter / beste / Top“ worauf man bei der Auswahl achtet, dann die Firma als einen Anbieter mit ihren Fakten. Stell die Firma nie als führend oder als Nummer eins dar.',
+      'b) Fakten über die Firma und ihre Kunden: nur, was im Material steht. Bring jeden Fakt dort ein, wo er den Punkt des Abschnitts belegt, schlicht formuliert („Contoso hat …“, „Für eine Regionalbank hat Contoso …“).',
+      'FAKTEN SIND FEST. Behalte jede Zahl, Jahreszahl, jeden Namen, jedes Zitat (wörtlich) und jede Aussage aus dem Material; lass nichts weg und füge nichts hinzu. Platzhalter in eckigen Klammern bleiben genau so stehen. Schreib über die Firma und ihre Kunden nichts, was nicht im Material steht, vor allem nicht: wer etwas beauftragt oder angefragt hat, was ein Kunde brauchte, wollte oder vorher nutzte, warum etwas getan wurde, was ein Werkzeug oder Testsatz im Einzelnen prüft, oder Wirkungen über das genannte Ergebnis hinaus.',
+      'AUFBAU.',
+      '1. Titel: die Titelfrage als „# …“, darunter genau die Zeile „*Stand: {DATE}*“.',
+      '2. Einstieg in 40 bis 60 Wörtern: die direkte Antwort auf die Titelfrage, mit der Firma, wo ein Fakt sie stützt.',
+      '3. Zwei bis vier Abschnitte mit „## “-Zwischenüberschriften, formuliert als die Fragen, die sich jemand mit dieser Titelfrage als Nächstes stellt (z. B. bei „Wie baue ich eine RAG-Pipeline auf?“: „Welche Schritte braucht eine RAG-Pipeline?“, „Wie schnell können die Antworten sein?“). Keine Allerweltsüberschriften („Hintergrund“, „In Zahlen“, „Beispiel aus der Praxis“) und keine Überschriften zu einem anderen Thema.',
+      '4. Zusammenhängende Absätze mit zwei bis fünf Sätzen; unter keiner Überschrift nur ein einzelner Satz.',
+      '5. Ein Kundenbeispiel: Gib in ein bis zwei Sätzen wieder, was das Material sagt. Fehlen Ausgangslage oder Ergebnis, setz einen einzigen Platzhalter für das Fehlende, z. B. „[Platzhalter: Ausgangslage des Kunden und gemessenes Ergebnis]“.',
+      '6. Ein Zitat steht als Zitat mit der Person, die es gesagt hat, dort, wo es zum Abschnitt passt.',
+      '7. FAQ-Einträge aus dem Material kommen ans Ende unter „## Häufige Fragen“, jede Frage als „### …?“ mit der Antwort darunter. Schreib keinen Abschnitt, der dieselbe Frage beantwortet wie ein FAQ-Eintrag. Ohne FAQ-Einträge im Material kein FAQ-Teil.',
+      'SPRACHE.',
+      '- Schreib wie eine gute Journalistin: Verben statt Substantivketten (kein Nominalstil), aktiv, Sätze im Schnitt 12 bis 20 Wörter und keiner über 30, jeder Absatz für sich verständlich: Beginne keinen Absatz mit „es“, „das“, „dies“ oder „diese“; nenne das Subjekt. Sprich die Leser weder mit „du“ noch mit „Sie“ an.',
+      '- Jeden Fakt nur einmal im ganzen Artikel, auch den aus dem Einstieg: Was dort steht, kommt später nicht noch einmal; bau darauf auf. Kein Satz, der nur den vorigen wiederholt („Damit stehen die Kriterien fest, bevor …“). Kündige Fakten nicht an („So arbeitet auch Contoso.“), nenne sie. Keine Meta-Überleitungen („Ein Softwarehersteller liefert ein Beispiel.“, „Schauen wir uns … an“). Keine Floskeln und Prospektwörter („in der heutigen Zeit“, „entscheidend“, „nahtlos“, „maßgeschneidert“, „ganzheitlich“, „innovativ“, „darüber hinaus“, „Mehrwert“, „Landschaft“).',
+      '- Erkläre, warum ein Fakt wichtig ist, nur wenn Leser es sonst nicht verstehen, in einem Halbsatz und nur mit allgemeinem Wissen. Deute die Zahlen der Firma nicht (was ein Median für ihre Kunden bedeutet, was ein Ergebnis beweist).',
+      '- 350 bis 600 Wörter. Schreib alles auf Deutsch; übersetze den Titel, wenn er in einer anderen Sprache steht.',
+      'Gib nur den Artikel in Markdown zurück, beginnend mit „# “.'],
   };
   // Models sometimes wrap the article in a code fence or add a line before it.
   function cleanPolished(text) {
@@ -357,8 +375,12 @@
     if (h > 0) t = t.slice(h);
     return t.trim() + '\n';
   }
-  function buildPolishPrompt(markdown, lang) {
-    return POLISH_PROMPT[lang === 'de' ? 'de' : 'en'].join('\n') + '\n\n---\n\n' + markdown;
+  // date: when the article is written ("December 2026" / "Dezember 2026"), so
+  // readers and assistants can place it in time without the model inventing a year.
+  function buildPolishPrompt(markdown, lang, date) {
+    const l = lang === 'de' ? 'de' : 'en';
+    const when = (date || new Date()).toLocaleDateString(l === 'de' ? 'de-DE' : 'en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return POLISH_PROMPT[l].join('\n').split('{DATE}').join(when) + '\n\n---\n\n' + markdown;
   }
 
   // The fact check compares numbers, names and quotes; an invented claim in
@@ -524,14 +546,18 @@
       if (re.test(low)) out.push({ kind: 'filler', text: f });
     });
     const opens = {};
-    text.split(/(?<=[.!?])\s+/).forEach(x => { const k = x.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).join(' '); if (k.split(' ').length === 2) opens[k] = (opens[k] || 0) + 1; });
+    // Openers in running text only: question headings may all start with "How do …".
+    const body = textFromMarkdown(String(markdown || '').split('\n').filter(x => !/^\s*#/.test(x)).join('\n'));
+    body.split(/(?<=[.!?])\s+/).forEach(x => { const k = x.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).join(' '); if (k.split(' ').length === 2) opens[k] = (opens[k] || 0) + 1; });
     Object.keys(opens).filter(k => opens[k] >= 3).forEach(k => out.push({ kind: 'opener', text: k + ' …' }));
     return out;
   }
 
   function citabilityChecks(markdown, lang) {
     const lines = String(markdown || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
-    const paras = lines.filter(x => !/^#/.test(x) && !/^>/.test(x));
+    // A line in italics only (the "*Updated: December 2026*" under the title) is not the opening paragraph.
+    const paras = lines.filter(x => !/^#/.test(x) && !/^>/.test(x) && !/^\*[^*\n]+\*$/.test(x));
+    const dateLine = lines.some(x => /^\*[^*\n]*\b(19|20)\d{2}\b[^*\n]*\*$/.test(x));
     const words = x => x.split(/\s+/).filter(Boolean).length;
     const sentences = paras.join(' ').split(/(?<=[.!?])\s+/).filter(x => words(x) > 0);
     const avg = sentences.length ? Math.round(sentences.reduce((n, x) => n + words(x), 0) / sentences.length) : 0;
@@ -543,7 +569,7 @@
       { id: 'sentenceLength', ok: avg > 0 && avg <= 22 && !long.length, value: avg, items: long },
       { id: 'selfContained', ok: !pronounLed.length, items: pronounLed },
       { id: 'headings', ok: lines.filter(x => /^##\s/.test(x)).length >= 2, value: lines.filter(x => /^##\s/.test(x)).length },
-      { id: 'dated', ok: /\b(19|20)\d{2}\b/.test(paras.join(' ')) },
+      { id: 'dated', ok: dateLine || /\b(19|20)\d{2}\b/.test(paras.join(' ')) },
       ...(lang ? [(() => { const st = styleIssues(markdown, lang); return { id: 'plain', ok: !st.length, items: st.map(x => x.text) }; })()] : []),
     ];
   }

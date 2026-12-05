@@ -502,12 +502,13 @@ describe('Write: compose, polish prompt, fact check (answer-first articles)', ()
   });
 
   test('prompt carries the rules and the article', () => {
-    const p = CORE.buildPolishPrompt(md, 'en');
-    assert.ok(p.includes('Add no fact') && p.includes('No heading may sit above a single sentence') && p.endsWith(md));
+    const p = CORE.buildPolishPrompt(md, 'en', new Date('2026-12-05T12:00:00Z'));
+    assert.ok(p.includes('FACTS ARE FIXED') && p.includes('no heading above a single sentence') && p.endsWith(md));
+    assert.ok(p.includes('*Updated: December 2026*') && !p.includes('{DATE}'));
     assert.equal(CORE.cleanPolished('Here you go:\n```markdown\n# T\n\nText\n```'), '# T\n\nText\n');
     assert.equal(CORE.cleanPolished('Sure!\n# T\nx'), '# T\nx\n');
     assert.deepEqual(CORE.faqFromMarkdown('## FAQ\n\n**Why?**\n\nBecause.\n'), [{ question: 'Why?', answer: 'Because.' }]);
-    assert.ok(CORE.buildPolishPrompt(md, 'de').includes('Füge keine Tatsache'));
+    assert.ok(CORE.buildPolishPrompt(md, 'de', new Date('2026-12-05T12:00:00Z')).includes('*Stand: Dezember 2026*'));
   });
 
   test('faithful rewrite passes: reformatted numbers and number words are the same fact', () => {
@@ -702,9 +703,18 @@ describe('styleIssues', () => {
   });
   test('three sentences opening the same way', () => {
     assert.deepEqual(CORE.styleIssues('Contoso baut. Contoso baut Tests. Contoso baut mehr.', 'de'), [{ kind: 'opener', text: 'contoso baut …' }]);
+    assert.deepEqual(CORE.styleIssues('# How do I?\n\n## How do you a?\n\nText one.\n\n## How do you b?\n\nText two.', 'en'), []);
   });
   test('the step 3 checks include it when the language is known', () => {
     assert.equal(CORE.citabilityChecks('# T\n\nx', 'de').pop().id, 'plain');
     assert.equal(CORE.citabilityChecks('# T\n\nx').length, 5);
+  });
+});
+
+describe('dated article', () => {
+  test('the date line under the title counts as dated and is not the opening', () => {
+    const md = '# Q?\n\n*Stand: Dezember 2026*\n\nContoso answers this question directly in one paragraph that has enough words to count as a real opening for the reader here.\n\n## A?\n\nText.\n\n## B?\n\nText.';
+    const c = Object.fromEntries(CORE.citabilityChecks(md, 'de').map(x => [x.id, x.ok]));
+    assert.equal(c.answerFirst, true); assert.equal(c.dated, true);
   });
 });
