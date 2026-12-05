@@ -49,15 +49,36 @@ the browser, not stored in the repo) and found bugs; fixed and pushed the same d
   published in the app (Questions → q1, q4, q9, q11) so Impact shows before / after.
 - Weekly monitoring switched on (Mondays), Claude and Gemini: about $1.50 a run for Claude.
 
-Open:
-1. Claude website check tested on the project site ($0.10–0.24 per check): it first found
-   no text (the app draws everything with JavaScript); index.html now carries a readable
-   description, guide links and a sitemap. Second check found and scored the guide (86).
-2. **E2 GIF** recorded (write studio, score to 75) and downloaded as
+Open, for the owner (needs GitHub access or a decision):
+1. Tick *Settings → Template repository* so "Use this template" appears (WEEKLY_CHECKS.md).
+2. Approve the first full monitoring run (Actions → Scheduled monitoring → `full`,
+   about $1.50 for Claude); the scheduled Monday runs start on their own.
+3. In the app (Questions): mark q1, q4, q9, q11 as published (guides, 2026-12-04) so
+   Impact shows before / after. Optional: delete the test brand in the browser.
+4. **E2 GIF** recorded (write studio, score to 75) and downloaded as
    `geo-engine-write-studio.gif`; move it to `docs/media/write-studio.gif`, then link it
    in the README.
-3. **H5 events:** code done; `targets/geo-engine/radar.json` events stay empty until
+5. **H5 events:** code done; `targets/geo-engine/radar.json` events stay empty until
    there is a sourced event.
+
+Open, next ideas (in order of value):
+1. **Claim check for written text:** the fact check compares numbers, names and quotes
+   only. Invented qualitative claims ("beauftragte Contoso mit …", "lassen sich anpassen")
+   pass it. Idea: a second, cheap call that lists every sentence about the company not
+   backed by the blocks, shown in step 3 (and for page rewrites, against the fetched page).
+2. **GitHub results without the zip:** loading weekly results means downloading the
+   artifact, unzipping, choosing the file. Options: the copy's Pages deploy bundles the
+   latest `monitoring_export.json` (keep in mind: public on a public repo), or the app
+   accepts the zip directly.
+3. **Demo shows the outside-sites list:** demo answers have no cited links, so the new
+   Sources panel never appears in the demo. Add invented links to a few demo answers.
+4. **Source kinds:** `KNOWN_KINDS` (monitor.js + export_monitoring.py) knows 5 domains;
+   everything else is "portal". Review portals, news, directories would give better
+   actions in the outside-sites list. Change both sides together.
+5. **Cost estimates for writing:** Opus calls (articles 5–10 ct, page rewrites 10–20 ct,
+   measured 2026-12-04) are only named in the UI text; no running total in the app.
+6. `data/demo_article.json` must be regenerated (Opus, same brief) whenever
+   `data/blocks.json` or `POLISH_PROMPT` changes; the UI test checks it still passes.
 
 ### Session notes (2026-11-25)
 
