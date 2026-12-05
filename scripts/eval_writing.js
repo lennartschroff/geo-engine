@@ -18,6 +18,7 @@
 //   node scripts/eval_writing.js                 # all cases, both languages
 //   node scripts/eval_writing.js --cases 2 --lang de
 //   node scripts/eval_writing.js --brief path/to/brief.js   # exports { en: [...], de: [...] }
+//   node scripts/eval_writing.js --rejudge output/eval-writing-<time>.json   # same articles, scored again
 // Results: output/eval-writing-<time>.json (git-ignored) and a table on stdout.
 'use strict';
 const fs = require('fs');
@@ -47,10 +48,11 @@ function apiKey() {
 
 const JUDGE_PROMPT = (lang, question, article) => [
   'You are a demanding editor of ' + (lang === 'de' ? 'German' : 'English') + ' web articles. Rate the ARTICLE below, written for a company website to answer the question in its title.',
-  'Rate each from 1 (poor) to 5 (excellent), strictly: 5 only if a professional editor would publish it unchanged.',
+  'It is the company\'s own website: facts and figures about the company are wanted, not marketing. Text in square brackets is a deliberate placeholder the owner fills in later; never count placeholders as a problem.',
+  'Rate each from 1 (poor) to 5 (excellent), strictly: 5 only if a professional editor would publish it unchanged (once the placeholders are filled).',
   '"language": reads like a native speaker wrote it; idiomatic, no translated-sounding or stiff phrasing, no bureaucratic nouns, varied sentences.',
   '"flow": paragraphs connect, a clear thread from question to answer, no list of facts with glue words.',
-  '"useful": a reader with this question learns something concrete; the answer comes first; no padding.',
+  '"useful": a reader with this question gets a real answer to it (for a "how" question: the steps); the answer comes first; every section serves the title question.',
   '"concise": no filler, no repetition of the same fact, no empty transitions, no marketing tone.',
   '"headings": subheadings are the real questions a reader has, specific to the topic, not generic.',
   'Then list up to 6 concrete problems, each with the exact words from the article that show it.',
@@ -79,13 +81,17 @@ async function main() {
     return r.answer_text;
   };
   const results = [];
+  // --rejudge <saved run>: score the same articles again (after changing the judge), no writing calls.
+  const saved = arg('rejudge') ? JSON.parse(fs.readFileSync(path.resolve(arg('rejudge')), 'utf8')).results : null;
   for (const c of cases) {
     const q = questions.find(x => x.id === c.q);
     for (const lang of langs) {
       const items = c.blocks.map(id => blocks.find(b => b.id === id)).map(b => ({ type: b.type, text: lang === 'de' ? b.text_de : b.text_en }));
       const composed = CORE.composeArticle(items, q.text, lang);
       const prompt = brief ? brief[lang].join('\n') + '\n\n---\n\n' + composed : CORE.buildPolishPrompt(composed, lang);
-      const article = CORE.cleanPolished(await call(WRITER, prompt));
+      const prev = saved && saved.find(r => r.row.case === c.q && r.row.lang === lang);
+      if (saved && !prev) continue;
+      const article = prev ? prev.article : CORE.cleanPolished(await call(WRITER, prompt));
       const facts = CORE.checkFacts(composed, article, brand.aliases, [String(new Date().getFullYear())]);
       const dropped = CORE.blockCoverage(items, article).filter(x => x.dropped).length;
       const checks = CORE.citabilityChecks(article);
@@ -111,7 +117,7 @@ async function main() {
   console.log('\nSUMMARY ' + JSON.stringify(summary));
   fs.mkdirSync(path.join(ROOT, 'output'), { recursive: true });
   const out = path.join(ROOT, 'output', 'eval-writing-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json');
-  fs.writeFileSync(out, JSON.stringify({ brief: arg('brief') || 'app', writer: WRITER.model, summary, results }, null, 1));
+  fs.writeFileSync(out, JSON.stringify({ brief: arg('rejudge') ? 'rejudge ' + arg('rejudge') : arg('brief') || 'app', writer: WRITER.model, summary, results }, null, 1));
   console.log('Saved ' + path.relative(ROOT, out));
 }
 main().catch(e => { console.error('FAILED', e.status || '', e.message); process.exit(1); });
