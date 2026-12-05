@@ -3,7 +3,7 @@
 // position doesn't decide) and says which one a reader would rather get.
 // Finer than the 1-5 ratings, which bunch up around 4.
 //
-//   node scripts/compare_writing.js output/eval-writing-A.json output/eval-writing-B.json
+//   node scripts/compare_writing.js output/eval-writing-A.json output/eval-writing-B.json --yes
 //
 // About 1.5 cents per pair with Claude Sonnet (ANTHROPIC_API_KEY in .env).
 'use strict';
@@ -28,9 +28,12 @@ function apiKey() {
 }
 
 async function main() {
-  const [fa, fb] = process.argv.slice(2);
+  const [fa, fb] = process.argv.slice(2).filter(x => !x.startsWith('--'));
   if (!fa || !fb) throw new Error('usage: node scripts/compare_writing.js A.json B.json');
   const A = JSON.parse(fs.readFileSync(fa, 'utf8')).results, B = JSON.parse(fs.readFileSync(fb, 'utf8')).results;
+  const pairs = A.filter(a => B.some(b => b.row.case === a.row.case && b.row.lang === a.row.lang)).length;
+  console.log('Estimate: ' + pairs + ' pairs, about $' + (pairs * 0.015).toFixed(2));
+  if (!process.argv.includes('--yes')) { console.log('Nothing sent. Add --yes to run.'); return; }
   const key = apiKey();
   const tally = { A: 0, B: 0, same: 0 };
   let usd = 0;

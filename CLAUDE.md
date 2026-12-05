@@ -16,7 +16,7 @@ GEO Engine measures whether ChatGPT, Claude and Gemini mention a brand, shows th
 - `scripts/import_target.py`: unpacks a `target.json` saved in the app into `targets/<brand>/`; the monitoring workflow runs it, so a copy of the repo checks its owner's brand (`docs/WEEKLY_CHECKS.md`)
 - `tests/ui/`: Playwright clicks through every page (CI job `ui`; skipped locally without Playwright)
 - Writing (articles, page rewrites) uses Claude Opus with thinking (`WRITE_CFG` in `app/app.js`); monitoring stays on the cheaper model
-- Writing briefs (`POLISH_PROMPT` in `app/core.js`, `pageRewritePrompt` in `app/monitor.js`): change them only with `node scripts/eval_writing.js` before and after (about $0.70 a run; show the estimate and ask first)
+- Writing briefs (`POLISH_PROMPT` in `app/core.js`, `pageRewritePrompt` in `app/monitor.js`): change them only with `node scripts/eval_writing.js` before and after. Try variants with the cheap default (Sonnet, 4 articles, about $0.10); `--opus --cases 5` (about $0.70) only for the final check
 - Every call from the app to an assistant goes through `aiCall` in `app/app.js` (it adds the estimated cost to the monthly total); don't call `MONITOR.callEngine` directly
 
 ## Rules
@@ -24,7 +24,8 @@ GEO Engine measures whether ChatGPT, Claude and Gemini mention a brand, shows th
 - The project's own API keys never go into code, commits or the web app; only local scripts and GitHub Actions read them (`.env` or repository secrets). In the app, visitors check with their own keys: those stay in their browser and go only to the provider. The CSP's `connect-src` allows exactly `api.anthropic.com`, `generativelanguage.googleapis.com` and `api.openai.com`; never add other hosts.
 - Never state facts about a real company that you can't source. Mark unknowns as `[placeholder]`.
 - Demo data stays fictional. Never use material from a real company's website as demo input.
-- Before runs with many API calls, show the cost estimate and ask.
+- Before runs with many API calls, show the cost estimate and ask. In one session, spend at most $2 on API calls without asking again; when an estimate turns out low, stop and ask instead of carrying on. The owner pays for every call (on 2026-12-05 tests burned about $8 and emptied the credit).
+- Keep calls cheap: Gemini (free tier) where quality allows, Sonnet over Opus except for the app's writing, capped basic web fetch (`fetch_basic`, `fetch_max_tokens`) instead of the newer fetch tool.
 - Write fixed years ("since 2011"), not relative ones ("for over 10 years").
 - Don't commit crawl output or monitoring databases; they are git-ignored.
 - Commit in small steps, one topic per commit. The repository owner is the only author: no `Co-Authored-By` lines.
