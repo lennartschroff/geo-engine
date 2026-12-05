@@ -365,16 +365,20 @@
   // plain words ("Contoso was hired to …", "the cases can be adapted") passes
   // it. A second, cheap call lists the sentences about the company that the
   // material does not back (tested 2026-12-05 on articles that had such claims).
-  function buildClaimPrompt(material, article, company) {
+  // pageUrl: the material is a web page the assistant fetches itself (the
+  // rewrite of a checked page), instead of text sent along.
+  function buildClaimPrompt(material, article, company, pageUrl) {
+    const page = !String(material || '').trim() && pageUrl;
     return [
-      'Below is MATERIAL (the only facts known about ' + company + ') and an ARTICLE written from it.',
+      page ? 'Fetch this page and read its main text, without navigation, cookie notices and footer: ' + pageUrl + '\nThat text is the MATERIAL (the only facts known about ' + company + '). Below is an ARTICLE rewritten from it, possibly in another language; a faithful translation counts as backed. If you cannot read the page, reply only: NO_PAGE'
+        : 'Below is MATERIAL (the only facts known about ' + company + ') and an ARTICLE written from it.',
       'Find the sentences of the ARTICLE that claim something specific about ' + company + ' or its customers which the MATERIAL does not state or directly imply: what they did, have, offer, use, achieved, why they did it, who hired whom, or how their own tools, data or projects behave.',
       'Example to list: "A telecom provider hired ' + company + ' to evaluate its chatbot." when the material only says ' + company + ' built a test set for a telecom provider. Example to list: "' + company + '\'s test cases can be adapted to each project." when the material does not say so.',
       'Do NOT list general explanations of the topic, even when the material does not contain them, as long as they make no specific claim about ' + company + ' or its customers. Example not to list: "Real customer questions reflect actual usage better than synthetic examples." or "Logging every tool call makes an agent\'s steps traceable."',
       'Do not list either: sentences that restate the material in other words, transitions, placeholders in square brackets, headings.',
       'Copy each sentence exactly as it appears in the ARTICLE. "why" says in a few words, in the language of the article, what the material does not back.',
       'Reply with JSON only: {"claims":[{"sentence":"...","why":"..."}]}. If every sentence is backed, reply {"claims":[]}.',
-      '', '=== MATERIAL ===', String(material || '').trim(), '', '=== ARTICLE ===', String(article || '').trim(),
+      '', '=== MATERIAL ===', page ? '(the page above)' : String(material || '').trim(), '', '=== ARTICLE ===', String(article || '').trim(),
     ].join('\n');
   }
   function parseClaims(text, article) {

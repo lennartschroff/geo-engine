@@ -447,6 +447,9 @@ window.makeStrings = (b) => {
         found: n => n + (n === 1 ? ' statement' : ' statements') + ' your blocks don\'t back directly. Please read again:',
         hint: 'They are marked in the article. Keep a sentence only if it is true; otherwise rewrite it or turn it into a [placeholder].',
         failed: 'The check gave no usable answer. Please try again.',
+        busyPage: 'Reading the original page again to check every statement in the new version…',
+        btnPage: 'Check statements against the page', okPage: b => 'Every statement about ' + b + ' is backed by the original page.',
+        foundPage: n => n + (n === 1 ? ' statement' : ' statements') + ' the original page doesn\'t back. Please read again (underlined below):',
       },
       rewrite: {
         btn: 'Write a better version', show: 'Show the new version', again: 'Write it again', close: 'Close',
@@ -1133,6 +1136,9 @@ window.makeStrings = (b) => {
         found: n => n + (n === 1 ? ' Aussage' : ' Aussagen') + ', die deine Bausteine nicht direkt belegen. Bitte noch einmal lesen:',
         hint: 'Sie sind im Artikel markiert. Behalte einen Satz nur, wenn er stimmt; sonst umschreiben oder zum [Platzhalter] machen.',
         failed: 'Die Prüfung lieferte keine brauchbare Antwort. Bitte versuch es noch einmal.',
+        busyPage: 'Liest die Originalseite noch einmal und prüft jede Aussage der neuen Fassung…',
+        btnPage: 'Aussagen gegen die Seite prüfen', okPage: b => 'Jede Aussage über ' + b + ' ist durch die Originalseite gedeckt.',
+        foundPage: n => n + (n === 1 ? ' Aussage' : ' Aussagen') + ', die die Originalseite nicht belegt. Bitte noch einmal lesen (unten unterstrichen):',
       },
       rewrite: {
         btn: 'Bessere Fassung schreiben', show: 'Neue Fassung zeigen', again: 'Neu schreiben', close: 'Schließen',

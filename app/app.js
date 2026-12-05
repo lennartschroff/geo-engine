@@ -2089,6 +2089,38 @@
       if (!text.trim() || text.trim().length < 120) { REWRITE_AI.error = err ? runErrorText(id, err) : L().ui.rewrite.failed; render(); return; }
       const m = Object.assign({}, state.rewrites); m[g.url] = { text, lang: state.lang, date: new Date().toISOString().slice(0, 10), engine: id };
       set({ rewrites: m });
+      checkRewriteClaims(g.url);
+    }
+    // The statement check for a rewrite: the assistant fetches the original page
+    // itself (basic web fetch, capped: about 1.5 cents with Claude in a test on
+    // 2026-12-05; the newer fetch tool read 38,000+ tokens) or Gemini reads it free.
+    const REWRITE_CLAIMS = { busy: null, error: null, token: 0 };
+    async function checkRewriteClaims(url) {
+      const id = ['gemini', 'claude'].find(x => KEYS[x]); const done = state.rewrites[url];
+      if (!id || !done) return;
+      const token = ++REWRITE_CLAIMS.token;
+      Object.assign(REWRITE_CLAIMS, { busy: url, error: null });
+      render();
+      let list = null, err = null;
+      try {
+        const cfg = Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 2000, fetch_pages: 1, fetch_max_tokens: 8000, fetch_basic: true });
+        const r = await aiCall(id, cfg, CORE.buildClaimPrompt('', done.text, own.brand.name, url), KEYS[id]);
+        list = /^\s*NO_PAGE/.test(r.answer_text || '') ? null : CORE.parseClaims(r.answer_text, done.text);
+      } catch (e) { err = e; }
+      if (token !== REWRITE_CLAIMS.token) return;
+      REWRITE_CLAIMS.busy = null;
+      if (!list) { REWRITE_CLAIMS.error = err ? runErrorText(id, err) : L().ui.claims.failed; render(); return; }
+      const m = Object.assign({}, state.rewrites); m[url] = Object.assign({}, m[url], { claims: list }); set({ rewrites: m });
+    }
+    function rewriteClaims(url, done) {
+      const X = L().ui.claims;
+      if (REWRITE_CLAIMS.busy === url) return '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s13">' + esc(X.busyPage) + '</span></div>';
+      const again = ['gemini', 'claude'].find(x => KEYS[x]) ? '<button class="btn sm plain" style="align-self:flex-start" ' + click(() => checkRewriteClaims(url)) + '>' + esc(done.claims ? X.again : X.btnPage) + '</button>' : '';
+      const err = REWRITE_CLAIMS.error && !done.claims ? '<p class="s13 warn" style="margin:0">' + esc(REWRITE_CLAIMS.error) + '</p>' : '';
+      if (!done.claims) return '<div class="claims">' + err + again + '</div>';
+      if (!done.claims.length) return '<div class="claims"><p class="s14" style="margin:0;color:' + C.accent + '">✓ ' + esc(X.okPage(own.brand.short || own.brand.name)) + '</p></div>';
+      return '<div class="claims factwarn"><span class="s14" style="font-weight:500;color:' + C.amber + '">' + esc(X.foundPage(done.claims.length)) + '</span>' +
+        '<ul>' + done.claims.map(c => '<li><span>' + esc(c.sentence) + '</span><span class="small muted" style="display:block">' + esc(c.why) + '</span></li>').join('') + '</ul>' + again + '</div>';
     }
     function rewritePanel(g) {
       const X = L().ui.rewrite; const done = state.rewrites[g.url];
@@ -2098,7 +2130,7 @@
       return '<div class="rewrite">' +
         (busy ? '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s14">' + esc(X.busy(engineName(REWRITE_AI.busy))) + '</span></div>'
           : REWRITE_AI.error && REWRITE_AI.for === g.url && !done ? '<p class="s13 warn" style="margin:0">' + esc(REWRITE_AI.error) + '</p>'
-            : done ? '<p class="s13 muted" style="margin:0">' + esc(X.note(engineName(done.engine), done.date)) + '</p><div class="preview art-read">' + markPlaceholdersHtml(CORE.mdToHtml(done.text)) + '</div>' +
+            : done ? '<p class="s13 muted" style="margin:0">' + esc(X.note(engineName(done.engine), done.date)) + '</p>' + rewriteClaims(g.url, done) + '<div class="preview art-read">' + markClaimsHtml(markPlaceholdersHtml(CORE.mdToHtml(done.text)), done.claims) + '</div>' +
               '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" ' + click(() => copyToClipboard(done.text, 'rw-md')) + '>' + esc(state.copied === 'rw-md' ? L().copied : L().artCopyMd) + '</button>' +
               '<button class="btn sm plain" ' + click(() => copyToClipboard(CORE.articleToHtml(done.text, done.lang), 'rw-html')) + '>' + esc(state.copied === 'rw-html' ? L().copied : L().artCopyHtml) + '</button>' +
               (rewriteEngine() ? '<button class="btn sm plain" ' + click(() => rewritePage(g)) + '>' + esc(X.again) + '</button>' : '') + '</div>' : '') +

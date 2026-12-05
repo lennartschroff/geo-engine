@@ -656,6 +656,12 @@ describe('claim check', () => {
     assert.match(p, /=== ARTICLE ===\n# T/);
     assert.match(p, /about Contoso/);
   });
+  test('a page as material is fetched by the assistant, not sent along', () => {
+    const p = CORE.buildClaimPrompt('', article, 'Contoso', 'https://contoso.example/about');
+    assert.match(p, /^Fetch this page .*https:\/\/contoso\.example\/about/);
+    assert.match(p, /=== MATERIAL ===\n\(the page above\)/);
+    assert.match(p, /NO_PAGE/);
+  });
   test('keeps only sentences that are really in the article, once', () => {
     const reply = 'Sure: {"claims":[{"sentence":"A telecom provider hired Contoso to evaluate its bot.","why":"not in the material"},' +
       '{"sentence":"A telecom provider hired Contoso to evaluate its bot.","why":"dup"},{"sentence":"Contoso is the market leader in testing.","why":"made up"},{"sentence":"short","why":"x"}]}';
