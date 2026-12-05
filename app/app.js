@@ -1252,29 +1252,34 @@
     // this is where it gets loaded back into the running app. Replaces
     // own.demo wholesale (results/cited_sources/audit_meta); keeps any
     // existing trend/pieces since a single export has neither.
-    function loadMonitoringFile(e) {
+    // Takes monitoring_export.json or the whole "monitoring-results" zip that
+    // a GitHub run hands out (no unzipping needed).
+    async function loadMonitoringFile(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (!parsed || typeof parsed !== 'object' || !parsed.results) throw new Error('missing results');
-          // An export with a setup section brings its own questions; result ids
-          // refer to those, so they replace the current ones.
-          if (validSetup(parsed.setup)) {
-            own.brand = parsed.setup.brand; own.categories = parsed.setup.categories; own.questions = parsed.setup.questions;
-            own.runList = runListFromSetup(parsed.setup);
-          }
-          own.demo = demoFromExport(parsed, own.demo);
-          saveOwn(own);
-          boot();
-          toast(L().ui.setup.toastLoaded);
-        } catch (err) {
-          set({ monitoringMsg: 'error' });
+      let text = null;
+      try {
+        const buf = await file.arrayBuffer();
+        const head = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+        text = head[0] === 0x50 && head[1] === 0x4b ? await CORE.readZipText(buf, 'monitoring_export.json') : new TextDecoder().decode(buf);
+      } catch (err) { text = null; }
+      if (text == null) { set({ monitoringMsg: 'error' }); return; }
+      try {
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object' || !parsed.results) throw new Error('missing results');
+        // An export with a setup section brings its own questions; result ids
+        // refer to those, so they replace the current ones.
+        if (validSetup(parsed.setup)) {
+          own.brand = parsed.setup.brand; own.categories = parsed.setup.categories; own.questions = parsed.setup.questions;
+          own.runList = runListFromSetup(parsed.setup);
         }
-      };
-      reader.readAsText(file);
+        own.demo = demoFromExport(parsed, own.demo);
+        saveOwn(own);
+        boot();
+        toast(L().ui.setup.toastLoaded);
+      } catch (err) {
+        set({ monitoringMsg: 'error' });
+      }
     }
 
     function viewSources() {
@@ -1355,7 +1360,7 @@
         '<span class="s13 muted">' + esc(l.loadMonitoringHint) + '</span>' +
         '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
         '<label for="src-monitoring-file" class="btn sm plain" style="cursor:pointer">' + esc(l.chooseFile) + '</label>' +
-        '<input id="src-monitoring-file" type="file" accept="application/json,.json" class="sr" ' + attr('change', loadMonitoringFile) + '>' +
+        '<input id="src-monitoring-file" type="file" accept="application/json,.json,application/zip,.zip" class="sr" ' + attr('change', loadMonitoringFile) + '>' +
         (state.monitoringMsg === 'error' ? '<span class="s13 warn">' + esc(l.loadMonitoringError) + '</span>' : '') +
         '</div></div>';
     }
@@ -2203,7 +2208,7 @@
       const devBox = IS_LOCAL && mode === 'own' ? '<details class="s13 muted"><summary style="cursor:pointer">' + esc(R.devTitle) + '</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">' +
         '<span>' + esc(R.devText) + '</span><code class="mono small" style="display:block;white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px">' + esc(R.cmds) + '</code>' +
         '<label for="radar-file" class="btn sm plain" style="align-self:flex-start;cursor:pointer">' + ic('upload', 14) + esc(R.devLoad) + '</label>' +
-        '<input id="radar-file" type="file" accept="application/json,.json" class="sr" ' + attr('change', loadMonitoringFile) + '>' +
+        '<input id="radar-file" type="file" accept="application/json,.json,application/zip,.zip" class="sr" ' + attr('change', loadMonitoringFile) + '>' +
         (state.monitoringMsg === 'error' ? '<span class="s13 warn">' + esc(l.loadMonitoringError) + '</span>' : '') + '</div></details>' : '';
 
       if (!RD) {
@@ -2565,7 +2570,7 @@
           '<button class="btn sm" ' + click(saveTargetFile) + '>' + ic('download', 14) + esc(S.autoTarget) + '</button>' +
           '<a class="btn sm plain" target="_blank" rel="noopener noreferrer" href="' + GUIDE_WEEKLY + '">' + esc(S.autoGuide) + ext + '</a>' +
           '<label for="setup-file" class="btn sm plain" style="cursor:pointer">' + ic('upload', 14) + esc(S.autoLoad) + '</label>' +
-          '<input id="setup-file" type="file" accept="application/json,.json" class="sr" ' + attr('change', loadMonitoringFile) + '>' +
+          '<input id="setup-file" type="file" accept="application/json,.json,application/zip,.zip" class="sr" ' + attr('change', loadMonitoringFile) + '>' +
           '</div>' +
           (state.monitoringMsg === 'error' ? '<span class="s13 warn">' + esc(l.loadMonitoringError) + '</span>' : '') +
           '<details><summary class="s13 muted" style="cursor:pointer">' + esc(S.dev) + '</summary><p class="s13 muted" style="margin-top:6px">' + esc(S.devText) + '</p>' +

@@ -125,3 +125,33 @@ def test_demo_sources_list_outside_sites_without_the_brand(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
+    """The monitoring-results artifact goes in as downloaded, zip and all."""
+    import zipfile
+
+    answer = {"engine": "claude", "variant": 0, "model": "m", "date": "2026-12-01", "prompt": None,
+              "text": "Schmidt Bau deckt Dächer in Ulm.", "cited": ["dachportal.de"], "named": False}
+    export = {
+        "results": {"q1": {"competitor": "Schmidt Bau", "r": "a a a"}},
+        "answers": {"q1": [answer, dict(answer, engine="gpt")]},
+        "cited_sources": [{"name": "dachportal.de", "kind": "portal", "cites": 2, "qs": 1,
+                           "present": None, "act": "analyze"}],
+        "trend": [0], "competitors": ["Schmidt Bau"],
+    }
+    path = tmp_path / "monitoring-results.zip"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("runs.sqlite", b"\0" * 64)
+        z.writestr("monitoring_export.json", json.dumps(export))
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(4).click()  # Sources
+        page.locator("#src-monitoring-file").set_input_files(str(path))
+        page.get_by_text("Data from 2026-12-01").wait_for()  # loaded; the app opens the overview
+        page.locator(".nav-item").nth(4).click()
+        page.locator(".gap-row", has_text="dachportal.de").wait_for()
+        assert "Schmidt Bau" in page.locator(".gap-row").first.inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

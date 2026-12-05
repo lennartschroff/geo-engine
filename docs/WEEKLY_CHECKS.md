@@ -59,7 +59,8 @@ every question. After that the check runs on its own.
 
 ## 7. See the results in the app
 
-Open a finished run, download **monitoring-results** under *Artifacts* and
-unzip it. In the app: **Automatic weekly checks → Load results** →
-`monitoring_export.json`. Each run adds to the same history, so the trend,
-the impact page and the sources list grow week by week.
+Open a finished run and download **monitoring-results** under *Artifacts*.
+In the app: **Automatic weekly checks → Load results** and pick the
+downloaded zip as it is (or the `monitoring_export.json` inside it). Each run
+adds to the same history, so the trend, the impact page and the sources list
+grow week by week.
