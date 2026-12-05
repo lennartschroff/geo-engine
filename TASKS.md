@@ -11,6 +11,20 @@ how reversible / how much it touches running behavior.
 
 ## Next session — pick up here
 
+**Plan for 2026-12-06 (start here):**
+1. *Owner, 5 minutes:* tick *Settings → Template repository*; mark q1, q4, q9, q11 as
+   published in the app; check Anthropic Console usage per model, so the prices in
+   `MONITOR.callCost` can be corrected (the app estimated ~$5.50, the console showed ~$8).
+2. *Free, no API:* products, step 2: setup asks for the products (name, page); an
+   overview table with every product side by side; "write a better version" of the
+   product page from the focus bar.
+3. *Free, no API:* make the article view and the step 3 checks clearer for a first-time
+   user (what to do with a [placeholder], what a flagged statement means).
+4. *After a top-up, ≤ $2 and only with a yes:* held-out check of the new writing brief
+   with Sonnet as writer (4 articles, about $0.10). If Sonnet holds up, the app can write
+   with Sonnet by default (Opus as "best quality"), which cuts the writing cost by
+   about two thirds.
+
 Later on 2026-12-04 ("next level"), all pushed:
 - Sources: list of outside sites the assistants read while naming someone else, with
   the competitors named there and what to do by kind of site.
