@@ -47,12 +47,12 @@ the browser, not stored in the repo) and found bugs; fixed and pushed the same d
 - Answer pages published (`app/guides/`): q1 EN + q9 DE (with GEO Engine's own measured
   baseline as the example) and q4 EN + q11 DE (making content citable). Mark them as
   published in the app (Questions → q1, q4, q9, q11) so Impact shows before / after.
-- Weekly monitoring switched on (Mondays), Claude and Gemini: about $1.50 a run for Claude.
+- Weekly monitoring switched on (Mondays), Claude and Gemini: about $0.75 a run for Claude since variants were switched off on 2026-12-05.
 
 Open, for the owner (needs GitHub access or a decision):
 1. Tick *Settings → Template repository* so "Use this template" appears (WEEKLY_CHECKS.md).
 2. Approve the first full monitoring run (Actions → Scheduled monitoring → `full`,
-   about $1.50 for Claude); the scheduled Monday runs start on their own.
+   about $0.75 for Claude, once credit is topped up); the Monday runs start on their own.
 3. In the app (Questions): mark q1, q4, q9, q11 as published (guides, 2026-12-04) so
    Impact shows before / after. Optional: delete the test brand in the browser.
 4. **E2 GIF** recorded (write studio, score to 75) and downloaded as
