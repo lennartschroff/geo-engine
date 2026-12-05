@@ -21,7 +21,9 @@
 
   const ENGINE_ORDER = ['claude', 'gpt', 'gemini'];
   const MAX_ANSWER_CHARS = 6000;
-  const KNOWN_KINDS = { 'wikipedia.org': 'wiki', 'linkedin.com': 'social', 'reddit.com': 'community', 'twitter.com': 'social', 'x.com': 'social' };
+  // Same list as KNOWN_KINDS in scripts/export_monitoring.py (tests/test_export_monitoring.py checks it).
+  // Best effort: any other domain is "portal".
+  const KNOWN_KINDS = { 'wikipedia.org': 'wiki', 'wikidata.org': 'wiki', 'linkedin.com': 'social', 'twitter.com': 'social', 'x.com': 'social', 'youtube.com': 'social', 'facebook.com': 'social', 'instagram.com': 'social', 'xing.com': 'social', 'reddit.com': 'community', 'quora.com': 'community', 'stackoverflow.com': 'community', 'stackexchange.com': 'community', 'github.com': 'community', 'news.ycombinator.com': 'community', 'gutefrage.net': 'community', 'g2.com': 'ranking', 'capterra.com': 'ranking', 'capterra.de': 'ranking', 'trustpilot.com': 'ranking', 'clutch.co': 'ranking', 'gartner.com': 'ranking', 'omr.com': 'ranking', 'kununu.com': 'ranking', 'producthunt.com': 'ranking', 'medium.com': 'media', 'forbes.com': 'media', 'techcrunch.com': 'media', 'theverge.com': 'media', 'heise.de': 'media', 't3n.de': 'media', 'golem.de': 'media', 'handelsblatt.com': 'media', 'arxiv.org': 'science', 'statista.com': 'study' };
 
   // ---------- Mention detection (same rules as mention_detection.py) ----------
   const normalize = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, ' ').trim();
@@ -415,6 +417,14 @@
   // Per external domain over the latest answers: how many cite it, how many of
   // those name the brand, and which competitors they name instead. Kept: cited
   // in at least two answers and the brand named in fewer than half of them.
+  // "competitor-c.example" or "www.acme-solar.de" for "Acme Solar": the site of a
+  // named competitor (letters and digits of the name in the domain's main label).
+  const squash = x => normalize(x).replace(/[^\p{L}\p{N}]/gu, '');
+  function isCompetitorSite(domain, competitors) {
+    const labels = String(domain).toLowerCase().replace(/^www\./, '').split('.');
+    const main = squash(labels.length > 1 ? labels[labels.length - 2] : labels[0]);
+    return main.length >= 3 && (competitors || []).some(c => { const n = squash(c); return n.length >= 3 && (main === n || main.indexOf(n) === 0); });
+  }
   function sourceGaps(rows, brandAliasesList, competitors, ownDomain) {
     const per = {};
     latestRows(rows).forEach(r => {
@@ -432,7 +442,7 @@
     return Object.keys(per).filter(d => per[d].answers >= 2 && per[d].named * 2 < per[d].answers).map(d => {
       const g = per[d];
       return {
-        domain: d, kind: kindOf(d, ownDomain), answers: g.answers, named: g.named, questions: [...g.qs].sort(),
+        domain: d, kind: isCompetitorSite(d, competitors) ? 'competitor' : kindOf(d, ownDomain), answers: g.answers, named: g.named, questions: [...g.qs].sort(),
         rivals: Object.keys(g.rivals).map(name => ({ name, answers: g.rivals[name] })).sort((a, b) => b.answers - a.answers || a.name.localeCompare(b.name)).slice(0, 3),
       };
     }).sort((a, b) => (b.answers - b.named) - (a.answers - a.named) || b.rivals.length - a.rivals.length || a.domain.localeCompare(b.domain));
@@ -840,6 +850,6 @@
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
-    request, parse, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize, sourceGaps,
+    request, parse, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
 });

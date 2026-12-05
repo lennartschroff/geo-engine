@@ -113,3 +113,15 @@ def test_demo_example_article_passes_the_fact_check(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_demo_sources_list_outside_sites_without_the_brand(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(4).click()  # Sources
+        rows = page.locator(".gap-row")
+        assert rows.count() >= 2
+        assert "competitor" in page.locator(".gap-row", has_text="competitor-c.example").inner_text().lower()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

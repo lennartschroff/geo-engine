@@ -45,14 +45,44 @@ from monitoring.run_list import load_run_list  # noqa: E402
 MAX_ANSWER_CHARS = 6000
 ENGINE_ORDER = ["claude", "gpt", "gemini"]
 
-# Minimal, best-effort domain -> "kind" classification for cited_sources.
-# Not exhaustive — an unlisted domain defaults to "portal". [heuristic]
+# Best-effort domain -> "kind" classification for cited_sources; an unlisted
+# domain is "portal". Same list as KNOWN_KINDS in app/monitor.js. [heuristic]
 KNOWN_KINDS = {
     "wikipedia.org": "wiki",
+    "wikidata.org": "wiki",
     "linkedin.com": "social",
-    "reddit.com": "community",
     "twitter.com": "social",
     "x.com": "social",
+    "youtube.com": "social",
+    "facebook.com": "social",
+    "instagram.com": "social",
+    "xing.com": "social",
+    "reddit.com": "community",
+    "quora.com": "community",
+    "stackoverflow.com": "community",
+    "stackexchange.com": "community",
+    "github.com": "community",
+    "news.ycombinator.com": "community",
+    "gutefrage.net": "community",
+    "g2.com": "ranking",
+    "capterra.com": "ranking",
+    "capterra.de": "ranking",
+    "trustpilot.com": "ranking",
+    "clutch.co": "ranking",
+    "gartner.com": "ranking",
+    "omr.com": "ranking",
+    "kununu.com": "ranking",
+    "producthunt.com": "ranking",
+    "medium.com": "media",
+    "forbes.com": "media",
+    "techcrunch.com": "media",
+    "theverge.com": "media",
+    "heise.de": "media",
+    "t3n.de": "media",
+    "golem.de": "media",
+    "handelsblatt.com": "media",
+    "arxiv.org": "science",
+    "statista.com": "study",
 }
 
 

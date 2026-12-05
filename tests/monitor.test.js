@@ -437,3 +437,18 @@ describe('page rewrite prompt', () => {
     assert.match(M.pageRewritePrompt({ name: 'Acme' }, 'https://acme.de', [], 'en'), /Keep what already works/);
   });
 });
+
+describe('competitor sites', () => {
+  test('the main label of the domain carries the competitor name', () => {
+    assert.equal(M.isCompetitorSite('www.next2sun.de', ['Next2Sun']), true);
+    assert.equal(M.isCompetitorSite('competitor-c.example', ['Competitor C']), true);
+    assert.equal(M.isCompetitorSite('blog.baywa-re.com', ['BayWa']), true);
+    assert.equal(M.isCompetitorSite('portal.de', ['Next2Sun']), false);
+    assert.equal(M.isCompetitorSite('ab.de', ['AB']), false); // too short to tell
+  });
+  test('a source gap on a competitor\'s site is marked as such', () => {
+    const row = (q, text, cited) => ({ question_id: q, engine: 'claude', variant: 0, timestamp: '2026-11-25T10:00:00Z', answer_text: text, cited_urls: cited, mentioned: 0 });
+    const g = M.sourceGaps([row('q1', 'Next2Sun', ['next2sun.de']), row('q2', 'Next2Sun', ['next2sun.de'])], ['Acme'], ['Next2Sun'], 'acme.de');
+    assert.equal(g[0].kind, 'competitor');
+  });
+});

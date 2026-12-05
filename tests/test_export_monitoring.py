@@ -294,3 +294,14 @@ class TestRadarSection:
         assert em.main() == 0
         data = json.loads(out.read_text())
         assert data["results"] == {} and data["radar"]["topics"][0]["term"] == "llms.txt"
+
+
+def test_known_kinds_match_the_app():
+    """monitor.js classifies sources in the browser; both sides must agree."""
+    import re
+
+    import export_monitoring as em
+    js = (Path(__file__).resolve().parent.parent / "app" / "monitor.js").read_text(encoding="utf-8")
+    body = re.search(r"const KNOWN_KINDS = \{(.*?)\};", js, re.S).group(1)
+    pairs = dict(re.findall(r"'([^']+)':\s*'([^']+)'", body))
+    assert pairs == em.KNOWN_KINDS
