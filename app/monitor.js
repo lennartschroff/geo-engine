@@ -87,27 +87,48 @@
   function parse(engine, r) {
     if (engine === 'claude') {
       const blocks = r.content || [];
+      const u = r.usage || {};
       return {
         answer_text: blocks.filter(b => b.type === 'text').map(b => b.text).join(''),
         cited_urls: blocks.filter(b => b.type === 'web_search_tool_result' && Array.isArray(b.content))
           .flatMap(b => b.content.filter(x => x.type === 'web_search_result' && x.url).map(x => x.url)),
+        usage: { input: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0), output: u.output_tokens || 0,
+          searches: (u.server_tool_use && u.server_tool_use.web_search_requests) || 0 },
       };
     }
     if (engine === 'gemini') {
       const c = (r.candidates || [])[0] || {};
+      const u = r.usageMetadata || {};
       return {
         answer_text: ((c.content && c.content.parts) || []).map(p => p.text || '').join(''),
         cited_urls: (((c.groundingMetadata || {}).groundingChunks) || []).map(g => g.web && g.web.uri).filter(Boolean),
+        usage: { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), searches: 0 },
       };
     }
     if (engine === 'gpt') {
       const parts = (r.output || []).filter(o => o.type === 'message').flatMap(o => o.content || []).filter(c => c.type === 'output_text');
+      const u = r.usage || {};
       return {
         answer_text: parts.map(p => p.text).join(''),
         cited_urls: parts.flatMap(p => (p.annotations || []).filter(a => a.type === 'url_citation' && a.url).map(a => a.url)),
+        usage: { input: u.input_tokens || 0, output: u.output_tokens || 0, searches: (r.output || []).filter(o => o.type === 'web_search_call').length },
       };
     }
     throw new Error('Unknown engine ' + engine);
+  }
+
+  // What one call cost, from the tokens the provider reports. Prices per
+  // million tokens as in monitoring/cost_estimate.py (claude-sonnet-5 and
+  // gpt-5-mini verified 2026-11-18/19; claude-opus-5-5 $4/$20 per Anthropic's
+  // model overview); web search $10 per 1,000. Gemini on the free tier is 0;
+  // its paid price is a [placeholder] like in cost_estimate.py.
+  const USD_PER_MTOK = { 'claude-sonnet-5': [2, 10], 'claude-opus-5-5': [4, 20], 'gpt-5-mini': [0.25, 2] };
+  const ENGINE_USD_PER_MTOK = { claude: [2, 10], gpt: [0.25, 2], gemini: [1.25, 5] };
+  const USD_PER_SEARCH = { claude: 0.01, gpt: 0.01 };
+  function callCost(engine, cfg, usage) {
+    if (!usage || (engine === 'gemini' && (!cfg || cfg.free_tier !== false))) return 0;
+    const p = USD_PER_MTOK[cfg && cfg.model] || ENGINE_USD_PER_MTOK[engine] || [0, 0];
+    return (usage.input * p[0] + usage.output * p[1]) / 1e6 + (usage.searches || 0) * (USD_PER_SEARCH[engine] || 0);
   }
 
   // Same transient rules as run.py: overload, 5xx, timeouts are retried.
@@ -850,6 +871,6 @@
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
-    request, parse, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
+    request, parse, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
 });

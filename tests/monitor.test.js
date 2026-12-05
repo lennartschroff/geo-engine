@@ -39,8 +39,9 @@ describe('provider requests and responses', () => {
     const out = M.parse('claude', { content: [
       { type: 'server_tool_use' },
       { type: 'web_search_tool_result', content: [{ type: 'web_search_result', url: 'https://a.com/x' }] },
-      { type: 'text', text: 'Hello ' }, { type: 'text', text: 'world' }] });
-    assert.deepEqual(out, { answer_text: 'Hello world', cited_urls: ['https://a.com/x'] });
+      { type: 'text', text: 'Hello ' }, { type: 'text', text: 'world' }],
+      usage: { input_tokens: 1000, cache_read_input_tokens: 500, output_tokens: 200, server_tool_use: { web_search_requests: 2 } } });
+    assert.deepEqual(out, { answer_text: 'Hello world', cited_urls: ['https://a.com/x'], usage: { input: 1500, output: 200, searches: 2 } });
   });
   test('Claude without searches sends no tools', () => {
     assert.equal(JSON.parse(M.request('claude', { model: 'm', max_searches: 0 }, 'Q', 'k').init.body).tools, undefined);
@@ -54,13 +55,21 @@ describe('provider requests and responses', () => {
     assert.equal(init.headers['x-goog-api-key'], 'secret');
     assert.equal(JSON.parse(init.body).tools, undefined);
     const out = M.parse('gemini', { candidates: [{ content: { parts: [{ text: 'A' }, { text: 'B' }] },
-      groundingMetadata: { groundingChunks: [{ web: { uri: 'https://b.org' } }] } }] });
-    assert.deepEqual(out, { answer_text: 'AB', cited_urls: ['https://b.org'] });
+      groundingMetadata: { groundingChunks: [{ web: { uri: 'https://b.org' } }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 2 } });
+    assert.deepEqual(out, { answer_text: 'AB', cited_urls: ['https://b.org'], usage: { input: 10, output: 7, searches: 0 } });
   });
   test('ChatGPT: output_text parts and url citations', () => {
     const out = M.parse('gpt', { output: [{ type: 'web_search_call' }, { type: 'message', content: [
-      { type: 'output_text', text: 'Hi', annotations: [{ type: 'url_citation', url: 'https://c.net' }] }] }] });
-    assert.deepEqual(out, { answer_text: 'Hi', cited_urls: ['https://c.net'] });
+      { type: 'output_text', text: 'Hi', annotations: [{ type: 'url_citation', url: 'https://c.net' }] }] }], usage: { input_tokens: 4, output_tokens: 3 } });
+    assert.deepEqual(out, { answer_text: 'Hi', cited_urls: ['https://c.net'], usage: { input: 4, output: 3, searches: 1 } });
+  });
+  test('call cost from reported tokens: model price, searches, free Gemini', () => {
+    const u = { input: 1e6, output: 1e5, searches: 2 };
+    assert.equal(M.callCost('claude', { model: 'claude-opus-5-5' }, u).toFixed(2), '6.02'); // 4 + 2 + 0.02
+    assert.equal(M.callCost('claude', { model: 'claude-sonnet-5' }, u).toFixed(2), '3.02');
+    assert.equal(M.callCost('gemini', { model: 'x', free_tier: true }, u), 0);
+    assert.equal(M.callCost('gemini', { model: 'x' }, u), 0);
+    assert.equal(M.callCost('claude', { model: 'm' }, undefined), 0);
   });
 });
 
