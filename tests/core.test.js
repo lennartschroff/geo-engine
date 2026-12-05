@@ -647,3 +647,20 @@ describe('mdToHtml links', () => {
     assert.equal(CORE.mdToHtml('[x](javascript:alert(1))'), '<p>[x](javascript:alert(1))</p>');
   });
 });
+
+describe('claim check', () => {
+  const article = '# T\n\nContoso builds tests. A telecom provider hired Contoso to evaluate its bot.\n\n[placeholder: result]';
+  test('the prompt carries material, article and company', () => {
+    const p = CORE.buildClaimPrompt('Contoso builds tests.', article, 'Contoso');
+    assert.match(p, /=== MATERIAL ===\nContoso builds tests\./);
+    assert.match(p, /=== ARTICLE ===\n# T/);
+    assert.match(p, /about Contoso/);
+  });
+  test('keeps only sentences that are really in the article, once', () => {
+    const reply = 'Sure: {"claims":[{"sentence":"A telecom provider hired Contoso to evaluate its bot.","why":"not in the material"},' +
+      '{"sentence":"A telecom provider hired Contoso to evaluate its bot.","why":"dup"},{"sentence":"Contoso is the market leader in testing.","why":"made up"},{"sentence":"short","why":"x"}]}';
+    assert.deepEqual(CORE.parseClaims(reply, article), [{ sentence: 'A telecom provider hired Contoso to evaluate its bot.', why: 'not in the material' }]);
+    assert.deepEqual(CORE.parseClaims('{"claims":[]}', article), []);
+    assert.equal(CORE.parseClaims('no json', article), null);
+  });
+});

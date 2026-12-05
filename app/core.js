@@ -361,6 +361,36 @@
     return POLISH_PROMPT[lang === 'de' ? 'de' : 'en'].join('\n') + '\n\n---\n\n' + markdown;
   }
 
+  // The fact check compares numbers, names and quotes; an invented claim in
+  // plain words ("Contoso was hired to …", "the cases can be adapted") passes
+  // it. A second, cheap call lists the sentences about the company that the
+  // material does not back (tested 2026-12-05 on articles that had such claims).
+  function buildClaimPrompt(material, article, company) {
+    return [
+      'Below is MATERIAL (the only facts known about ' + company + ') and an ARTICLE written from it.',
+      'Find the sentences of the ARTICLE that claim something specific about ' + company + ' or its customers which the MATERIAL does not state or directly imply: what they did, have, offer, use, achieved, why they did it, who hired whom, or how their own tools, data or projects behave.',
+      'Example to list: "A telecom provider hired ' + company + ' to evaluate its chatbot." when the material only says ' + company + ' built a test set for a telecom provider. Example to list: "' + company + '\'s test cases can be adapted to each project." when the material does not say so.',
+      'Do NOT list general explanations of the topic, even when the material does not contain them, as long as they make no specific claim about ' + company + ' or its customers. Example not to list: "Real customer questions reflect actual usage better than synthetic examples." or "Logging every tool call makes an agent\'s steps traceable."',
+      'Do not list either: sentences that restate the material in other words, transitions, placeholders in square brackets, headings.',
+      'Copy each sentence exactly as it appears in the ARTICLE. "why" says in a few words, in the language of the article, what the material does not back.',
+      'Reply with JSON only: {"claims":[{"sentence":"...","why":"..."}]}. If every sentence is backed, reply {"claims":[]}.',
+      '', '=== MATERIAL ===', String(material || '').trim(), '', '=== ARTICLE ===', String(article || '').trim(),
+    ].join('\n');
+  }
+  function parseClaims(text, article) {
+    const t = String(text || '');
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a === -1 || b <= a) return null;
+    let j; try { j = JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
+    if (!j || !Array.isArray(j.claims)) return null;
+    const flat = x => String(x || '').replace(/\s+/g, ' ').trim();
+    const body = flat(article);
+    // Only sentences that really are in the article: a quote the model changed can't be shown.
+    return j.claims.map(c => ({ sentence: flat(c && c.sentence).slice(0, 600), why: flat(c && c.why).slice(0, 200) }))
+      .filter(c => c.sentence.length >= 12 && body.indexOf(c.sentence) !== -1)
+      .filter((c, i, all) => all.findIndex(x => x.sentence === c.sentence) === i);
+  }
+
   const NUMBER_WORDS = {
     one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
     eins: 1, ein: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12,
@@ -681,7 +711,7 @@
   return {
     radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
     findMentions, highlightMentions, shareOfVoice, intervalsOverlap, textFromMarkdown, extractBlockCandidates,
-    composeArticle, buildPolishPrompt, cleanPolished, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
+    composeArticle, buildPolishPrompt, cleanPolished, buildClaimPrompt, parseClaims, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
     parseResult, pct, overlaps, kwHit, scoreDraft, splitFaqText, toFaqJsonLd, toMarkdown, toHtml, htmlEscape,
     QUESTION_TEMPLATES, generateForCategory, generateQuestions, slugify,
     tokenize, buildCorpusStats, idf, bm25Score, rankByRelevance,
