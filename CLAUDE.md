@@ -16,6 +16,7 @@ GEO Engine measures whether ChatGPT, Claude and Gemini mention a brand, shows th
 - `scripts/import_target.py`: unpacks a `target.json` saved in the app into `targets/<brand>/`; the monitoring workflow runs it, so a copy of the repo checks its owner's brand (`docs/WEEKLY_CHECKS.md`)
 - `tests/ui/`: Playwright clicks through every page (CI job `ui`; skipped locally without Playwright)
 - Writing (articles, page rewrites) uses Claude Opus with thinking (`WRITE_CFG` in `app/app.js`); monitoring stays on the cheaper model
+- Every call from the app to an assistant goes through `aiCall` in `app/app.js` (it adds the estimated cost to the monthly total); don't call `MONITOR.callEngine` directly
 
 ## Rules
 - Write code, comments, commit messages and docs in English. Interface text lives in `app/i18n.js` in English and German.

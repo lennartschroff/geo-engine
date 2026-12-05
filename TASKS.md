@@ -61,23 +61,28 @@ Open, for the owner (needs GitHub access or a decision):
 5. **H5 events:** code done; `targets/geo-engine/radar.json` events stay empty until
    there is a sourced event.
 
+Done on 2026-12-05 (all pushed, CI green):
+- Statement check in Write step 3: a second call lists sentences about the company the
+  blocks don't back, underlined in the article (a hint, not a block). Runs after the
+  assistant writes; about 1 cent.
+- Results load straight from the GitHub `monitoring-results.zip` (no unzipping).
+- Demo answers carry invented links, so Sources shows the outside-sites list there too.
+- About 40 known site kinds (both sides, parity test); competitor sites recognised;
+  an action per kind.
+- Monthly spend estimate under the connected assistants (every call goes through
+  `aiCall` in app.js, prices in `MONITOR.callCost`).
+- Overview finding: the outside site read while a competitor is named.
+
 Open, next ideas (in order of value):
-1. **Claim check for written text:** the fact check compares numbers, names and quotes
-   only. Invented qualitative claims ("beauftragte Contoso mit …", "lassen sich anpassen")
-   pass it. Idea: a second, cheap call that lists every sentence about the company not
-   backed by the blocks, shown in step 3 (and for page rewrites, against the fetched page).
-2. **GitHub results without the zip:** loading weekly results means downloading the
-   artifact, unzipping, choosing the file. Options: the copy's Pages deploy bundles the
-   latest `monitoring_export.json` (keep in mind: public on a public repo), or the app
-   accepts the zip directly.
-3. **Demo shows the outside-sites list:** demo answers have no cited links, so the new
-   Sources panel never appears in the demo. Add invented links to a few demo answers.
-4. **Source kinds:** `KNOWN_KINDS` (monitor.js + export_monitoring.py) knows 5 domains;
-   everything else is "portal". Review portals, news, directories would give better
-   actions in the outside-sites list. Change both sides together.
-5. **Cost estimates for writing:** Opus calls (articles 5–10 ct, page rewrites 10–20 ct,
-   measured 2026-12-04) are only named in the UI text; no running total in the app.
-6. `data/demo_article.json` must be regenerated (Opus, same brief) whenever
+1. **Statement check for page rewrites:** the rewrite reads the page itself, so the app
+   has no source text to check against. Option: ask the rewrite call to return the
+   page's own text too, then run the same check.
+2. **Gemini paid price** in `cost_estimate.py` / `MONITOR.callCost` is still a
+   [placeholder]; free tier counts as 0.
+3. **Statement check is not deterministic:** the same article got 0 flags in the app
+   and 6 borderline ones in a script run. Fine as a hint; don't make it a gate without
+   a small eval (several articles, known invented claims).
+4. `data/demo_article.json` must be regenerated (Opus, same brief) whenever
    `data/blocks.json` or `POLISH_PROMPT` changes; the UI test checks it still passes.
 
 ### Session notes (2026-11-25)
