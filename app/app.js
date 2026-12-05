@@ -1323,11 +1323,12 @@
     // Outside sites the assistants read while naming someone else (own checks only;
     // the demo's invented list already carries its targets in the table).
     function gapsPanel() {
-      if (mode !== 'own' || !RUN_ROWS.some(r => r.cited_urls.length)) return '';
+      if (!RUN_ROWS.some(r => r.cited_urls.length)) return '';
       const G = L().ui.gaps;
       const gaps = MONITOR.sourceGaps(RUN_ROWS, BRAND_NAMES, COMPETITORS, BRAND.domain).slice(0, 8);
       const rows = gaps.map(g => '<div class="row gap-row"><div style="display:flex;flex-direction:column;gap:4px;min-width:0">' +
-        '<a class="link" style="font-weight:550" target="_blank" rel="noopener noreferrer" href="https://' + esc(g.domain) + '" title="' + esc(G.open) + '">' + esc(g.domain) + '</a>' +
+        // The demo's sites are invented (.example), so they are not links there.
+        (mode === 'own' ? '<a class="link" style="font-weight:550" target="_blank" rel="noopener noreferrer" href="https://' + esc(g.domain) + '" title="' + esc(G.open) + '">' + esc(g.domain) + '</a>' : '<span style="font-weight:550">' + esc(g.domain) + '</span>') +
         '<span class="small muted">' + esc(G.line(g.answers, g.named) + ' · ' + G.qs(g.questions.length)) + '</span>' +
         (g.rivals.length ? '<span class="s13" style="display:flex;flex-wrap:wrap;gap:4px;align-items:center"><span class="muted">' + esc(G.instead) + '</span>' + g.rivals.map(r => '<span class="badge" style="background:var(--soft);color:var(--fg2)">' + esc(r.name) + ' · ' + r.answers + '</span>').join('') + '</span>' : '') +
         '</div><span class="s13" style="color:var(--fg2)">' + esc(G.act[g.kind] || G.act.portal) + '</span></div>').join('');

@@ -244,7 +244,13 @@
             },
             "text": {
               "type": "string"
-            }
+            },
+            "cited": {
+              "type": "array",
+              "description": "Domains the answer linked (as monitor.js and export_monitoring.py write them).",
+              "items": { "type": "string" }
+            },
+            "named": { "type": "boolean" }
           }
         }
       }
