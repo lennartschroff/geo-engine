@@ -692,3 +692,18 @@ describe('readZipText', () => {
     await assert.rejects(CORE.readZipText(Buffer.from('{"results":{}}'), 'x.json'), /not a zip/);
   });
 });
+
+describe('styleIssues', () => {
+  test('filler phrases as whole words, per language', () => {
+    const de = CORE.styleIssues('# T\n\nIn der heutigen schnelllebigen Welt ist das ganzheitlich. Darüber hinaus gut.', 'de').map(x => x.text);
+    assert.deepEqual(de, ['in der heutigen', 'schnelllebigen', 'ganzheitlich', 'darüber hinaus']);
+    assert.deepEqual(CORE.styleIssues('We leverage robust tools. The landscaped garden.', 'en').map(x => x.text), ['leverage', 'robust']);
+  });
+  test('three sentences opening the same way', () => {
+    assert.deepEqual(CORE.styleIssues('Contoso baut. Contoso baut Tests. Contoso baut mehr.', 'de'), [{ kind: 'opener', text: 'contoso baut …' }]);
+  });
+  test('the step 3 checks include it when the language is known', () => {
+    assert.equal(CORE.citabilityChecks('# T\n\nx', 'de').pop().id, 'plain');
+    assert.equal(CORE.citabilityChecks('# T\n\nx').length, 5);
+  });
+});

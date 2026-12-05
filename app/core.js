@@ -497,7 +497,39 @@
 
   const PRONOUN_START = /^(it|this|that|these|those|they|es|dies|das|diese|dieser|dieses|sie)\b/i;
   /** Readability / citability checks on a Markdown article. */
-  function citabilityChecks(markdown) {
+  // Phrases that make a text read machine-written or like a brochure, and say
+  // nothing an assistant could quote. Whole words, case-insensitive.
+  const FILLER = {
+    en: ['in today\'s', 'fast-paced', 'ever-evolving', 'ever-changing', 'plays a crucial role', 'plays a key role', 'plays a vital role', 'it is important to note', 'it\'s important to note',
+      'it is worth noting', 'delve', 'dive into', 'deep dive', 'landscape', 'seamless', 'seamlessly', 'tailored', 'cutting-edge', 'state-of-the-art', 'game-changer', 'game changer',
+      'unlock', 'leverage', 'leverages', 'robust', 'in conclusion', 'to sum up', 'navigate the', 'valuable insights', 'holistic', 'moreover', 'furthermore',
+      'whether you\'re', 'look no further', 'harness the power', 'empower', 'paradigm', 'synergy', 'best-in-class', 'world-class', 'next level', 'journey', 'elevate'],
+    de: ['in der heutigen', 'schnelllebig', 'schnelllebigen', 'spielt eine entscheidende rolle', 'spielt eine zentrale rolle', 'von entscheidender bedeutung', 'es ist wichtig zu beachten',
+      'es lohnt sich', 'ganzheitlich', 'ganzheitlichen', 'maßgeschneidert', 'maßgeschneiderte', 'maßgeschneiderten', 'nahtlos', 'nahtlose', 'innovativ', 'innovative', 'innovativen',
+      'zusammenfassend lässt sich sagen', 'abschließend lässt sich', 'wertvolle einblicke', 'auf das nächste level', 'revolutionieren', 'revolutioniert', 'landschaft',
+      'eintauchen', 'tauchen wir', 'darüber hinaus', 'nicht zuletzt', 'unerlässlich', 'essenziell', 'essentiell', 'in diesem artikel', 'im folgenden',
+      'zahlreiche', 'vielfältige', 'herausforderungen und chancen', 'state of the art', 'mehrwert', 'synergien', 'best practices', 'auf einen blick'],
+  };
+  /**
+   * Style problems a reader notices: filler phrases (FILLER) and three or more
+   * sentences opening with the same two words. [{ kind, text }]
+   */
+  function styleIssues(markdown, lang) {
+    const text = textFromMarkdown(markdown);
+    const low = ' ' + text.toLowerCase().replace(/\s+/g, ' ') + ' ';
+    const list = FILLER[lang === 'de' ? 'de' : 'en'];
+    const out = [];
+    list.forEach(f => {
+      const re = new RegExp('(?<![\\p{L}])' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'u');
+      if (re.test(low)) out.push({ kind: 'filler', text: f });
+    });
+    const opens = {};
+    text.split(/(?<=[.!?])\s+/).forEach(x => { const k = x.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).join(' '); if (k.split(' ').length === 2) opens[k] = (opens[k] || 0) + 1; });
+    Object.keys(opens).filter(k => opens[k] >= 3).forEach(k => out.push({ kind: 'opener', text: k + ' …' }));
+    return out;
+  }
+
+  function citabilityChecks(markdown, lang) {
     const lines = String(markdown || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
     const paras = lines.filter(x => !/^#/.test(x) && !/^>/.test(x));
     const words = x => x.split(/\s+/).filter(Boolean).length;
@@ -512,6 +544,7 @@
       { id: 'selfContained', ok: !pronounLed.length, items: pronounLed },
       { id: 'headings', ok: lines.filter(x => /^##\s/.test(x)).length >= 2, value: lines.filter(x => /^##\s/.test(x)).length },
       { id: 'dated', ok: /\b(19|20)\d{2}\b/.test(paras.join(' ')) },
+      ...(lang ? [(() => { const st = styleIssues(markdown, lang); return { id: 'plain', ok: !st.length, items: st.map(x => x.text) }; })()] : []),
     ];
   }
 
@@ -748,7 +781,7 @@
   return {
     radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
     findMentions, highlightMentions, shareOfVoice, intervalsOverlap, textFromMarkdown, extractBlockCandidates,
-    composeArticle, buildPolishPrompt, cleanPolished, buildClaimPrompt, parseClaims, readZipText, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
+    composeArticle, buildPolishPrompt, cleanPolished, buildClaimPrompt, parseClaims, readZipText, styleIssues, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
     parseResult, pct, overlaps, kwHit, scoreDraft, splitFaqText, toFaqJsonLd, toMarkdown, toHtml, htmlEscape,
     QUESTION_TEMPLATES, generateForCategory, generateQuestions, slugify,
     tokenize, buildCorpusStats, idf, bm25Score, rankByRelevance,
