@@ -18,6 +18,7 @@
 //   node scripts/eval_writing.js                 # all cases, both languages
 //   node scripts/eval_writing.js --cases 2 --lang de
 //   node scripts/eval_writing.js --brief path/to/brief.js   # exports { en: [...], de: [...] }
+//   node scripts/eval_writing.js --edit         # plus the editing pass
 //   node scripts/eval_writing.js --rejudge output/eval-writing-<time>.json   # same articles, scored again
 // Results: output/eval-writing-<time>.json (git-ignored) and a table on stdout.
 'use strict';
@@ -91,7 +92,12 @@ async function main() {
       const prompt = brief ? brief[lang].join('\n') + '\n\n---\n\n' + composed : CORE.buildPolishPrompt(composed, lang);
       const prev = saved && saved.find(r => r.row.case === c.q && r.row.lang === lang);
       if (saved && !prev) continue;
-      const article = prev ? prev.article : CORE.cleanPolished(await call(WRITER, prompt));
+      let article = prev ? prev.article : CORE.cleanPolished(await call(WRITER, prompt));
+      // --edit: a second pass in which the writer edits its own draft (CORE.buildEditPrompt).
+      if (process.argv.includes('--edit')) {
+        const edited = CORE.cleanPolished(await call(WRITER, CORE.buildEditPrompt(composed, article, lang, CORE.editFindings(article, lang))));
+        if (edited.trim().length > 200) article = edited;
+      }
       const facts = CORE.checkFacts(composed, article, brand.aliases, [String(new Date().getFullYear())]);
       const dropped = CORE.blockCoverage(items, article).filter(x => x.dropped).length;
       const checks = CORE.citabilityChecks(article);
@@ -117,7 +123,7 @@ async function main() {
   console.log('\nSUMMARY ' + JSON.stringify(summary));
   fs.mkdirSync(path.join(ROOT, 'output'), { recursive: true });
   const out = path.join(ROOT, 'output', 'eval-writing-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json');
-  fs.writeFileSync(out, JSON.stringify({ brief: arg('rejudge') ? 'rejudge ' + arg('rejudge') : arg('brief') || 'app', writer: WRITER.model, summary, results }, null, 1));
+  fs.writeFileSync(out, JSON.stringify({ brief: (arg('rejudge') ? 'rejudge ' + arg('rejudge') : arg('brief') || 'app') + (process.argv.includes('--edit') ? ' + edit' : ''), writer: WRITER.model, summary, results }, null, 1));
   console.log('Saved ' + path.relative(ROOT, out));
 }
 main().catch(e => { console.error('FAILED', e.status || '', e.message); process.exit(1); });

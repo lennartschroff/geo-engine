@@ -366,6 +366,50 @@
       '- 350 bis 600 Wörter. Schreib alles auf Deutsch; übersetze den Titel, wenn er in einer anderen Sprache steht.',
       'Gib nur den Artikel in Markdown zurück, beginnend mit „# “.'],
   };
+  // Second pass: the writing model edits its own draft like a strict editor,
+  // with what the step 3 checks found. Facts stay fixed as in the brief.
+  const EDIT_PROMPT = {
+    en: ['You are the editor-in-chief. Below is the MATERIAL (the only facts about the company) and a DRAFT article written from it. Edit the draft so a professional editor would publish it unchanged.',
+      'Read it as a reader with the title question would. Fix, in this order:',
+      '1. Anything about the company or its customers that the material does not say (who commissioned what, why, what a customer needed, what a tool checks, interpretations of figures): delete it or reduce it to what the material says.',
+      '2. Sections that drift from the title question: refocus them or merge them. Headings must be the questions this reader asks next.',
+      '3. Facts dropped in without a link: tie each to the point of its paragraph in one clause, or move it to where it belongs.',
+      '4. Platitudes, aphorisms and sentences that add nothing ("X is only as good as Y"), repetitions, meta transitions, filler words: cut them.',
+      '5. Stiff or translated-sounding phrasing: make it idiomatic and concrete.',
+      'Keep every number, year, name, quote and statement from the material, every placeholder in square brackets exactly as it is, the date line under the title and the FAQ entries. Keep the length within about 15 percent. Do not add facts.',
+      'Return only the edited article in Markdown, starting with "# ".'],
+    de: ['Du bist Chefredakteurin. Unten stehen das MATERIAL (die einzigen Fakten über die Firma) und ein ENTWURF, der daraus geschrieben wurde. Überarbeite den Entwurf so, dass eine professionelle Redaktion ihn unverändert veröffentlichen würde.',
+      'Lies ihn wie jemand mit der Titelfrage. Behebe, in dieser Reihenfolge:',
+      '1. Alles über die Firma oder ihre Kunden, was nicht im Material steht (wer etwas beauftragt hat, warum, was ein Kunde brauchte, was ein Werkzeug prüft, Deutungen von Zahlen): streichen oder auf das zurückführen, was das Material sagt.',
+      '2. Abschnitte, die von der Titelfrage abschweifen: neu ausrichten oder zusammenlegen. Überschriften müssen die Fragen sein, die sich diese Leser als Nächstes stellen.',
+      '3. Fakten, die unverbunden dastehen: in einem Halbsatz mit dem Punkt des Absatzes verbinden oder dorthin verschieben, wo sie hingehören.',
+      '4. Allgemeinplätze, Sinnsprüche und Sätze ohne Inhalt („X ist nur so gut wie Y“), Wiederholungen, Meta-Überleitungen, Füllwörter: streichen.',
+      '5. Steife oder übersetzt klingende Formulierungen: idiomatisch und konkret machen.',
+      'Behalte jede Zahl, Jahreszahl, jeden Namen, jedes Zitat und jede Aussage aus dem Material, jeden Platzhalter in eckigen Klammern genau so, die Datumszeile unter dem Titel und die FAQ-Einträge. Die Länge darf um höchstens etwa 15 Prozent abweichen. Füge keine Fakten hinzu.',
+      'Gib nur den überarbeiteten Artikel in Markdown zurück, beginnend mit „# “.'],
+  };
+  // findings: short notes from the step 3 checks (failed checks, filler found).
+  function buildEditPrompt(material, draft, lang, findings) {
+    const l = lang === 'de' ? 'de' : 'en';
+    const notes = (findings || []).filter(Boolean);
+    return EDIT_PROMPT[l].join('\n') +
+      (notes.length ? '\n' + (l === 'de' ? 'Die automatische Prüfung hat außerdem gefunden:' : 'The automatic checks also found:') + '\n' + notes.map(n => '- ' + n).join('\n') : '') +
+      '\n\n=== MATERIAL ===\n' + String(material || '').trim() + '\n\n=== ' + (l === 'de' ? 'ENTWURF' : 'DRAFT') + ' ===\n' + String(draft || '').trim();
+  }
+  // What the step 3 checks found, as notes for the editing pass.
+  function editFindings(markdown, lang) {
+    const de = lang === 'de';
+    const out = [];
+    citabilityChecks(markdown, lang).filter(c => !c.ok).forEach(c => {
+      if (c.id === 'answerFirst') out.push(de ? 'Der erste Absatz soll die Titelfrage in 15 bis 80 Wörtern direkt beantworten.' : 'The first paragraph should answer the title question directly in 15 to 80 words.');
+      if (c.id === 'sentenceLength') out.push((de ? 'Zu lange Sätze: ' : 'Sentences too long: ') + (c.items || []).slice(0, 3).join(' / '));
+      if (c.id === 'selfContained') out.push((de ? 'Absätze, die mit „es“/„das“ beginnen: ' : 'Paragraphs opening with "it"/"this": ') + (c.items || []).slice(0, 3).map(x => x.slice(0, 60)).join(' / '));
+      if (c.id === 'headings') out.push(de ? 'Mindestens zwei Zwischenüberschriften.' : 'At least two subheadings.');
+      if (c.id === 'plain') out.push((de ? 'Floskeln oder gleiche Satzanfänge: ' : 'Filler or repeated openers: ') + (c.items || []).join(', '));
+    });
+    return out;
+  }
+
   // Models sometimes wrap the article in a code fence or add a line before it.
   function cleanPolished(text) {
     let t = String(text || '').trim();
@@ -807,7 +851,7 @@
   return {
     radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
     findMentions, highlightMentions, shareOfVoice, intervalsOverlap, textFromMarkdown, extractBlockCandidates,
-    composeArticle, buildPolishPrompt, cleanPolished, buildClaimPrompt, parseClaims, readZipText, styleIssues, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
+    composeArticle, buildPolishPrompt, buildEditPrompt, editFindings, cleanPolished, buildClaimPrompt, parseClaims, readZipText, styleIssues, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
     parseResult, pct, overlaps, kwHit, scoreDraft, splitFaqText, toFaqJsonLd, toMarkdown, toHtml, htmlEscape,
     QUESTION_TEMPLATES, generateForCategory, generateQuestions, slugify,
     tokenize, buildCorpusStats, idf, bm25Score, rankByRelevance,
