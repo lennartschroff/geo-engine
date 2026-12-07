@@ -35,7 +35,7 @@ jobs:
           case "$said" in
             "passt"|"ja"|"ok"|"okay"|"go"|"go ahead"|"los"|"mach"|"mach das"|"gut")
               gh issue edit "$N" --repo "$REPO" --remove-label vorschlag --add-label agent
-              gh issue comment "$N" --repo "$REPO" --body "Freigegeben. Der Bau-Agent nimmt es beim nächsten Lauf (7, 13 oder 19 Uhr) und öffnet einen Pull Request."
+              gh issue comment "$N" --repo "$REPO" --body "Freigegeben. Der Bau-Agent nimmt es bei einem der nächsten Läufe (alle zwei Stunden) und öffnet einen Pull Request."
               echo "done=true" >> "$GITHUB_OUTPUT" ;;
             "nein"|"no"|"weg"|"nicht")
               gh issue close "$N" --repo "$REPO" --reason "not planned" --comment "Geschlossen."

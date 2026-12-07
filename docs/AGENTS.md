@@ -6,7 +6,7 @@ owner decides what is built and what is merged.
 
 | Agent | Workflow | Starts | Does |
 | --- | --- | --- | --- |
-| Build | `agent-build.yml` | 07:00, 13:00, 19:00 (Berlin), or by hand | Builds the oldest open issue labelled `agent`, runs every check, opens a pull request that closes the issue |
+| Build | `agent-build.yml` | Every two hours, 06:00-22:00 (Berlin), or by hand | Builds the next open issue labelled `agent` (`zuerst` first, then the oldest), runs every check, opens a pull request that closes the issue |
 | Review | `agent-review.yml` | Every pull request from a `claude/` branch | One comment in German: what it does, rules, risks, a recommendation |
 | Answer page | `agent-content.yml` | Mondays 10:00, after the weekly check | Writes one EN + DE answer page for a key question where no assistant names GEO Engine |
 | Conflicts | `agent-conflicts.yml` | After every change on `main` | Explains in plain German why an agent pull request clashes with `main` and what it would do |
@@ -19,6 +19,7 @@ owner decides what is built and what is merged.
 
 - `agent`: approved; the build agent takes it.
 - `vorschlag`: a proposal; nothing happens until the owner adds `agent`.
+- `zuerst`: build this before the others.
 - `in-arbeit`: an agent is building it.
 - `hängt`: the agent stopped; read its comment, fix the issue text, remove the label.
 

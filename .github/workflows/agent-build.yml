@@ -1,7 +1,8 @@
 # Build agent: works through approved issues, one at a time.
 #
-# The owner approves an issue by adding the label "agent". Three times a day
-# this takes the oldest approved issue, marks it "in-arbeit", lets Claude
+# The owner approves an issue by adding the label "agent". Every two hours in
+# the daytime this takes the next approved issue (label "zuerst" first, then
+# the oldest), marks it "in-arbeit", lets Claude
 # build it on a branch claude/issue-<n>, run the checks and open a pull
 # request that closes the issue. The owner reviews and merges; main only takes
 # pull requests with green checks.
@@ -15,7 +16,7 @@ name: "Agent: build"
 
 on:
   schedule:
-    - cron: "0 6,12,18 * * *" # 07:00, 13:00, 19:00 Berlin (winter)
+    - cron: "0 5-21/2 * * *" # every two hours, 06:00-22:00 Berlin (winter)
   workflow_dispatch:
 
 concurrency:
@@ -43,7 +44,8 @@ jobs:
             exit 0
           fi
           n=$(gh issue list --repo "$REPO" --state open --label agent --json number,labels \
-            -q '[.[] | select([.labels[].name] | index("in-arbeit") or index("hängt") | not)] | sort_by(.number) | .[0].number // empty')
+            -q '[.[] | select([.labels[].name] | index("in-arbeit") or index("hängt") | not)]
+                | sort_by((if ([.labels[].name] | index("zuerst")) then 0 else 1 end), .number) | .[0].number // empty')
           if [ -z "$n" ]; then echo "No approved issue waiting."; exit 0; fi
           gh issue edit "$n" --repo "$REPO" --add-label in-arbeit
           echo "issue=$n" >> "$GITHUB_OUTPUT"
