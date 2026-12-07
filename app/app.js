@@ -849,7 +849,7 @@
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false,
       // Redesign: overlays, filters, sorting. Not persisted.
-      drawerQ: null, palette: false, palQuery: '', palSel: 0, help: false, navOpen: false, qSel: -1, setup: false, setupOpen: null, resetAsk: false, report: false, editBlock: null, pubFor: null,
+      drawerQ: null, palette: false, palQuery: '', palSel: 0, help: false, navOpen: false, qSel: -1, setup: false, setupOpen: null, resetAsk: false, report: false, reportEdit: false, logoMsg: '', editBlock: null, pubFor: null,
       qSearch: '', qTopic: 'all', qPersona: 'all', qSort: 'default', qDir: 1, srcSearch: '', srcSort: 'cites', libSearch: '',
       fx: 'page', keyDraft: {}, keyMsg: {}
     }, saved, init || {});
@@ -1133,10 +1133,16 @@
       const P = INS.personas.filter(p => p.asked);
       const shown = INS.findings.filter(f => ['stale', 'missed', 'oneEngine'].indexOf(f.kind) === -1);
       const cell = (q, e) => { const k = status(q, e.id).k; return '<td class="rp-' + k + '">' + esc(l.dot[k] || '–') + '</td>'; };
+      const by = reportBy(); const logo = reportLogo();
+      const prepared = by.name ? R.prepared(by.name, by.contact || '') : '';
       return '<div class="rp"><div class="rp-bar no-print"><button class="btn plain" ' + click(() => set({ report: false })) + '>' + esc(R.close) + '</button>' +
-        '<span class="s13 muted">' + esc(R.hint) + '</span><button class="btn" ' + click(() => window.print()) + '>' + ic('download', 15) + esc(R.print) + '</button></div>' +
-        '<article class="rp-page"><header><span class="rp-kicker">' + esc(R.kicker) + '</span><h1>' + esc(R.title(b)) + '</h1>' +
-        '<p class="rp-meta">' + esc(R.meta(last ? day(last) : '–', ran.map(e => e.name).join(', '), qs.length)) + '</p></header>' +
+        '<span class="s13 muted">' + esc(R.hint) + '</span><span class="rep-row"><button class="btn plain" aria-expanded="' + !!state.reportEdit + '" ' + click(() => set({ reportEdit: !state.reportEdit })) + '>' + esc(R.edit) + '</button>' +
+        '<button class="btn" ' + click(() => window.print()) + '>' + ic('download', 15) + esc(R.print) + '</button></span></div>' +
+        (state.reportEdit ? reportEditor(R, by, logo) : '') +
+        '<article class="rp-page"><header class="rp-head"><div><span class="rp-kicker">' + esc(R.kicker) + '</span><h1>' + esc(R.title(b)) + '</h1>' +
+        '<p class="rp-meta">' + esc(R.meta(last ? day(last) : '–', ran.map(e => e.name).join(', '), qs.length)) + '</p>' +
+        '<p class="rp-meta" id="rp-prepared">' + esc(prepared) + '</p></div>' +
+        (logo ? '<img class="rp-logo" src="' + esc(logo) + '" alt="' + esc(R.logoAlt(b)) + '">' : '') + '</header>' +
         '<section><div class="rp-stats">' + stat(pct(named, total) + ' %', R.sVis(named, total)) + (INS.site.cited ? stat(String(INS.site.cited), R.sSite(BRAND.domain, INS.site.named)) : '') +
         (FULL_ANSWERS && INS.counts.competitors[0] && INS.counts.competitors[0].answers ? stat(INS.counts.competitors[0].name, R.sComp(INS.counts.competitors[0].answers)) : '') + '</div></section>' +
         reportProgress(R, b) +
@@ -1149,6 +1155,39 @@
         (INS.sources.length ? '<section><h2>' + esc(R.hSources) + '</h2><table><thead><tr><th>' + esc(R.colSource) + '</th><th>' + esc(R.colAnswers) + '</th></tr></thead><tbody>' +
           INS.sources.slice(0, 8).map(x => '<tr><td>' + esc(x.domain) + '</td><td>' + x.answers + '</td></tr>').join('') + '</tbody></table></section>' : '') +
         '<section><h2>' + esc(R.hMethod) + '</h2><p class="rp-small">' + esc(R.method) + '</p></section></article></div>';
+    }
+    // Who prepared the report (the consultant, the same for every brand) and the
+    // client's logo (per brand). Both stay in this browser only.
+    const REPORT_BY_KEY = 'geo-engine:report-by';
+    const logoKey = () => 'geo-engine:logo:' + (BRAND.domain || BRAND.short || 'brand');
+    function reportBy() { try { return JSON.parse(window.localStorage.getItem(REPORT_BY_KEY)) || {}; } catch (e) { return {}; } }
+    function reportLogo() { try { return window.localStorage.getItem(logoKey()) || ''; } catch (e) { return ''; } }
+    // Saved on change and shown in place, without redrawing the page, so the
+    // next field keeps the focus the user just gave it.
+    function saveReportBy(patch) {
+      const by = Object.assign(reportBy(), patch);
+      lsSet(REPORT_BY_KEY, JSON.stringify(by));
+      const line = document.getElementById('rp-prepared');
+      if (line) line.textContent = by.name ? L().ui.report.prepared(by.name, by.contact || '') : '';
+    }
+    const LOGO_MAX = 300 * 1024;
+    function loadLogo(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type) || file.size > LOGO_MAX) { set({ logoMsg: 'bad' }); return; }
+      const reader = new FileReader();
+      reader.onload = () => { set({ logoMsg: lsSet(logoKey(), String(reader.result)) ? '' : 'bad' }); };
+      reader.readAsDataURL(file);
+    }
+    function reportEditor(R, by, logo) {
+      const field = (id, label, value, key, type) => '<label class="rp-field" for="' + id + '"><span>' + esc(label) + '</span>' +
+        '<input id="' + id + '" type="' + type + '" maxlength="120" value="' + esc(value || '') + '" ' + attr('change', e => saveReportBy({ [key]: e.target.value.trim() })) + '></label>';
+      return '<div class="rp-edit no-print">' + field('rp-by-name', R.byName, by.name, 'name', 'text') + field('rp-by-contact', R.byContact, by.contact, 'contact', 'text') +
+        '<div class="rp-field"><span>' + esc(R.logo) + '</span><span class="rep-row"><label for="rp-logo" class="btn sm plain" style="cursor:pointer">' + esc(R.logoPick) + '</label>' +
+        '<input id="rp-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr" ' + attr('change', loadLogo) + '>' +
+        (logo ? '<button class="btn sm plain" ' + click(() => { try { window.localStorage.removeItem(logoKey()); } catch (e) { /* storage unavailable */ } render(); }) + '>' + esc(R.logoRemove) + '</button>' : '') +
+        (state.logoMsg === 'bad' ? '<span class="s13 warn">' + esc(R.logoBad) + '</span>' : '') + '</span></div>' +
+        '<p class="s13 muted">' + esc(R.editNote) + '</p></div>';
     }
     // Monthly report for a client (TASKS.md): change since the previous check,
     // pages published with their before / after, and the next three steps.

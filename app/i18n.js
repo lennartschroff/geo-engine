@@ -358,6 +358,10 @@ window.makeStrings = (b) => {
         kicker: 'AI visibility report', title: b => 'How AI assistants talk about ' + b,
         meta: (d, e, n) => 'Checked on ' + d + ' with ' + e + ' · ' + n + ' questions',
         sVis: (n, t) => 'of answers name the company (' + n + ' of ' + t + ')', sSite: (d, n) => 'answers read ' + d + ' (' + n + ' of them name the company)', sComp: n => 'most-named competitor (' + n + ' answers)',
+        edit: 'Header', byName: 'Prepared by (your name or company)', byContact: 'Contact (email or website)',
+        logo: 'Client logo', logoPick: 'Choose image', logoRemove: 'Remove', logoBad: 'Use a PNG, JPEG, WebP or SVG under 300 KB.',
+        logoAlt: b => 'Logo of ' + b, prepared: (n, c) => 'Prepared by ' + n + (c ? ' · ' + c : ''),
+        editNote: 'Saved in this browser only. Your name appears on every report; the logo only on this company\'s.',
         hSince: 'Since the previous check', hDone: 'What was published', hNext: 'Next steps',
         since: (w, a, b, clear) => a === b ? 'Unchanged at ' + a + ' % since week ' + w + '.' : clear ? 'Visibility ' + (b >= a ? 'rose' : 'fell') + ' from ' + a + ' % to ' + b + ' % since week ' + w + '.'
           : a + ' % in week ' + w + ', ' + b + ' % now. That is within normal variation, so not a clear change yet.',
@@ -1068,6 +1072,10 @@ window.makeStrings = (b) => {
         kicker: 'Bericht zur KI-Sichtbarkeit', title: b => 'Wie KI-Assistenten über ' + b + ' sprechen',
         meta: (d, e, n) => 'Geprüft am ' + d + ' mit ' + e + ' · ' + n + ' Fragen',
         sVis: (n, t) => 'der Antworten nennen die Firma (' + n + ' von ' + t + ')', sSite: (d, n) => 'Antworten lesen ' + d + ' (davon nennen ' + n + ' die Firma)', sComp: n => 'meistgenannter Wettbewerber (' + n + ' Antworten)',
+        edit: 'Kopfzeile', byName: 'Erstellt von (dein Name oder deine Firma)', byContact: 'Kontakt (E-Mail oder Website)',
+        logo: 'Logo des Kunden', logoPick: 'Bild wählen', logoRemove: 'Entfernen', logoBad: 'Bitte ein PNG, JPEG, WebP oder SVG unter 300 KB.',
+        logoAlt: b => 'Logo von ' + b, prepared: (n, c) => 'Erstellt von ' + n + (c ? ' · ' + c : ''),
+        editNote: 'Nur in diesem Browser gespeichert. Dein Name steht auf jedem Bericht, das Logo nur auf dem dieser Firma.',
         hSince: 'Seit der letzten Prüfung', hDone: 'Was veröffentlicht wurde', hNext: 'Nächste Schritte',
         since: (w, a, b, clear) => a === b ? 'Unverändert bei ' + a + ' % seit Woche ' + w + '.' : clear ? 'Die Sichtbarkeit ist seit Woche ' + w + ' von ' + a + ' % auf ' + b + ' % ' + (b >= a ? 'gestiegen.' : 'gesunken.')
           : a + ' % in Woche ' + w + ', jetzt ' + b + ' %. Das liegt in der normalen Schwankung, ist also noch keine klare Veränderung.',

@@ -129,6 +129,7 @@ def test_demo_sources_list_outside_sites_without_the_brand(browser, base_url):
 
 def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
     """The monitoring-results artifact goes in as downloaded, zip and all."""
+    import base64
     import zipfile
 
     answer = {"engine": "claude", "variant": 0, "model": "m", "date": "2026-12-01", "prompt": None,
@@ -161,6 +162,17 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         report.get_by_text("Since the previous check").wait_for()
         assert "0 % in week 48, 50 % now" in report.inner_text()  # ranges overlap: not a clear change
         assert "Nothing published yet" in report.inner_text()
+        # The consultant's name and the client's logo go on the report.
+        page.get_by_role("button", name="Header").click()
+        page.locator("#rp-by-name").fill("Example Consulting")
+        page.locator("#rp-by-contact").fill("hello@example.org")
+        page.locator("#rp-by-contact").press("Tab")
+        png = tmp_path / "logo.png"
+        png.write_bytes(base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="))
+        page.locator("#rp-logo").set_input_files(str(png))
+        report.locator("img.rp-logo").wait_for()
+        assert "Prepared by Example Consulting · hello@example.org" in report.inner_text()
         # Impact works from the loaded results too, not only from checks run in the browser.
         page.get_by_role("button", name="Back to the app").click()
         page.locator(".nav-item", has_text="Impact").click()
