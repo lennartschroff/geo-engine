@@ -1,0 +1,86 @@
+# Proposal agent: once a week, after the Monday check, it proposes at most
+# three next tasks as issues labelled "vorschlag": a plain German summary for
+# the owner (what and why it helps clients) and an English spec for the build
+# agent. Nothing is built until the owner agrees; agent-issue-replies.yml turns
+# a "passt" into the label "agent".
+#
+# Runs on the owner's Claude subscription (CLAUDE_CODE_OAUTH_TOKEN).
+name: "Agent: proposals"
+
+on:
+  schedule:
+    - cron: "0 10 * * 1" # Mondays 11:00 Berlin (winter), after the check and the answer page
+  workflow_dispatch:
+
+concurrency:
+  group: agent-ideas
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 30
+
+      - name: Skip while three proposals wait for the owner
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          open=$(gh issue list --repo "$REPO" --state open --label vorschlag --json number -q 'length')
+          if [ "$open" -ge 3 ]; then echo "$open proposals wait."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+          echo "room=$((3 - open))" >> "$GITHUB_OUTPUT"
+
+      - name: Latest monitoring results
+        if: steps.gate.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for id in $(gh run list --repo "$REPO" --workflow monitoring.yml --status success \
+                        --limit 30 --json databaseId -q '.[].databaseId'); do
+            gh run download "$id" --repo "$REPO" --name monitoring-results --dir results 2>/dev/null && exit 0
+          done
+          echo "No monitoring results; proposals from the plan only."
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.gate.outputs.go == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+
+            Propose at most ${{ steps.gate.outputs.room }} next tasks for this project, as GitHub issues.
+            Goal of the project: GEO Engine is the tool behind a service for companies (weekly checks
+            in ChatGPT, Claude and Gemini, a monthly report, citable pages). Good tasks help win or
+            serve a client, make results more trustworthy, or save the owner time per client.
+
+            Read first: CLAUDE.md, the top of TASKS.md, docs/AGENTS.md, the open issues
+            (gh issue list --state open), the last merged pull requests (gh pr list --state merged
+            -L 15) and, if present, results/monitoring_export.json (this week's answers about GEO
+            Engine itself). Never propose what is already open, merged or listed as done.
+
+            Each task must be one pull request of work, need no paid API calls, and keep CLAUDE.md.
+            Create each with
+              gh issue create --label vorschlag --title "<short plain title>" --body-file <file>
+            Body, in this order:
+            1. "## Worum geht's" — 2 sentences in plain German for someone who does not code.
+            2. "## Warum" — 1-2 sentences in German: what it changes for clients or the owner,
+               with the evidence (a number from the results, a finding, a TASKS.md item).
+            3. "## Spec" — in English for the build agent: what is wrong today, what to build,
+               files involved, and "Done when" with tests.
+            4. Last line: "Antworte mit **passt**, dann wird es gebaut. Mit **nein** wird es geschlossen."
+            If nothing worthwhile is left, create nothing.
+          claude_args: |
+            --allowedTools "Read,Glob,Grep,Write,Bash(gh issue list:*),Bash(gh issue view:*),Bash(gh issue create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(git log:*)"
