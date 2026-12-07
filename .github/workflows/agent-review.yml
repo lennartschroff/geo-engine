@@ -11,16 +11,22 @@ name: "Agent: review"
 on:
   pull_request:
     types: [opened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number to review"
+        required: true
 
 concurrency:
-  group: agent-review-${{ github.event.pull_request.number }}
+  group: agent-review-${{ github.event.pull_request.number || inputs.pr }}
   cancel-in-progress: true
 
 jobs:
   review:
     if: |
-      startsWith(github.event.pull_request.head.ref, 'claude/') &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner) ||
+      (startsWith(github.event.pull_request.head.ref, 'claude/') &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -34,13 +40,15 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Agent pull requests are opened by the Claude app itself.
+          allowed_bots: "claude"
           prompt: |
             REPO: ${{ github.repository }}
-            PR: #${{ github.event.pull_request.number }}
+            PR: #${{ github.event.pull_request.number || inputs.pr }}
 
             Review this pull request for the repository owner, who reads German and
             decides whether to merge. Read CLAUDE.md first, then the diff
-            (gh pr diff ${{ github.event.pull_request.number }}) and the linked issue.
+            (gh pr diff ${{ github.event.pull_request.number || inputs.pr }}) and the linked issue.
 
             Check in particular:
             - Does it do what the issue asks, and nothing beyond it?
