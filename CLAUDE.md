@@ -3,6 +3,8 @@
 ## The project
 GEO Engine measures whether ChatGPT, Claude and Gemini mention a brand, shows the sources they cite, audits the brand's website and helps build citable content. The bundled demo data is about Contoso AI, an invented company. Real monitoring runs against `targets/geo-engine` (this project itself).
 
+If a file `PRO.md` exists, read it first: it holds the plan for that repository and overrides the plan in TASKS.md.
+
 ## Where things are
 - `data/`: demo data and `monitoring_settings.json`; checked against `schemas/` by `scripts/validate_data.py`
 - `data/demo_site/crawl.json`: invented crawl; `scripts/build_demo_audit.py` turns it into the demo audit
