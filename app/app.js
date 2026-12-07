@@ -797,24 +797,27 @@
       const named = typeof a.named === 'boolean' ? a.named : /^[cm]/.test(code);
       return { question_id: qid, engine: a.engine, timestamp: (a.date || '2026-01-01') + 'T00:00:00Z', answer_text: a.text || '', mentioned: named ? 1 : 0, cited_urls: Array.isArray(a.cited) ? a.cited : [], variant: 0 };
     })), []);
+    // Answers for every question: from checks in the browser or loaded from a
+    // GitHub run. The demo keeps answer texts for a few questions only.
+    const FULL_ANSWERS = mode === 'own' && RUN_ROWS.length > 0;
     const INS = RUN_ROWS.length ? {
       personas: MONITOR.personaStats(D.questions, D.demo.results || {}, PERSONAS),
       site: MONITOR.ownSiteUse(RUN_ROWS, BRAND.domain),
-      missed: HAS_RUNS ? MONITOR.missedCompetitors(RUN_ROWS, BRAND_NAMES, COMPETITORS,
+      missed: FULL_ANSWERS ? MONITOR.missedCompetitors(RUN_ROWS, BRAND_NAMES, COMPETITORS,
         { exclude: D.categories.reduce((a, c) => a.concat([c.label_en, c.label_de], c.keywords || []), []) }) : [],
     } : null;
     if (INS) {
       const last = RUN_ROWS.reduce((m, r) => r.timestamp > m ? r.timestamp : m, '');
       INS.last = last;
       INS.counts = MONITOR.nameCounts(RUN_ROWS, BRAND_NAMES, COMPETITORS);
-      INS.sources = HAS_RUNS ? MONITOR.topSources(RUN_ROWS, BRAND.domain) : [];
+      INS.sources = FULL_ANSWERS ? MONITOR.topSources(RUN_ROWS, BRAND.domain) : [];
       INS.gaps = MONITOR.sourceGaps(RUN_ROWS, BRAND_NAMES, COMPETITORS, BRAND.domain);
       INS.enginesRan = [...new Set(RUN_ROWS.map(r => r.engine))];
       INS.findings = MONITOR.findings({ personas: INS.personas, site: INS.site, missed: INS.missed, counts: INS.counts, sources: INS.sources, gaps: INS.gaps,
-        daysSinceCheck: HAS_RUNS && last ? Math.floor((Date.now() - Date.parse(last)) / 86400000) : null, enginesRan: INS.enginesRan })
+        daysSinceCheck: FULL_ANSWERS && last ? Math.floor((Date.now() - Date.parse(last)) / 86400000) : null, enginesRan: INS.enginesRan })
         // The demo keeps answer texts for a few questions only, so counts from them
         // would contradict the totals; show only what is based on every question.
-        .filter(f => HAS_RUNS || f.kind !== 'competitorAhead');
+        .filter(f => FULL_ANSWERS || f.kind !== 'competitorAhead');
     }
     // Latest stored answer per question and engine, for the "site used, brand not named" note.
     const LATEST_ROW = {};
@@ -1128,14 +1131,17 @@
       qs.forEach(q => ran.forEach(e => { const k = status(q, e.id).k; if (k === 'cited' || k === 'mentioned') { named++; total++; } else if (k === 'absent') total++; }));
       const stat = (v, t) => '<div class="rp-stat"><b>' + esc(v) + '</b><span>' + esc(t) + '</span></div>';
       const P = INS.personas.filter(p => p.asked);
+      const shown = INS.findings.filter(f => ['stale', 'missed', 'oneEngine'].indexOf(f.kind) === -1);
       const cell = (q, e) => { const k = status(q, e.id).k; return '<td class="rp-' + k + '">' + esc(l.dot[k] || '–') + '</td>'; };
       return '<div class="rp"><div class="rp-bar no-print"><button class="btn plain" ' + click(() => set({ report: false })) + '>' + esc(R.close) + '</button>' +
         '<span class="s13 muted">' + esc(R.hint) + '</span><button class="btn" ' + click(() => window.print()) + '>' + ic('download', 15) + esc(R.print) + '</button></div>' +
         '<article class="rp-page"><header><span class="rp-kicker">' + esc(R.kicker) + '</span><h1>' + esc(R.title(b)) + '</h1>' +
         '<p class="rp-meta">' + esc(R.meta(last ? day(last) : '–', ran.map(e => e.name).join(', '), qs.length)) + '</p></header>' +
         '<section><div class="rp-stats">' + stat(pct(named, total) + ' %', R.sVis(named, total)) + (INS.site.cited ? stat(String(INS.site.cited), R.sSite(BRAND.domain, INS.site.named)) : '') +
-        (HAS_RUNS && INS.counts.competitors[0] && INS.counts.competitors[0].answers ? stat(INS.counts.competitors[0].name, R.sComp(INS.counts.competitors[0].answers)) : '') + '</div></section>' +
-        (INS.findings.length ? '<section><h2>' + esc(R.hFind) + '</h2><ol>' + INS.findings.filter(f => ['stale', 'missed', 'oneEngine'].indexOf(f.kind) === -1).map(f => '<li>' + esc(findText(f)) + '</li>').join('') + '</ol></section>' : '') +
+        (FULL_ANSWERS && INS.counts.competitors[0] && INS.counts.competitors[0].answers ? stat(INS.counts.competitors[0].name, R.sComp(INS.counts.competitors[0].answers)) : '') + '</div></section>' +
+        reportProgress(R, b) +
+        (shown.length ? '<section><h2>' + esc(R.hFind) + '</h2><ol>' + shown.map(f => '<li>' + esc(findText(f)) + '</li>').join('') + '</ol></section>' : '') +
+        reportNext(R, b) +
         (P.length ? '<section><h2>' + esc(R.hPersona) + '</h2><table><thead><tr><th>' + esc(R.colGroup) + '</th><th>' + esc(R.colNamed) + '</th></tr></thead><tbody>' +
           P.map(p => '<tr><td>' + esc(p.name || l.ui.insNoPersona) + '</td><td>' + esc(l.ui.insOf(p.named, p.asked)) + '</td></tr>').join('') + '</tbody></table></section>' : '') +
         '<section><h2>' + esc(R.hQuestions) + '</h2><table class="rp-q"><thead><tr><th>' + esc(R.colQuestion) + '</th>' + ran.map(e => '<th>' + esc(e.name) + '</th>').join('') + '<th>' + esc(R.colComp) + '</th></tr></thead><tbody>' +
@@ -1143,6 +1149,34 @@
         (INS.sources.length ? '<section><h2>' + esc(R.hSources) + '</h2><table><thead><tr><th>' + esc(R.colSource) + '</th><th>' + esc(R.colAnswers) + '</th></tr></thead><tbody>' +
           INS.sources.slice(0, 8).map(x => '<tr><td>' + esc(x.domain) + '</td><td>' + x.answers + '</td></tr>').join('') + '</tbody></table></section>' : '') +
         '<section><h2>' + esc(R.hMethod) + '</h2><p class="rp-small">' + esc(R.method) + '</p></section></article></div>';
+    }
+    // Monthly report for a client (TASKS.md): change since the previous check,
+    // pages published with their before / after, and the next three steps.
+    function reportProgress(R, b) {
+      const l = L();
+      const T = trendData({ nowPct: 0 });
+      let since = '';
+      if (T.CI && T.CI.length > 1) {
+        const p = T.CI[T.CI.length - 2], n = T.CI[T.CI.length - 1];
+        since = R.since(p.week.slice(-2).replace(/^0/, ''), p.rate, n.rate, !CORE.intervalsOverlap(p, n));
+      } else if (mode === 'own') since = R.sinceFirst;
+      const own = (D.demo.pieces || []).filter(p => p.date);
+      const done = own.map(p => {
+        const eff = MONITOR.pieceEffect(RUN_ROWS, p.qs, p.date);
+        return '<li>' + esc(R.done(p[state.lang] || p.en || p.de || '', p.date, l.ui.pub.ba(eff.before.named, eff.before.total, eff.after.named, eff.after.total))) + '</li>';
+      });
+      return (since ? '<section><h2>' + esc(R.hSince) + '</h2><p>' + esc(since) + '</p></section>' : '') +
+        (mode === 'own' ? '<section><h2>' + esc(R.hDone) + '</h2>' + (done.length ? '<ul>' + done.join('') + '</ul>' : '<p>' + esc(R.doneNone) + '</p>') + '</section>' : '');
+    }
+    function reportNext(R, b) {
+      const qText = id => { const q = QUESTIONS.find(x => x.id === id); return q ? q.text : ''; };
+      const todo = INS.findings.filter(f => R.todo[f.kind]).slice(0, 3).map(f => {
+        const t = f.kind === 'personaZero' ? R.todo.personaZero(f.name, f.question ? qText(f.question) : '')
+          : f.kind === 'siteUnnamed' ? R.todo.siteUnnamed(BRAND.domain, b)
+          : f.kind === 'competitorAhead' ? R.todo.competitorAhead(f.name) : R.todo[f.kind](f.domain, b);
+        return '<li>' + esc(t) + '</li>';
+      });
+      return todo.length ? '<section><h2>' + esc(R.hNext) + '</h2><ol>' + todo.join('') + '</ol></section>' : '';
     }
     function findText(f) {
       const F = L().ui.find; const b = BRAND.short;

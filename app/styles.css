@@ -932,7 +932,8 @@ button.ins-row:hover { background: var(--hover); }
 .rp-stat { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; }
 .rp-stat b { font-size: 24px; font-weight: 650; }
 .rp-stat span { font-size: 13px; color: var(--muted); }
-.rp-page ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; }
+.rp-page section > p { margin: 0; font-size: 14px; line-height: 1.5; }
+.rp-page ol, .rp-page ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; }
 .rp-page table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .rp-page th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 6px 8px; }
 .rp-page td { border-bottom: 1px solid var(--line2); padding: 7px 8px; vertical-align: top; }

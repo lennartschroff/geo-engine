@@ -138,7 +138,9 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         "answers": {"q1": [answer, dict(answer, engine="gpt")]},
         "cited_sources": [{"name": "dachportal.de", "kind": "portal", "cites": 2, "qs": 1,
                            "present": None, "act": "analyze"}],
-        "trend": [0], "competitors": ["Schmidt Bau"],
+        "trend": [0, 50], "competitors": ["Schmidt Bau"],
+        "trend_ci": [{"week": "2026-W48", "n": 2, "k": 0, "rate": 0, "lo": 0, "hi": 66},
+                     {"week": "2026-W49", "n": 2, "k": 1, "rate": 50, "lo": 9, "hi": 91}],
     }
     path = tmp_path / "monitoring-results.zip"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
@@ -152,6 +154,13 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         page.locator(".nav-item").nth(4).click()
         page.locator(".gap-row", has_text="dachportal.de").wait_for()
         assert "Schmidt Bau" in page.locator(".gap-row").first.inner_text()
+        # The monthly report compares with the previous check and lists what was published.
+        page.locator(".nav-item").nth(0).click()
+        page.get_by_role("button", name="Report").click()
+        report = page.locator(".rp-page")
+        report.get_by_text("Since the previous check").wait_for()
+        assert "0 % in week 48, 50 % now" in report.inner_text()  # ranges overlap: not a clear change
+        assert "Nothing published yet" in report.inner_text()
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
