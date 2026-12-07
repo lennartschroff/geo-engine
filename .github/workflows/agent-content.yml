@@ -1,0 +1,92 @@
+# Content agent: once a week, after the Monday check, it writes one answer
+# page for a key question where no assistant names GEO Engine yet, in English
+# and German, and opens a pull request. Published and marked in the app, the
+# next checks show whether the page moves the numbers: the project's own case
+# study, and the same work the service does for clients.
+#
+# Facts only from this repository (README, docs, code, measured results with
+# their date); anything else is written as [placeholder] (CLAUDE.md). Uses
+# Claude Opus on the owner's subscription (CLAUDE_CODE_OAUTH_TOKEN), because
+# the writing eval on 2026-12-07 showed Sonnet inventing statements. The owner
+# reviews, edits and merges.
+name: "Agent: answer page"
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Mondays 10:00 Berlin (winter), after the 06:00 check
+  workflow_dispatch:
+
+concurrency:
+  group: agent-content
+  cancel-in-progress: false
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Skip while an answer page waits for review
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          open=$(gh pr list --repo "$REPO" --state open --json headRefName \
+            -q '[.[] | select(.headRefName | startswith("claude/guide-"))] | length')
+          if [ "$open" -gt 0 ]; then echo "An answer page waits for review."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
+      - name: Latest monitoring results
+        if: steps.gate.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for id in $(gh run list --repo "$REPO" --workflow monitoring.yml --status success \
+                        --limit 30 --json databaseId -q '.[].databaseId'); do
+            if gh run download "$id" --repo "$REPO" --name monitoring-results --dir results 2>/dev/null; then
+              echo "Results from run $id"; exit 0
+            fi
+          done
+          echo "::error::No monitoring results found."; exit 1
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.gate.outputs.go == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+
+            Write one answer page for GEO Engine's own website and open a pull request.
+            Read CLAUDE.md first and follow it.
+
+            1. Pick the question. results/monitoring_export.json holds the latest answers
+               per key question (targets/geo-engine/questions.json). Take one key question
+               where no assistant names GEO Engine and that no page in app/guides/ answers
+               yet. Prefer questions people ask before choosing a tool.
+            2. Learn the format from the existing pages in app/guides/ (an English page and
+               its German twin, hreflang links, Article and FAQPage JSON-LD, guide.css, the
+               same strict CSP meta tag, no scripts). Write both pages: answer first in the
+               first two sentences, then steps or criteria, a figure, an example, and 3 FAQ
+               entries. Write like a careful human editor, no filler, fixed years.
+            3. Facts: only what this repository shows (README.md, docs/, the code, and the
+               measured results with their date). Name competitors only as the answers do,
+               neutrally. Anything you cannot source here: write [placeholder]. Never invent
+               customers, numbers or quotes.
+            4. Add both pages to app/sitemap.xml and to the answer-page list in README.md.
+            5. Branch claude/guide-<short-slug>, small commits, run bash scripts/check.sh,
+               push, then gh pr create --base main with the title "Answer page: <question>"
+               and a body that names the question, why it was picked (what the assistants
+               answer today) and every [placeholder] the owner must fill.
+          claude_args: |
+            --model claude-opus-5-5
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
