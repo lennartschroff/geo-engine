@@ -14,7 +14,9 @@ latest original answer, re-detected from the stored answer text, or null.
 
 Also exported (all optional in the schema, so older exports still load):
 - "answers": latest answer text per question/engine/variant (TASKS.md D1),
-  so the app can show it with brand/competitor mentions highlighted.
+  so the app can show it with brand/competitor mentions highlighted. Followed
+  by the answers of the last checks (marked "older": true, short text), so a
+  published page can show before / after; the app shows only the latest one.
 - "competitors": the names used for highlighting and share of voice (D2).
 - "trend_ci": mention rate per ISO week with a 95% Wilson interval (D3);
 - "trend_engines": the same weekly series per assistant (engine id -> list), for the report;
@@ -45,6 +47,11 @@ from monitoring.run_list import load_run_list  # noqa: E402
 
 MAX_ANSWER_CHARS = 6000
 ENGINE_ORDER = ["claude", "gpt", "gemini"]
+# Older answers exported next to the latest ones (see build_history); the same
+# numbers as HISTORY_* in app/monitor.js.
+HISTORY_CHECKS = 8
+HISTORY_MAX_ROWS = 1500
+HISTORY_ANSWER_CHARS = 400
 
 # Best-effort domain -> "kind" classification for cited_sources; an unlisted
 # domain is "portal". Same list as KNOWN_KINDS in app/monitor.js. [heuristic]
@@ -175,6 +182,52 @@ def build_answers(rows: list[sqlite3.Row]) -> dict[str, list[dict]]:
             "cited": json.loads(row["cited_urls"] or "[]"), "named": bool(row["mentioned"]),
         })
     return dict(out)
+
+
+def build_history(rows: list[sqlite3.Row], latest_answers: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    """Older answers (original wording only) per question, marked "older": true,
+    so the app can show how an answer changed after a page was published
+    (before / after, MONITOR.pieceEffect). Per question and assistant: one
+    answer per day, the last HISTORY_CHECKS before the latest one, newest first
+    dropped last when the HISTORY_MAX_ROWS cap is hit. The text is cut short;
+    only the latest answer is read in full."""
+    newest = {(qid, a["engine"]): a["date"] for qid, items in latest_answers.items()
+              for a in items if a["variant"] == 0}
+    per_day: dict[tuple[str, str, str], sqlite3.Row] = {}
+    for row in rows:
+        if "variant" in row.keys() and row["variant"]:
+            continue
+        day = row["timestamp"][:10]
+        key = (row["question_id"], row["engine"], day)
+        if day < newest.get((row["question_id"], row["engine"]), "") and (
+                key not in per_day or row["timestamp"] > per_day[key]["timestamp"]):
+            per_day[key] = row
+    by_pair: dict[tuple[str, str], list[sqlite3.Row]] = defaultdict(list)
+    for (qid, engine, _), row in per_day.items():
+        by_pair[(qid, engine)].append(row)
+    picked: list[sqlite3.Row] = []
+    for items in by_pair.values():
+        picked += sorted(items, key=lambda r: r["timestamp"], reverse=True)[:HISTORY_CHECKS]
+    picked = sorted(picked, key=lambda r: r["timestamp"], reverse=True)[:HISTORY_MAX_ROWS]
+    out: dict[str, list[dict]] = defaultdict(list)
+    for row in sorted(picked, key=lambda r: (r["question_id"], r["timestamp"],
+                                             ENGINE_ORDER.index(r["engine"]) if r["engine"] in ENGINE_ORDER else 9)):
+        text = row["answer_text"]
+        out[row["question_id"]].append({
+            "engine": row["engine"], "variant": 0, "model": row["model"], "date": row["timestamp"][:10],
+            "prompt": row["question_text"] if "question_text" in row.keys() else None,
+            "text": text[:HISTORY_ANSWER_CHARS] + ("…" if len(text) > HISTORY_ANSWER_CHARS else ""),
+            "cited": json.loads(row["cited_urls"] or "[]"), "named": bool(row["mentioned"]), "older": True,
+        })
+    return dict(out)
+
+
+def merge_answers(latest: dict[str, list[dict]], history: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    """Latest answers first, then the older ones; the app tells them apart by "older"."""
+    out = {qid: list(items) for qid, items in latest.items()}
+    for qid, items in history.items():
+        out.setdefault(qid, []).extend(items)
+    return out
 
 
 def build_results(latest: dict[tuple[str, str], sqlite3.Row], own_domain: str,
@@ -308,6 +361,7 @@ def main() -> int:
     originals = [r for r in rows if "variant" not in r.keys() or r["variant"] == 0]
     latest = latest_per_question_engine(originals or rows)
     trend = build_trend(rows)
+    latest_answers = build_answers(rows)
     export = {
         "_comment": "Exported from monitoring/runs.sqlite by scripts/export_monitoring.py — "
                     "real data, not demo data. 'r' codes: c=cited, m=mentioned, a=absent, n=not run for that engine.",
@@ -316,7 +370,7 @@ def main() -> int:
         "trend": [w["rate"] for w in trend],
         "trend_ci": trend,
         "trend_engines": build_trend_engines(rows),
-        "answers": build_answers(rows),
+        "answers": merge_answers(latest_answers, build_history(rows, latest_answers)),
         "competitors": competitors,
         # Brand, topics and questions the results refer to, so the app can
         # show them in own-brand mode (result ids only make sense with these).

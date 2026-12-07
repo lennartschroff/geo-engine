@@ -17,6 +17,7 @@ GEO Engine measures whether ChatGPT, Claude and Gemini mention a brand, shows th
 - `tests/ui/`: Playwright clicks through every page (CI job `ui`; skipped locally without Playwright)
 - Writing (articles, page rewrites) uses Claude Opus with thinking (`WRITE_CFG` in `app/app.js`); monitoring stays on the cheaper model
 - Writing briefs (`POLISH_PROMPT` in `app/core.js`, `pageRewritePrompt` in `app/monitor.js`): change them only with `node scripts/eval_writing.js` before and after. Try variants with the cheap default (Sonnet, 4 articles, about $0.10); `--opus --cases 5` (about $0.70) only for the final check
+- Agents on GitHub (build, review, answer page, `@claude`): `docs/AGENTS.md`. They work on branches `claude/...` and open pull requests; `main` takes only pull requests with green checks, and the owner merges
 - Every call from the app to an assistant goes through `aiCall` in `app/app.js` (it adds the estimated cost to the monthly total); don't call `MONITOR.callEngine` directly
 
 ## Rules

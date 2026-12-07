@@ -759,7 +759,11 @@
     const D = FOCUS ? focusData(ALL_D, FOCUS) : ALL_D;
     const FOCUS_CAT = FOCUS ? ALL_D.categories.find(c => c.id === FOCUS) : null;
     const BRAND = D.brand;
-    const ANSWERS = (D.demo && D.demo.answers) || {};
+    // Exports carry older answers too (marked "older", for before / after of a
+    // published page): they feed RUN_ROWS, but only the latest are shown as answers.
+    const ALL_ANSWERS = (D.demo && D.demo.answers) || {};
+    const ANSWERS = {};
+    Object.keys(ALL_ANSWERS).forEach(qid => { ANSWERS[qid] = (ALL_ANSWERS[qid] || []).filter(a => !a.older); });
     // In focus: the product's competitors (or the company's); otherwise all of them.
     const COMPETITORS = FOCUS ? ((D.demo && D.demo.competitors) || []) : mode === 'own' ? competitorsOf(D) : ((D.demo && D.demo.competitors) || []);
     const BRAND_NAMES = (BRAND.aliases && BRAND.aliases.length ? BRAND.aliases : [BRAND.name || BRAND.short]).filter(Boolean);
@@ -793,7 +797,7 @@
     const ENG_CODE_ORDER = ['claude', 'gpt', 'gemini'];
     // Results loaded from a scheduled GitHub run carry the latest answers (with
     // their links) but no raw rows, so those are rebuilt the same way.
-    const RUN_ROWS = HAS_RUNS ? D.runs : Object.keys(ANSWERS).reduce((acc, qid) => acc.concat((ANSWERS[qid] || []).filter(a => !a.variant).map(a => {
+    const RUN_ROWS = HAS_RUNS ? D.runs : Object.keys(ALL_ANSWERS).reduce((acc, qid) => acc.concat((ALL_ANSWERS[qid] || []).filter(a => !a.variant).map(a => {
       const code = ((D.demo.results[qid] || {}).r || '').split(' ')[ENG_CODE_ORDER.indexOf(a.engine)] || '';
       const named = typeof a.named === 'boolean' ? a.named : /^[cm]/.test(code);
       return { question_id: qid, engine: a.engine, timestamp: (a.date || '2026-01-01') + 'T00:00:00Z', answer_text: a.text || '', mentioned: named ? 1 : 0, cited_urls: Array.isArray(a.cited) ? a.cited : [], variant: 0 };
