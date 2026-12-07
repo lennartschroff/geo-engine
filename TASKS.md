@@ -20,7 +20,14 @@ how reversible / how much it touches running behavior.
 - *Writing, Sonnet 5 instead of Opus 5.5* (the 4 articles q8/q2 EN+DE, current brief): Sonnet
   wrote 2.25 unbacked statements per article (Opus 0) and rated lower on flow (2.75 vs 4.0),
   usefulness (3.25 vs 4.0) and concision (3.0 vs 4.0). Stay on Opus.
-- `tests/test_models.py` keeps the weekly checks on cheap models and Opus only in WRITE_CFG.
+- *ChatGPT, gpt-5-mini vs gpt-6.2-sol* (15 key questions): mini searched in 5 of 15 answers and
+  named 1 competitor; gpt-6.2-sol searched in all 15 and named 4. Switched to gpt-6.2-sol
+  ($2/$10 per 1M tokens, about $1.20 a week instead of $0.42).
+- *Gemini with Google Search* (billed key): 14 of 15 answers with sources (125 in total, as many
+  as Claude), none without search. Switched on; about 4 cents a week, searches free up to 5,000
+  a month. Its sources come as Google redirects; the site is read from the title (fixed).
+- Weekly run for one brand now about $1.85 (Claude 0.75, ChatGPT 1.05, Gemini 0.04), cap $2.50.
+- `tests/test_models.py` keeps the weekly checks on the chosen models and Opus only in WRITE_CFG.
 
 **Plan for 2026-12-06 (start here):**
 1. *Owner, 5 minutes:* tick *Settings → Template repository*; mark q1, q4, q9, q11 as
