@@ -473,3 +473,10 @@ describe('competitor sites', () => {
     assert.equal(g[0].kind, 'competitor');
   });
 });
+
+test('geminiSource: a Google grounding redirect becomes the site named in the title', () => {
+  const r = 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZ1';
+  assert.equal(M.geminiSource(r, 'Sophyx.io'), 'https://sophyx.io');
+  assert.equal(M.geminiSource(r, 'Not a domain'), r);
+  assert.equal(M.geminiSource('https://b.org/x', 'other.com'), 'https://b.org/x');
+});

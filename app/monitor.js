@@ -103,7 +103,7 @@
       const u = r.usageMetadata || {};
       return {
         answer_text: ((c.content && c.content.parts) || []).map(p => p.text || '').join(''),
-        cited_urls: (((c.groundingMetadata || {}).groundingChunks) || []).map(g => g.web && g.web.uri).filter(Boolean),
+        cited_urls: [...new Set((((c.groundingMetadata || {}).groundingChunks) || []).map(g => g.web && geminiSource(g.web.uri, g.web.title)).filter(Boolean))],
         usage: { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), searches: 0 },
       };
     }
@@ -117,6 +117,15 @@
       };
     }
     throw new Error('Unknown engine ' + engine);
+  }
+
+  // Grounded Gemini links every source through a Google redirect and puts the
+  // real site's domain in the title (seen 2026-12-07); mirrors
+  // monitoring/run.py gemini_source().
+  function geminiSource(uri, title) {
+    const t = String(title || '').trim().toLowerCase();
+    if (/^https?:\/\/vertexaisearch\.cloud\.google\.com\//i.test(uri || '') && /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(t)) return 'https://' + t;
+    return uri;
   }
 
   // What one call cost, from the tokens the provider reports. Prices per
@@ -877,6 +886,6 @@
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
-    request, parse, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
+    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
 });

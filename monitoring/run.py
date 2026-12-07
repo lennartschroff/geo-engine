@@ -198,10 +198,10 @@ def call_gemini(question_text: str, cfg: dict | None = None) -> dict:
     Without grounding there are no citations (cited_urls stays empty), but
     brand mentions are still detected, at $0 on the free tier.
 
-    The citation-extraction path (annotations on a successful grounded
-    response) is written from the documented response shape and couldn't be
-    verified for real for the reason above; it's defensive (falls back to
-    an empty list rather than crashing).
+    Citations come from the url_citation annotations; their URLs are Google
+    redirects, so gemini_source() takes the domain from the title instead
+    (checked with a billed key on 2026-12-07). Search queries come from the
+    google_search_call steps.
     """
     try:
         from google import genai
@@ -233,17 +233,38 @@ def call_gemini(question_text: str, cfg: dict | None = None) -> dict:
         raise
 
     answer_text = interaction.output_text
-    cited_urls = []
+    cited_urls, search_queries = [], []
     for step in getattr(interaction, "steps", None) or []:
-        if getattr(step, "type", None) != "model_output":
+        kind = getattr(step, "type", None)
+        if kind == "google_search_call":
+            args = getattr(step, "arguments", None) or {}
+            queries = args.get("queries") if isinstance(args, dict) else getattr(args, "queries", None)
+            search_queries += [q for q in queries or [] if isinstance(q, str) and q]
+        if kind != "model_output":
             continue
         for block in getattr(step, "content", None) or []:
             if getattr(block, "type", None) != "text":
                 continue
             for ann in getattr(block, "annotations", None) or []:
                 if getattr(ann, "type", None) == "url_citation" and getattr(ann, "url", None):
-                    cited_urls.append(ann.url)
-    return {"answer_text": answer_text, "cited_urls": cited_urls, "search_queries": []}
+                    url = gemini_source(ann.url, getattr(ann, "title", None))
+                    if url not in cited_urls:
+                        cited_urls.append(url)
+    return {"answer_text": answer_text, "cited_urls": cited_urls, "search_queries": search_queries}
+
+
+_GOOGLE_REDIRECT = re.compile(r"^https?://vertexaisearch\.cloud\.google\.com/", re.I)
+_DOMAIN = re.compile(r"^(?:[a-z0-9-]+\.)+[a-z]{2,}$", re.I)
+
+
+def gemini_source(url: str, title: str | None) -> str:
+    """Grounded Gemini answers link every source through a Google redirect
+    (vertexaisearch.cloud.google.com/grounding-api-redirect/...) and put the
+    real site's domain in the title (seen 2026-12-07). Without this, every
+    answer seemed to cite the same Google host. Mirrored in app/monitor.js."""
+    if _GOOGLE_REDIRECT.match(url or "") and title and _DOMAIN.match(title.strip()):
+        return "https://" + title.strip().lower()
+    return url
 
 
 def call_gpt(question_text: str, cfg: dict | None = None) -> dict:

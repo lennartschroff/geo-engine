@@ -195,6 +195,21 @@ class TestCallGemini:
             result = run_module.call_gemini("Any question", GROUNDED)
         assert result == {"answer_text": "The answer.", "cited_urls": ["https://example.com/a"], "search_queries": []}
 
+    def test_google_redirects_become_the_cited_site_and_queries_are_kept(self, monkeypatch):
+        monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+        redirect = "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZ"
+        anns = [types.SimpleNamespace(type="url_citation", url=redirect + "1", title="Sophyx.io"),
+                types.SimpleNamespace(type="url_citation", url=redirect + "2", title="sophyx.io"),
+                types.SimpleNamespace(type="url_citation", url=redirect + "3", title="Not a domain")]
+        call = types.SimpleNamespace(type="google_search_call", arguments={"queries": ["brand tracking tools"]})
+        out = types.SimpleNamespace(type="model_output", content=[types.SimpleNamespace(type="text", annotations=anns)])
+        fake_client = Mock()
+        fake_client.interactions.create.return_value = types.SimpleNamespace(output_text="A.", steps=[call, out])
+        with patch("google.genai.Client", return_value=fake_client):
+            result = run_module.call_gemini("Any question", GROUNDED)
+        assert result["cited_urls"] == ["https://sophyx.io", redirect + "3"]
+        assert result["search_queries"] == ["brand tracking tools"]
+
     def test_no_annotations_yields_empty_cited_urls(self, monkeypatch):
         monkeypatch.setenv("GEMINI_API_KEY", "test-key")
         block = types.SimpleNamespace(type="text", annotations=[])
