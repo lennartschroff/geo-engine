@@ -66,6 +66,8 @@ jobs:
               exit 0 ;;
           esac
           echo "branch=$head" >> "$GITHUB_OUTPUT"
+          # Say at once that it started: the work itself takes 5-10 minutes.
+          gh pr comment "$PR" --repo "$REPO" --body "Bin dran. Das dauert etwa 5–10 Minuten; danach schreibe ich hier, was ich gemacht habe."
       - uses: actions/checkout@v7
         if: steps.pr.outputs.branch != ''
         with:
