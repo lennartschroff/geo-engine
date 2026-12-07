@@ -1,0 +1,61 @@
+# Review agent: reads every agent pull request (branches claude/...) and
+# leaves one comment for the owner: what it does, whether it keeps the rules
+# in CLAUDE.md, what is risky, and a verdict. It never pushes, approves or
+# merges; the owner decides.
+#
+# Runs on the owner's Claude subscription (CLAUDE_CODE_OAUTH_TOKEN). Only
+# branches that an agent created in this repository qualify, so pull
+# requests from forks never start it.
+name: "Agent: review"
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+concurrency:
+  group: agent-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: |
+      startsWith(github.event.pull_request.head.ref, 'claude/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR: #${{ github.event.pull_request.number }}
+
+            Review this pull request for the repository owner, who reads German and
+            decides whether to merge. Read CLAUDE.md first, then the diff
+            (gh pr diff ${{ github.event.pull_request.number }}) and the linked issue.
+
+            Check in particular:
+            - Does it do what the issue asks, and nothing beyond it?
+            - CLAUDE.md rules: no new hosts in the CSP, no keys or client data, interface
+              text in English and German (app/i18n.js), app/monitor.js and the Python side
+              changed together, writing briefs only changed with an eval, no paid API calls
+              in tests, small single-topic commits, no Co-Authored-By lines.
+            - Tests that would fail if the change broke; app/data.js rebuilt if data changed.
+            - Bugs: concrete inputs that give a wrong result.
+
+            Post exactly one comment with gh pr comment, in German, at most 15 lines:
+            1. "Was es macht" (2 sentences),
+            2. "Regeln" (ok, or which rule is broken and where),
+            3. "Risiken" (concrete, with file:line; none is a fine answer),
+            4. "Empfehlung": "Mergen", "Mergen nach kleiner Änderung: …" or "Nicht mergen: …".
+            Do not change files, push, approve or merge.
+          claude_args: |
+            --allowedTools "Read,Glob,Grep,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(git log:*),Bash(git diff:*)"
