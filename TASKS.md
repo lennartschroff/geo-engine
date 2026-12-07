@@ -45,6 +45,10 @@ and attributes where a company can still win against its competitors, take them 
 what is learned across companies (actions and their effects, which sources the assistants read
 per industry) stays private, in the clients' private repository. Agents work through issues
 (docs/AGENTS.md); the owner approves and merges.
+0. *Shape of the product:* one engine for every size and budget (solo, startup, larger company),
+   the company type chosen in setup switches questions, report sections and depth (#12 adds the
+   type). Every check, in every segment, feeds the private effect knowledge and source atlas.
+   Library as the fact base (#14), documents and interviews in (#15).
 1. *First segment: startups* (the method is tested there first, then widened): startup setup
    with questions about the startup itself and its category (#12); facts check, what the
    assistants get wrong (#9); winnable questions and slots in the answer (#10); positioning
