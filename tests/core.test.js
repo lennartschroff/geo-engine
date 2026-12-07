@@ -718,3 +718,16 @@ describe('dated article', () => {
     assert.equal(c.answerFirst, true); assert.equal(c.dated, true);
   });
 });
+
+describe('engineChanges', () => {
+  const w = (week, rate, lo, hi) => ({ week, rate, lo, hi });
+  test('compares the last two weeks per assistant and flags clear changes', () => {
+    const out = CORE.engineChanges({
+      gemini: [w('2026-W48', 20, 10, 30), w('2026-W49', 22, 12, 32)],
+      claude: [w('2026-W48', 10, 5, 15), w('2026-W49', 60, 50, 70)],
+      gpt: [w('2026-W49', 40, 30, 50)],
+    }, ['claude', 'gpt', 'gemini']);
+    assert.deepEqual(out.map(c => [c.engine, c.clear]), [['claude', true], ['gemini', false]]);
+  });
+  test('no data gives an empty list', () => { assert.deepEqual(CORE.engineChanges(undefined), []); });
+});
