@@ -58,6 +58,25 @@ Principles:
 - **Any brand.** A brand is a handful of JSON files (or the setup screen in the app).
 - **English and German.** The interface switches languages, and the tracked questions mix both because real users do.
 
+### Built with agents
+
+Most of the day-to-day work is done by Claude agents in GitHub Actions, with the owner deciding
+what is built and what is merged ([docs/AGENTS.md](docs/AGENTS.md)):
+
+- **Build:** takes the next approved issue, builds it on a branch, runs every check (Python,
+  JavaScript and browser tests) and opens a pull request.
+- **Review:** reads every agent pull request against the rules in [CLAUDE.md](CLAUDE.md) and
+  leaves one comment with risks and a recommendation.
+- **Conflicts and replies:** explains a merge conflict in plain words; the owner answers in plain
+  words ("passt", "merge", "lass die Tabelle weg") and the agent acts on it.
+- **Answer page:** every Monday, after the weekly check, it writes a page for a key question
+  where no assistant names GEO Engine yet; the next checks show whether it worked.
+
+`main` only takes pull requests with green checks; agents never merge.
+
+This repository is the open core. Further modules for client work live in a private
+repository and can be shown on request.
+
 ## Try it locally
 
 ```bash
