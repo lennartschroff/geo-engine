@@ -11,6 +11,15 @@ how reversible / how much it touches running behavior.
 
 ## Next session — pick up here
 
+**Done 2026-12-07:** several clients from one private repository (`clients/`, docs/CLIENTS.md);
+the report reads as a monthly client report (since the previous check, what was published with
+before / after, next three steps); findings and sources also for results loaded from GitHub.
+Next for the client report:
+- A "prepared by" line (consultant's name and contact) and the client's logo on the report.
+- Impact page still says "no checks" for results loaded from GitHub (`viewImpact`, HAS_RUNS);
+  use FULL_ANSWERS there too and keep the before / after per published page.
+- From the Monday run on 2026-12-14, ChatGPT (gpt-6.2-sol) and Gemini with search are in the data.
+
 **Measured 2026-12-07: the cheaper models lose quality, so both stay as they are** (about $0.40):
 - *Monitoring, Haiku 5.5 instead of Sonnet 5* (15 key questions, compared with the Sonnet run the
   same day): Haiku named 6 competitors where Sonnet named 13, ran no search on 2 questions, and
