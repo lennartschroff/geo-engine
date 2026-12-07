@@ -382,7 +382,9 @@
       step: edit ? 1 : 0, edit: !!edit, name: b.name || '', website: about.website || b.domain || '', offer: about.offer || '', where: about.where || b.city || '',
       err: '', sugg: null, picked: [], comps: [], newQ: {}, newComp: '', busy: false, token: 0, note: '', keyDraft: {}, keyMsg: {}, more: false,
       personas: null, pOn: [], topics: [], qFor: '',
+      products: edit && own ? (own.categories || []).filter(c => c.page).map(c => ({ name: c.label_en, page: c.page })) : [],
     };
+    if (!OB.products.length) OB.products.push({ name: '', page: '' });
     // Editing keeps the personas, topics and questions, so nothing is asked again unless changed.
     if (edit && own && Array.isArray(own.personas) && own.personas.length) {
       OB.personas = own.personas.map(p => Object.assign({}, p));
@@ -426,13 +428,30 @@
   const personaSig = () => JSON.stringify(activePersonas().map(p => [p.id, p.name.trim(), p.lang]));
   const firstKey = () => ['gemini', 'claude', 'gpt'].find(x => KEYS[x]);
   const company = () => ({ name: OB.name.trim(), website: OB.website.trim(), offer: OB.offer.trim(), where: OB.where.trim() });
-  const companySig = () => JSON.stringify([OB.name, OB.website, OB.offer, OB.where].map(x => String(x || '').trim().toLowerCase()));
+  const companySig = () => JSON.stringify([OB.name, OB.website, OB.offer, OB.where].map(x => String(x || '').trim().toLowerCase()).concat([obProducts().map(p => p.name.toLowerCase())]));
+  // A page address as typed: full URL, or a bare domain; anything else is dropped.
+  function normalizePage(v) {
+    const t = String(v || '').trim();
+    if (/^https?:\/\//i.test(t)) return t;
+    return /^[\w.-]+\.[a-z]{2,}/i.test(t) ? 'https://' + t : '';
+  }
+  // The products typed in setup (name, optional page); rows without a name are ignored.
+  const obProducts = () => (OB.products || []).map(p => ({ name: String(p.name || '').trim().slice(0, 80), page: normalizePage(p.page) })).filter(p => p.name);
+  // Products are topics of their own. Fresh suggestions are replaced by them;
+  // when editing (keepOthers) the company's other topics stay.
+  function withProducts(topics, keepOthers) {
+    const prods = obProducts();
+    if (!prods.length) return topics;
+    const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+    const mine = prods.map(p => { const t = topics.find(x => same(x.label, p.name)); return { label: p.name, keywords: t && t.keywords.length ? t.keywords : [p.name.toLowerCase()], page: p.page || undefined }; });
+    return mine.concat(keepOthers ? topics.filter(t => !prods.some(p => same(t.label, p.name))) : []);
+  }
   function obSimplePersonas(note) {
     OB.token++;
     OB.busy = false;
     OB.personas = MONITOR.templatePersonas(uiLang());
     OB.pOn = [true];
-    OB.topics = [{ label: MONITOR.offerSubject(company().offer), keywords: [] }];
+    OB.topics = withProducts([{ label: MONITOR.offerSubject(company().offer), keywords: [] }]);
     OB.note = note;
     renderOnboarding();
   }
@@ -471,7 +490,7 @@
     OB.busy = false;
     OB.personas = res.personas;
     OB.pOn = res.personas.map(() => true);
-    OB.topics = res.topics.length ? res.topics : [{ label: MONITOR.offerSubject(company().offer), keywords: [] }];
+    OB.topics = withProducts(res.topics.length ? res.topics : [{ label: MONITOR.offerSubject(company().offer), keywords: [] }]);
     OB.comps = res.competitors.slice();
     renderOnboarding();
   }
@@ -509,7 +528,7 @@
   function obFinish(check) {
     const c = company();
     const used = {};
-    const topics = (OB.topics && OB.topics.length ? OB.topics : [{ label: MONITOR.offerSubject(c.offer), keywords: [] }]);
+    const topics = withProducts(OB.topics && OB.topics.length ? OB.topics : [{ label: MONITOR.offerSubject(c.offer), keywords: [] }], true);
     const cats = topics.map(t => {
       let id = CORE.slugify(t.label) || 'topic'; let n = 2;
       while (used[id]) id = (CORE.slugify(t.label) || 'topic') + '-' + n++;
@@ -517,7 +536,7 @@
       // Editing keeps a topic's product page and competitors.
       const old = OB.edit && own ? (own.categories || []).find(x => x.id === id || x.label_en === t.label) : null;
       return Object.assign({ id, label_en: t.label, label_de: t.label, keywords: t.keywords.length ? t.keywords : [t.label.toLowerCase()] },
-        old && old.page ? { page: old.page } : {}, old && old.competitors && old.competitors.length ? { competitors: old.competitors } : {});
+        t.page ? { page: t.page } : old && old.page ? { page: old.page } : {}, old && old.competitors && old.competitors.length ? { competitors: old.competitors } : {});
     });
     const catFor = label => (cats.find(x => x.label_en === label) || cats[0]).id;
     // Editing: a question that stays keeps its id, so its answers, drafts and
@@ -611,7 +630,12 @@
     } else if (OB.step === 1) {
       body = '<div class="ob-card"><h1>' + esc(T.s1Title) + '</h1><p class="muted">' + esc(T.s1Text) + '</p>' +
         '<div class="ob-form">' + field('ob-name', T.name, 'name', T.namePh) + field('ob-web', T.website, 'website', T.websitePh, T.websiteHint) +
-        field('ob-offer', T.offer, 'offer', T.offerPh, T.offerHint) + field('ob-where', T.where, 'where', T.wherePh) + '</div>' + err +
+        field('ob-offer', T.offer, 'offer', T.offerPh, T.offerHint) + field('ob-where', T.where, 'where', T.wherePh) + '</div>' +
+        '<div class="ob-prods"><b class="s14">' + esc(T.prods) + '</b><span class="small muted">' + esc(T.prodsText) + '</span>' +
+        OB.products.map((p, i) => '<div class="prod-row ob-prod"><label class="s13" for="ob-prod-n-' + i + '"><span>' + esc(T.prodName) + '</span><input id="ob-prod-n-' + i + '" type="text" maxlength="80" placeholder="' + esc(T.prodNamePh) + '" value="' + esc(p.name) + '" ' + attr('input', e => { p.name = e.target.value; }) + '></label>' +
+          '<label class="s13" for="ob-prod-p-' + i + '"><span>' + esc(T.prodPage) + '</span><input id="ob-prod-p-' + i + '" type="url" maxlength="300" placeholder="https://…" value="' + esc(p.page) + '" ' + attr('input', e => { p.page = e.target.value; }) + '></label>' +
+          (OB.products.length > 1 ? '<button class="icon" aria-label="' + esc(T.prodRemove(p.name || String(i + 1))) + '" ' + click(() => { OB.products.splice(i, 1); renderOnboarding(); }) + '>' + ic('x', 13) + '</button>' : '') + '</div>').join('') +
+        '<button class="link s13" style="align-self:flex-start" ' + click(() => { OB.products.push({ name: '', page: '' }); renderOnboarding(); const el = document.getElementById('ob-prod-n-' + (OB.products.length - 1)); if (el) el.focus(); }) + '>+ ' + esc(T.prodAdd) + '</button></div>' + err +
         (OB.edit ? '<p class="small" style="color:var(--amber);margin:0">' + esc(T.editNote) + '</p>' : '') +
         nav(T.next, () => obGo(2)) +
         (IS_LOCAL && !OB.edit ? '<div class="ob-dev">' + (MON_INFO && MON_INFO.target ? '<button class="link s13" ' + click(() => { OB = null; useTarget(); }) + '>' + esc(T.devTarget) + '</button>' : '') +
@@ -1117,10 +1141,29 @@
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.overview) + ' · ' + esc(BRAND.short) + '</h1><p>' + esc(l.ui.overviewSub) + '</p></div>' +
         '<div class="actions">' + (INS ? '<button class="btn plain" ' + click(() => set({ report: true })) + '>' + ic('download', 15) + esc(l.ui.report.open) + '</button>' : '') +
         '<button class="btn" ' + click(() => set({ tab: 'write', writeStep: 1, brief: '' })) + '>' + ic('write', 15) + esc(l.ui.actWrite) + '</button></div></div>' +
-        banner + standsOut() + kpis + insights() +
+        banner + standsOut() + kpis + productTable() + insights() +
         '<div class="grid g-main">' + trend + engines + '</div>' +
         '<div class="grid g-main">' + nba + topics + '</div>' +
         heat + callout + '</section>';
+    }
+
+    // Every product side by side: visibility, open gaps, last check. Only with
+    // all products showing and at least two of them; a click puts one in focus.
+    function productTable() {
+      if (FOCUS || CATS.length < 2) return '';
+      const P = L().ui.products; const l = L();
+      const lastOf = ids => RUN_ROWS.filter(r => ids.has(r.question_id)).reduce((m, r) => r.timestamp > m ? r.timestamp : m, '').slice(0, 10);
+      const rows = CATS.map(c => {
+        const st = catStats(c.id); const p = st.answers ? pct(st.hits, st.answers) : null;
+        const last = lastOf(new Set(st.qs.map(q => q.id)));
+        const name = catLabel(c.id);
+        return '<tr data-prod="' + esc(c.id) + '"><th scope="row"><button class="link" data-tt="' + esc(P.open(name)) + '" ' + click(() => { saveFocus(c.id); boot({ tab: state.tab }); }) + '>' + esc(name) + '</button></th>' +
+          '<td class="num">' + (p === null ? '<span class="muted">–</span>' : '<span' + (p < 34 ? ' class="warn"' : '') + '>' + p + '%</span>') + '</td>' +
+          '<td class="num">' + (st.gapQs.length ? '<span class="warn">' + P.gapsN(st.gapQs.length) + '</span>' : '0') + '</td>' +
+          '<td>' + (last ? esc(new Date(last).toLocaleDateString(state.lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) : '<span class="muted">' + esc(P.noCheck) + '</span>') + '</td></tr>';
+      }).join('');
+      return '<div class="panel"><div class="panel-h"><div><h2>' + esc(P.tableTitle) + '</h2><span class="sub">' + esc(P.tableSub) + '</span></div></div>' +
+        '<div class="panel-b" style="overflow-x:auto"><table class="prod-table"><thead><tr><th scope="col">' + esc(P.colProduct) + '</th><th scope="col">' + esc(P.colVis) + '</th><th scope="col">' + esc(P.colGaps) + '</th><th scope="col">' + esc(P.colLast) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
     }
 
     // ---------- What stands out (TASKS.md I4, I9, I10) ----------
@@ -2894,9 +2937,14 @@
       if (!FOCUS_CAT) return '';
       const P = L().ui.products;
       const name = state.lang === 'de' ? (FOCUS_CAT.label_de || FOCUS_CAT.label_en) : (FOCUS_CAT.label_en || FOCUS_CAT.label_de);
+      // "Write a better version" of the product page, one click from here.
+      const known = (D.pages || []).find(x => x.url && MONITOR.samePage(x.url, FOCUS_CAT.page));
+      const g = { url: FOCUS_CAT.page, missing: known ? known.missing : [] };
+      const write = mode === 'own' && !!FOCUS_CAT.page && !!rewriteEngine();
       const page = FOCUS_CAT.page ? '<a class="link" target="_blank" rel="noopener noreferrer" href="' + esc(FOCUS_CAT.page) + '">' + esc(FOCUS_CAT.page.replace(/^https?:\/\//, '').slice(0, 60)) + '</a>' : '';
       return '<div class="focus-bar"><span>' + esc(P.inFocus(name, '')) + (page ? ' ' + esc(P.page) + ': ' + page : '') + '</span>' +
-        '<button class="link s13" style="margin-left:auto" ' + click(() => { saveFocus(null); boot({ tab: state.tab }); }) + '>' + esc(P.showAll) + '</button></div>';
+        (write ? '<button class="btn sm plain" style="margin-left:auto" data-tt="' + esc(L().ui.rewrite.cost(engineName(rewriteEngine()))) + '" ' + click(() => state.rewriteOpen === g.url ? set({ rewriteOpen: null }) : state.rewrites[g.url] ? set({ rewriteOpen: g.url }) : rewritePage(g)) + '>' + ic('write', 13) + esc(state.rewriteOpen === g.url && state.rewrites[g.url] ? L().ui.rewrite.close : state.rewrites[g.url] ? L().ui.rewrite.show : L().ui.rewrite.btn) + '</button>' : '') +
+        '<button class="link s13"' + (write ? '' : ' style="margin-left:auto"') + ' ' + click(() => { saveFocus(null); boot({ tab: state.tab }); }) + '>' + esc(P.showAll) + '</button>' + (write ? rewritePanel(g) : '') + '</div>';
     }
     // Edit products and topics: name, the page that should answer for it, its competitors.
     function productsHtml(enter) {
@@ -2922,8 +2970,8 @@
         const c = own.categories.find(x => x.id === r.id);
         if (!c) return;
         if (clean(r.name)) { c.label_en = clean(r.name); c.label_de = clean(r.name); }
-        const page = clean(r.page);
-        if (/^https?:\/\//i.test(page)) c.page = page; else if (page && /^[\w.-]+\.[a-z]{2,}/i.test(page)) c.page = 'https://' + page; else delete c.page;
+        const page = normalizePage(r.page);
+        if (page) c.page = page; else delete c.page;
         const comps = clean(r.competitors).split(/[,;\n]/).map(clean).filter(Boolean);
         if (comps.length) c.competitors = [...new Set(comps)]; else delete c.competitors;
       });
