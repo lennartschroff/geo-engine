@@ -382,6 +382,24 @@ describe('before / after a published page', () => {
   });
 });
 
+describe('older answers in the export', () => {
+  const run = (day, mentioned, text) => ({ question_id: 'q1', engine: 'claude', variant: 0, model: 'm', question_text: 'Q?', timestamp: day + 'T10:00:00Z', answer_text: text || 'a', cited_urls: [], mentioned });
+  test('buildHistory marks older answers, one per day, without the latest', () => {
+    const rows = [run('2026-11-17', 0, 'x'.repeat(900)), Object.assign(run('2026-11-17', 0, 'later'), { timestamp: '2026-11-17T12:00:00Z' }), run('2026-12-01', 1)];
+    const h = M.buildHistory(rows).q1;
+    assert.deepEqual(h.map(a => [a.date, a.named, a.older]), [['2026-11-17', false, true]]);
+    assert.equal(h[0].text, 'later');
+    assert.equal(M.buildHistory([run('2026-11-17', 0, 'x'.repeat(900)), run('2026-12-01', 1)]).q1[0].text.length, 401);
+  });
+  test('rows rebuilt from the merged answers give a before / after', () => {
+    const rows = [run('2026-11-17', 0), run('2026-12-01', 1)];
+    const answers = M.summarize(rows, { domain: 'x.example', aliases: ['Acme'] }, []).answers.q1;
+    assert.deepEqual(answers.map(a => !!a.older), [false, true]);
+    const back = answers.map(a => ({ question_id: 'q1', engine: a.engine, variant: 0, timestamp: a.date + 'T00:00:00Z', mentioned: a.named ? 1 : 0 }));
+    assert.deepEqual(M.pieceEffect(back, ['q1'], '2026-11-25'), { before: { named: 0, total: 1 }, after: { named: 1, total: 1 } });
+  });
+});
+
 describe('several answers per question in one check', () => {
   const row = (e, check, i, mentioned, cited, ts) => ({ question_id: 'q1', engine: e, variant: 0, check, run_index: i, timestamp: ts || '2026-11-25T10:0' + i + ':00Z', mentioned: mentioned ? 1 : 0, position: mentioned ? 2 : null, cited_urls: cited ? ['acme.de'] : [], answer_text: '' });
   test('named when at least half name the brand; share says how many', () => {

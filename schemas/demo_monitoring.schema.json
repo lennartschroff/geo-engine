@@ -250,7 +250,8 @@
               "description": "Domains the answer linked (as monitor.js and export_monitoring.py write them).",
               "items": { "type": "string" }
             },
-            "named": { "type": "boolean" }
+            "named": { "type": "boolean" },
+            "older": { "type": "boolean", "description": "An earlier answer, kept for before / after of a published page; only the latest one is shown as today's answer." }
           }
         }
       }

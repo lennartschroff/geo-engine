@@ -8,11 +8,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from export_monitoring import (  # noqa: E402
+    HISTORY_CHECKS,
     build_answers,
     build_cited_sources,
+    build_history,
     build_results,
     build_trend,
     latest_per_question_engine,
+    merge_answers,
     wilson,
 )
 
@@ -205,6 +208,61 @@ class TestBuildAnswers:
         assert [(a["engine"], a["variant"], a["text"]) for a in out] == [
             ("claude", 0, "c"), ("gemini", 0, "new"), ("claude", 1, "v")]
         assert out[2]["prompt"] == "Quick question: Q?"
+
+
+class TestBuildHistory:
+    def rows(self):
+        return make_v2_db([
+            {"question_id": "q1", "engine": "claude", "timestamp": "2026-11-17T06", "mentioned": 0, "text": "x" * 900},
+            {"question_id": "q1", "engine": "claude", "timestamp": "2026-11-17T09", "mentioned": 0,
+             "text": "same day, later"},
+            {"question_id": "q1", "engine": "claude", "timestamp": "2026-12-01T06", "mentioned": 1, "text": "now"},
+            {"question_id": "q1", "engine": "claude", "timestamp": "2026-11-10T06", "mentioned": 0, "text": "v",
+             "variant": 1},
+        ])
+
+    def test_older_answers_are_marked_and_short_and_latest_is_not_repeated(self):
+        rows = self.rows()
+        history = build_history(rows, build_answers(rows))["q1"]
+        assert [(a["date"], a["named"], a["older"], a["variant"]) for a in history] == [("2026-11-17", False, True, 0)]
+        assert history[0]["text"] == "same day, later"  # one answer per day, the last one
+
+    def test_text_is_cut(self):
+        rows = make_v2_db([
+            {"question_id": "q1", "engine": "gpt", "timestamp": "2026-11-17T06", "mentioned": 0, "text": "x" * 900},
+            {"question_id": "q1", "engine": "gpt", "timestamp": "2026-12-01T06", "mentioned": 1, "text": "now"},
+        ])
+        assert len(build_history(rows, build_answers(rows))["q1"][0]["text"]) == 401
+
+    def test_cap_per_question_and_assistant(self):
+        days = [f"2026-10-{d:02d}T06" for d in range(1, 21)] + ["2026-12-01T06"]
+        rows = make_v2_db([{"question_id": "q1", "engine": "gpt", "timestamp": t, "mentioned": 0} for t in days])
+        history = build_history(rows, build_answers(rows))["q1"]
+        assert len(history) == HISTORY_CHECKS and history[-1]["date"] == "2026-10-20"
+
+    def test_merged_answers_keep_the_latest_first_with_no_older_flag(self):
+        rows = self.rows()
+        latest = build_answers(rows)
+        merged = merge_answers(latest, build_history(rows, latest))["q1"]
+        assert [a.get("older", False) for a in merged] == [False, False, True]
+        assert merged[0]["date"] == "2026-12-01"
+
+    def test_export_has_an_answer_before_and_after_a_publication_date(self, tmp_path, monkeypatch):
+        import export_monitoring as em
+        db = tmp_path / "r.sqlite"
+        conn = sqlite3.connect(db)
+        conn.execute(V2_SCHEMA)
+        for ts, m in (("2026-11-17T06:00:00+00:00", 0), ("2026-12-01T06:00:00+00:00", 1)):
+            conn.execute("INSERT INTO runs VALUES ('q1','claude','m',0,?,NULL,?,1,'[]','GEO Engine answer',0,NULL)",
+                         (ts, m))
+        conn.commit()
+        conn.close()
+        out = tmp_path / "out.json"
+        monkeypatch.setattr(sys, "argv", ["x", "--db", str(db), "--out", str(out), "--target", "targets/geo-engine"])
+        assert em.main() == 0
+        answers = json.loads(out.read_text())["answers"]["q1"]
+        assert [(a["date"], a["named"], bool(a.get("older"))) for a in answers] == [
+            ("2026-12-01", True, False), ("2026-11-17", False, True)]
 
 
 class TestExportMain:

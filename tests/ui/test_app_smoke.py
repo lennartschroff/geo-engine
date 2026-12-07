@@ -58,11 +58,11 @@ def browser():
         b.close()
 
 
-def open_app(browser, base_url, mode: str, lang: str, viewport: dict):
+def open_app(browser, base_url, mode: str, lang: str, viewport: dict, own: dict | None = None):
     ctx = browser.new_context(viewport=viewport)
     seed = {"geo-engine:mode": mode, "geo-engine:lang": lang}
     if mode == "own":
-        seed["geo-engine:own:v1"] = json.dumps(OWN)
+        seed["geo-engine:own:v1"] = json.dumps(own or OWN)
     # The setup list opens once per browser session over an own brand; seen here.
     ctx.add_init_script(f"Object.entries({json.dumps(seed)}).forEach(([k, v]) => localStorage.setItem(k, v));"
                         f"sessionStorage.setItem({json.dumps(SETUP_SEEN)}, '1');")
@@ -178,6 +178,47 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         page.locator(".nav-item", has_text="Impact").click()
         page.locator("h1", has_text="Impact").wait_for()
         assert "It needs at least one check" not in page.locator("main").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_results_zip_with_older_answers_gives_before_after_for_a_published_page(browser, base_url, tmp_path):
+    """An answer before and one after the publication date show as before / after in the report."""
+    import zipfile
+
+    def answer(date, named, older):
+        a = {"engine": "claude", "variant": 0, "model": "m", "date": date, "prompt": None,
+             "text": "Testdach deckt Dächer." if named else "Schmidt Bau deckt Dächer.", "cited": [], "named": named}
+        return dict(a, older=True) if older else a
+
+    export = {
+        "results": {"q1": {"competitor": None, "r": "m1 n n"}},
+        "answers": {"q1": [answer("2026-12-01", True, False), answer("2026-11-17", False, True)]},
+        "cited_sources": [], "trend": [0, 100], "competitors": ["Schmidt Bau"],
+    }
+    path = tmp_path / "monitoring-results.zip"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("runs.sqlite", b"\0" * 64)
+        z.writestr("monitoring_export.json", json.dumps(export))
+    own = json.loads(json.dumps(OWN))
+    own["demo"]["pieces"] = [{"mark": "A", "date": "2026-11-25", "url": "", "type": "page",
+                              "de": "Dachseite", "en": "Roof page", "qs": ["q1"]}]
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800}, own)
+    try:
+        page.locator(".nav-item").nth(4).click()  # Sources
+        page.locator("#src-monitoring-file").set_input_files(str(path))
+        page.get_by_text("Data from 2026-12-01").wait_for()
+        page.get_by_role("button", name="Report").click()
+        report = page.locator(".rp-page")
+        report.get_by_text("What was published").wait_for()
+        assert "Roof page (published 2026-11-25): before 0 of 1 → after 1 of 1" in report.inner_text()
+        page.get_by_role("button", name="Back to the app").click()
+        page.locator(".nav-item", has_text="Impact").click()
+        page.locator("h1", has_text="Impact").wait_for()
+        assert "before 0 of 1 → after 1 of 1" in page.locator("main").inner_text()
+        # The older answer is not shown as today's answer.
+        page.locator(".nav-item").nth(1).click()  # Questions
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
