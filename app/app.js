@@ -325,6 +325,7 @@
   const POLISH_AI = { busy: null, for: null, error: null, token: 0 };
   const REWRITE_AI = { busy: null, for: null, error: null, token: 0 };
   const CLAIM_AI = { busy: null, for: null, error: null, token: 0 };
+  const FACT_AI = { busy: null, done: 0, total: 0, error: null, token: 0 };
   window.addEventListener('beforeunload', e => { if (RUN.status === 'running') { e.preventDefault(); e.returnValue = ''; } });
 
   const MONITOR = window.GEO_MONITOR;
@@ -374,6 +375,7 @@
   let OB = null;          // guide state while it is open
   let AUTO_CHECK = false; // start a check right after the guide hands over to the app
   const GUIDE_WEEKLY = 'https://github.com/lennartschroff/geo-engine/blob/main/docs/WEEKLY_CHECKS.md';
+  let AUTO_FACTS = false; // check the latest answers against the website facts once a check has finished
   let AUTO_SITE = false;  // read the website once the guide is done (free with Gemini)
   function startOnboarding(edit) {
     const b = edit && own ? own.brand : {};
@@ -818,7 +820,7 @@
       INS.sources = FULL_ANSWERS ? MONITOR.topSources(RUN_ROWS, BRAND.domain) : [];
       INS.gaps = MONITOR.sourceGaps(RUN_ROWS, BRAND_NAMES, COMPETITORS, BRAND.domain);
       INS.enginesRan = [...new Set(RUN_ROWS.map(r => r.engine))];
-      INS.findings = MONITOR.findings({ personas: INS.personas, site: INS.site, missed: INS.missed, counts: INS.counts, sources: INS.sources, gaps: INS.gaps,
+      INS.findings = MONITOR.findings({ factWrong: mode === 'own' && own && own.factCheck ? own.factCheck.wrong.length : 0, personas: INS.personas, site: INS.site, missed: INS.missed, counts: INS.counts, sources: INS.sources, gaps: INS.gaps,
         daysSinceCheck: FULL_ANSWERS && last ? Math.floor((Date.now() - Date.parse(last)) / 86400000) : null, enginesRan: INS.enginesRan })
         // The demo keeps answer texts for a few questions only, so counts from them
         // would contradict the totals; show only what is based on every question.
@@ -850,7 +852,7 @@
       libCat: 'all', libType: 'all', writeStep: 1, allBlocks: false, selectedQ: DEFAULT_Q,
       brief: '', newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
-      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, claims: {}, products: null,
+      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factEdit: null, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, claims: {}, products: null,
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false,
       // Redesign: overlays, filters, sorting. Not persisted.
@@ -1152,7 +1154,7 @@
         (FULL_ANSWERS && INS.counts.competitors[0] && INS.counts.competitors[0].answers ? stat(INS.counts.competitors[0].name, R.sComp(INS.counts.competitors[0].answers)) : '') + '</div></section>' +
         reportProgress(R, b) +
         (shown.length ? '<section><h2>' + esc(R.hFind) + '</h2><ol>' + shown.map(f => '<li>' + esc(findText(f)) + '</li>').join('') + '</ol></section>' : '') +
-        reportNext(R, b) +
+        reportNext(R, b) + reportFacts(b) +
         (P.length ? '<section><h2>' + esc(R.hPersona) + '</h2><table><thead><tr><th>' + esc(R.colGroup) + '</th><th>' + esc(R.colNamed) + '</th></tr></thead><tbody>' +
           P.map(p => '<tr><td>' + esc(p.name || l.ui.insNoPersona) + '</td><td>' + esc(l.ui.insOf(p.named, p.asked)) + '</td></tr>').join('') + '</tbody></table></section>' : '') +
         '<section><h2>' + esc(R.hQuestions) + '</h2><table class="rp-q"><thead><tr><th>' + esc(R.colQuestion) + '</th>' + ran.map(e => '<th>' + esc(e.name) + '</th>').join('') + '<th>' + esc(R.colComp) + '</th></tr></thead><tbody>' +
@@ -1220,6 +1222,13 @@
       return (since ? '<section><h2>' + esc(R.hSince) + '</h2><p>' + esc(since) + '</p></section>' : '') + engTable +
         (mode === 'own' ? '<section><h2>' + esc(R.hDone) + '</h2>' + (done.length ? '<ul>' + done.join('') + '</ul>' : '<p>' + esc(R.doneNone) + '</p>') + '</section>' : '');
     }
+    function reportFacts(b) {
+      const X = L().ui.facts; const fc = own && own.factCheck;
+      if (mode !== 'own' || !fc) return '';
+      return '<section class="rp-facts"><h2>' + esc(X.reportH) + '</h2>' + (fc.wrong.length
+        ? '<ol>' + fc.wrong.map(w => '<li>' + esc(X.says(engineName(w.engine), factQuestion(w.qid))) + ': “' + esc(w.statement) + '”<span class="rp-sub">' + esc(X.contradicts) + ' ' + esc(w.factText) + (w.url ? ' (' + esc(w.url.replace(/^https?:\/\//, '')) + ')' : '') + '</span></li>').join('') + '</ol>'
+        : '<p>' + esc(X.reportNone(b)) + '</p>') + '</section>';
+    }
     function reportNext(R, b) {
       const qText = id => { const q = QUESTIONS.find(x => x.id === id); return q ? q.text : ''; };
       const todo = INS.findings.filter(f => R.todo[f.kind]).slice(0, 3).map(f => {
@@ -1236,7 +1245,7 @@
       return f.kind === 'stale' ? F.stale(f.days) : f.kind === 'personaZero' ? F.personaZero(f.name, f.asked, b) : f.kind === 'siteUnnamed' ? F.siteUnnamed(f.cited, f.named, BRAND.domain, b)
         : f.kind === 'competitorAhead' ? F.competitorAhead(f.name, f.answers, f.brand, b) : f.kind === 'topSource' ? F.topSource(f.domain, f.answers, f.of)
           : f.kind === 'sourceGap' ? F.sourceGap(f.domain, f.answers, f.named, f.rival, f.rivalAnswers, b)
-          : f.kind === 'missed' ? F.missed(f.name, f.answers) : f.kind === 'oneEngine' ? F.oneEngine(engName(f.engine)) : '';
+          : f.kind === 'factWrong' ? F.factWrong(f.count, b) : f.kind === 'missed' ? F.missed(f.name, f.answers) : f.kind === 'oneEngine' ? F.oneEngine(engName(f.engine)) : '';
     }
     function standsOut() {
       if (!INS || !INS.findings.length) return '';
@@ -1249,6 +1258,7 @@
         if (f.kind === 'siteUnnamed') { text = findText(f); acts = f.question ? act(F.seeAnswer, () => openQuestion(f.question)) : ''; }
         if (f.kind === 'competitorAhead') { text = findText(f); acts = act(F.seeQuestions, () => set({ tab: 'questions', scope: 'all', qSel: -1 })); }
         if (f.kind === 'topSource' || f.kind === 'sourceGap') { text = findText(f); acts = act(F.seeSources, () => set({ tab: 'sources' })); }
+        if (f.kind === 'factWrong') { text = findText(f); acts = act(F.seeFacts, () => set({ tab: 'website' }), true); }
         if (f.kind === 'missed') { text = findText(f); acts = act(F.add, () => addCompetitor(f.name)); }
         if (f.kind === 'oneEngine') { text = findText(f); acts = act(F.connect, () => set({ tab: 'runs' })); }
         return '<li class="find"><span class="find-dot find-' + f.kind + '" aria-hidden="true"></span><span class="find-t">' + esc(text) + '</span><span class="find-a">' + acts + '</span></li>';
@@ -1570,10 +1580,10 @@
       const devLoad = IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(W.dev) + '</summary>' + ownHint('python scripts/audit_crawl.py --base https://yoursite.com\npython scripts/audit_findings.py\npython scripts/score_pages.py', l.webHint) + loadPageScoresCard('web-audit-file') + '</details>' : '';
       const emptyOwn = '<div class="empty">' + esc(W.empty) + '</div>';
       if (mode === 'own' && !P.length && !A.length) {
-        return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' + siteCard() + devLoad + '</section>';
+        return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' + siteCard() + factsPanel() + devLoad + '</section>';
       }
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' +
-        (mode === 'own' ? siteCard() : '') +
+        (mode === 'own' ? siteCard() + factsPanel() : '') +
         '<div class="kpis">' + stat(Math.max(meta.pages + meta.posts, P.length), meta.source === 'ai' ? l.ui.site.statPages : l.webStatPages) + stat(A.filter(a => a.priority === 'high' && !state.auditDone[a.id]).length, l.webStatHigh, 'var(--warn)') + stat(avg, l.webStatAvg) + stat(doneN + '/' + A.length, l.webStatDone, 'var(--good)') + '</div>' +
         panels +
         '<div class="panel"><div class="panel-h"><h2>' + esc(l.webActions) + '</h2></div>' + (rows ? '<div>' + rows + '</div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
@@ -2267,6 +2277,97 @@
               (rewriteEngine() ? '<button class="btn sm plain" ' + click(() => rewritePage(g)) + '>' + esc(X.again) + '</button>' : '') + '</div>' : '') +
         (busy ? '' : '<button class="link s13" style="align-self:flex-start" ' + close + '>' + esc(X.close) + '</button>') + '</div>';
     }
+    // ---------- Facts about the company and what the assistants get wrong ----------
+    // Facts come from the website check (MONITOR.mergeFacts) and are edited
+    // here; the check gives each latest answer that names the brand, with the
+    // facts, to the cheapest connected assistant (Gemini first, like the statement check).
+    const factCheckable = () => own ? MONITOR.factCheckRows(RUN_ROWS) : [];
+    async function checkFacts(auto) {
+      if (mode !== 'own' || !own || FACT_AI.busy) return;
+      const id = claimEngine(); const facts = own.facts || []; const rows = factCheckable();
+      if (!id || !facts.length || !rows.length) return;
+      if (auto && own.factCheck && own.factCheck.stamp === rows.map(r => r.timestamp + r.question_id + r.engine).join()) return; // nothing new since the last check
+      const token = ++FACT_AI.token;
+      Object.assign(FACT_AI, { busy: id, done: 0, total: rows.length, error: null });
+      render();
+      const c = { name: own.brand.name };
+      const wrong = [], unverified = []; let ok = 0, err = null;
+      for (const r of rows) {
+        if (token !== FACT_AI.token) return;
+        try {
+          const a = await aiCall(id, Object.assign({}, engineCfg(id), { max_searches: 0, grounding: false, max_tokens: 1500 }), MONITOR.factCheckPrompt(c, facts, r.answer_text), KEYS[id]);
+          const res = MONITOR.parseFactCheck(a.answer_text, facts);
+          if (res) {
+            ok++;
+            const at = { engine: r.engine, qid: r.question_id };
+            res.wrong.forEach(w => { const f = facts.find(x => x.id === w.factId); wrong.push(Object.assign({}, at, w, { factText: f.text, url: f.url || '' })); });
+            res.unverified.forEach(u => unverified.push(Object.assign({}, at, u)));
+          }
+        } catch (e) { err = e; if (!ok) break; }
+        FACT_AI.done++; render();
+      }
+      if (token !== FACT_AI.token) return;
+      FACT_AI.busy = null;
+      if (!ok) { FACT_AI.error = err ? runErrorText(id, err) : L().ui.facts.failed; render(); return; }
+      own.factCheck = { date: new Date().toISOString().slice(0, 10), engine: id, checked: ok, wrong, unverified, stamp: rows.map(r => r.timestamp + r.question_id + r.engine).join() };
+      saveOwn(own);
+      boot({ tab: state.tab });
+    }
+    const factQuestion = qid => { const q = allQ().find(x => x.id === qid); return q ? q.text : qid; };
+    const factSrc = u => u ? '<a class="link small" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u.replace(/^https?:\/\//, '')) + '</a>' : '';
+    function saveFact(id, text) {
+      text = String(text || '').trim().slice(0, 240);
+      if (text.length < 6) return;
+      const facts = (own.facts || []).slice();
+      const f = facts.find(x => x.id === id);
+      if (f) Object.assign(f, { text, manual: true });
+      else facts.push({ id: 'f' + (Date.now().toString(36)), kind: 'other', text, url: '', manual: true });
+      own.facts = facts; saveOwn(own);
+      set({ factEdit: null });
+    }
+    function deleteFact(id) {
+      const f = (own.facts || []).find(x => x.id === id);
+      own.facts = (own.facts || []).filter(x => x.id !== id);
+      if (f && !f.manual) own.factsHidden = (own.factsHidden || []).concat([f.text]);
+      saveOwn(own); render();
+    }
+    function factsPanel() {
+      if (mode !== 'own' || !own) return '';
+      const X = L().ui.facts; const facts = own.facts || []; const fc = own.factCheck; const id = claimEngine(); const rows = factCheckable();
+      const edit = state.factEdit;
+      const form = fid => '<div class="fact-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="sr" for="fact-text">' + esc(X.add) + '</label>' +
+        '<input id="fact-text" type="text" maxlength="240" style="flex:1;min-width:220px" placeholder="' + esc(X.addPh) + '" value="' + esc((facts.find(x => x.id === fid) || {}).text || '') + '">' +
+        '<button class="btn sm" ' + click(() => saveFact(fid, document.getElementById('fact-text').value)) + '>' + esc(X.save) + '</button>' +
+        '<button class="btn sm plain" ' + click(() => set({ factEdit: null })) + '>' + esc(X.cancel) + '</button></div>';
+      const list = facts.map(f => edit === f.id ? '<li>' + form(f.id) + '</li>' :
+        '<li class="fact-row" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span class="s14" style="flex:1;min-width:200px">' + esc(f.text) + '</span>' +
+        (f.manual ? '<span class="small muted">' + esc(X.manual) + '</span>' : factSrc(f.url) ? '<span class="small muted">' + esc(X.source) + ': ' + factSrc(f.url) + '</span>' : '') +
+        '<button class="btn sm plain" ' + click(() => set({ factEdit: f.id })) + '>' + esc(X.edit) + '</button>' +
+        '<button class="btn sm plain" ' + click(() => deleteFact(f.id)) + '>' + esc(X.del) + '</button></li>').join('');
+      const facing = '<div class="panel"><div class="panel-h"><div><h2>' + esc(X.factsH) + '</h2><span class="sub">' + esc(X.factsHint) + '</span></div></div><div class="panel-b" style="display:flex;flex-direction:column;gap:10px">' +
+        (facts.length ? '<ul class="fact-list" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">' + list + '</ul>' : '<p class="s13 muted" style="margin:0">' + esc(X.none) + '</p>') +
+        (edit === 'new' ? form('new') : '<button class="btn sm plain" style="align-self:flex-start" ' + click(() => set({ factEdit: 'new' })) + '>+ ' + esc(X.add) + '</button>') + '</div></div>';
+      let body;
+      if (FACT_AI.busy) body = '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s14">' + esc(X.busy(engineName(FACT_AI.busy), FACT_AI.done, FACT_AI.total)) + '</span></div>';
+      else {
+        const why = !id ? X.noKey : !facts.length ? X.noFacts : !rows.length ? X.noAnswers : '';
+        const run = why ? '<p class="s13 muted" style="margin:0">' + esc(why) + '</p>'
+          : '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button class="btn' + (fc ? ' plain' : '') + '" ' + click(() => checkFacts(false)) + '>' + esc((fc ? X.again : X.btn)(engineName(id))) + '</button><span class="s13 muted">' + esc(X.cost(rows.length, id)) + '</span></div>';
+        const err = FACT_AI.error ? '<p class="s13 warn" style="margin:0">' + esc(FACT_AI.error) + '</p>' : '';
+        body = err + (fc ? factResults(fc, X) : '') + run;
+      }
+      return facing + '<div class="panel"><div class="panel-h"><div><h2>' + esc(X.title) + '</h2><span class="sub">' + esc(X.sub) + '</span></div></div><div class="panel-b facts-result" style="display:flex;flex-direction:column;gap:10px">' + body + '</div></div>';
+    }
+    function factResults(fc, X) {
+      const head = '<p class="s13 muted" style="margin:0">' + esc(X.done(fc.date, fc.checked, engineName(fc.engine))) + '</p>';
+      const wrongList = fc.wrong.length ? '<span class="s14" style="font-weight:500;color:' + C.amber + '">' + esc(X.wrongH(fc.wrong.length)) + '</span><ul class="fact-wrong" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">' +
+        fc.wrong.map(w => '<li><span class="small muted" style="display:block">' + esc(X.says(engineName(w.engine), factQuestion(w.qid))) + '</span><span class="s14">“' + esc(w.statement) + '”</span>' +
+          '<span class="s13" style="display:block">' + esc(X.contradicts) + ' ' + esc(w.factText) + ' ' + factSrc(w.url) + '</span></li>').join('') + '</ul>'
+        : '<p class="s14" style="margin:0;color:' + C.accent + '">✓ ' + esc(X.ok(BRAND.short || BRAND.name)) + '</p>';
+      const unv = fc.unverified.length ? '<details><summary class="s13 muted">' + esc(X.unverifiedH(fc.unverified.length)) + '</summary><ul style="margin:6px 0 0;padding-left:18px">' +
+        fc.unverified.map(u => '<li class="s13">' + esc(u.statement) + ' <span class="small muted">(' + esc(engineName(u.engine)) + ')</span></li>').join('') + '</ul></details>' : '';
+      return head + wrongList + unv;
+    }
     const ownWebsite = () => own ? ((own.about && own.about.website) || own.brand.domain || '') : '';
     async function checkSite() {
       if (mode !== 'own' || SITE_CHECK.busy || !ownWebsite()) return;
@@ -2296,7 +2397,7 @@
           const ask = async urls => {
             if (token !== SITE_CHECK.token) return;
             try {
-              const r = await aiCall(id, Object.assign({}, cfg, { fetch_pages: urls.length, max_tokens: 2500, fetch_basic: true, fetch_max_tokens: 8000 }), MONITOR.sitePagesPrompt(c, urls), KEYS[id]);
+              const r = await aiCall(id, Object.assign({}, cfg, { fetch_pages: urls.length, max_tokens: 3500, fetch_basic: true, fetch_max_tokens: 8000 }), MONITOR.sitePagesPrompt(c, urls), KEYS[id]);
               const got = MONITOR.parseSitePages(r.answer_text, urls);
               if (got) { answered = true; got.forEach(p => found.push(p)); }
             } catch (e) { if (!found.length) err = e; }
@@ -2316,6 +2417,7 @@
         render(); return;
       }
       own.pages = pages;
+      own.facts = MONITOR.mergeFacts(own.facts, pages, own.factsHidden);
       own.audit = pages.length ? MONITOR.siteFindings(pages, links.blocked) : [MONITOR.siteNoTextFinding(c.website)].concat(MONITOR.siteFindings([], links.blocked));
       own.demo = Object.assign({}, own.demo, { audit_meta: { date: new Date().toISOString().slice(0, 10), pages: pages.length, posts: 0, source: 'ai', engine: id } });
       saveOwn(own);
@@ -2585,6 +2687,7 @@
         applyRows(); saveOwn(own);
       }
       RUN.status = RUN.cancel ? 'stopped' : 'done';
+      AUTO_FACTS = !RUN.cancel;
       boot({ tab: 'runs' });
     }
     function runErrorText(e, err) {
@@ -3174,6 +3277,7 @@
     try { later = window.sessionStorage.getItem(SETUP_KEY) === '1'; } catch (e) { /* storage unavailable */ }
     if (mode === 'own' && !later && setupLeft() > 0) Object.assign(state, { setup: true, fx: 'setup' });
     render();
+    if (AUTO_FACTS) { AUTO_FACTS = false; checkFacts(true); }
     if (AUTO_CHECK) { AUTO_CHECK = false; startCheck(); }
     else if (AUTO_SITE && RUN.status !== 'running') { AUTO_SITE = false; checkSite(); }
   }

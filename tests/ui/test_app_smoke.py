@@ -246,3 +246,53 @@ def test_focus_on_one_topic_filters_every_page(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_facts_check_lists_a_contradiction_on_the_website_tab_the_overview_and_the_report(browser, base_url):
+    """A recorded (mocked) Gemini reply: one wrong founding year. No real API call is made."""
+    own = dict(OWN)
+    own["facts"] = [{"id": "f1", "kind": "founded", "text": "Testdach was founded in 2011.",
+                     "url": "https://example.org/about", "manual": False}]
+    own["runs"] = [{"question_id": "q1", "engine": "gemini", "timestamp": "2026-12-01T10:00:00Z", "variant": 0,
+                    "answer_text": "Testdach wurde 1999 in Ulm gegründet und deckt Dächer.", "mentioned": 1,
+                    "cited_urls": []}]
+    reply = {"wrong": [{"statement": "Testdach wurde 1999 in Ulm gegründet", "fact": 1, "why": "2011"}],
+             "unverified": []}
+    gemini = {"candidates": [{"content": {"parts": [{"text": json.dumps(reply)}]}}],
+              "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 10}}
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    calls: list[str] = []
+
+    def mock(route):
+        calls.append(route.request.url)
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(gemini))
+
+    ctx.route("https://generativelanguage.googleapis.com/**", mock)
+    seed = {"geo-engine:mode": "own", "geo-engine:lang": "en", "geo-engine:own:v1": json.dumps(own),
+            "geo-engine:keys": json.dumps({"gemini": "test-key", "claude": "", "gpt": ""})}
+    ctx.add_init_script(f"Object.entries({json.dumps(seed)}).forEach(([k, v]) => localStorage.setItem(k, v));"
+                        f"sessionStorage.setItem({json.dumps(SETUP_SEEN)}, '1');")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    try:
+        page.goto(base_url)
+        page.wait_for_selector(".nav-item", state="attached")
+        page.locator(".nav-item", has_text="Website").click()
+        page.get_by_role("button", name="Check answers with Gemini").click()
+        result = page.locator(".facts-result")
+        result.get_by_text("1 statement contradicts your website").wait_for()
+        assert "Testdach was founded in 2011." in result.inner_text()
+        assert "1999" in result.locator(".fact-wrong").inner_text()
+        assert len(calls) == 1
+        # The overview names it among the findings; the report has its own section.
+        page.locator(".nav-item").nth(0).click()
+        page.locator(".find-t", has_text="contradicts the facts on your website").wait_for()
+        page.get_by_role("button", name="Report").click()
+        report = page.locator(".rp-facts")
+        report.wait_for()
+        assert "What the assistants get wrong" in report.inner_text()
+        assert "wurde 1999 in Ulm gegründet" in report.inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
