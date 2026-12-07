@@ -1544,7 +1544,7 @@
 
     function viewImpact(ctx) {
       const l = L(); const pieces = D.demo.pieces;
-      if (mode === 'own' && !HAS_RUNS) {
+      if (mode === 'own' && !FULL_ANSWERS) {
         return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.impact) + '</h1><p>' + esc(l.impSub) + '</p></div></div>' + noChecksCard(l.ui.noChecks.impact) + '</section>';
       }
       const T = trendData(ctx);
@@ -1742,7 +1742,7 @@
         if (scored.length) { mode_ = 'match'; pick = scored[0]; } else { mode_ = 'nomatch'; }
       }
       const st = pick.st;
-      const reason = mode === 'own' && !HAS_RUNS ? l.reasonNoRuns : st.gapQs.length === 0 ? l.reasonNone : l.reason(st.gapQs.length, st.keyGaps, st.absent, st.answers, mode_ === 'default');
+      const reason = mode === 'own' && !FULL_ANSWERS ? l.reasonNoRuns : st.gapQs.length === 0 ? l.reasonNone : l.reason(st.gapQs.length, st.keyGaps, st.absent, st.answers, mode_ === 'default');
       const firstQ = st.gapQs[0] || st.qs[0];
       const qs = st.gapQs.slice(0, 4).map(q => '<button class="recq" ' + click(() => openDraft(q.id)) + '><span>' + esc(q.text) + '</span><span class="small warn" style="white-space:nowrap">' + esc(l.missingShort(absentCount(q), answeredCount(q))) + ' →</span></button>').join('');
       return '<section class="brief">' + exampleCard() + '<div style="display:flex;flex-direction:column;gap:14px"><label for="brief">' + esc(l.writeQ) + '</label>' +

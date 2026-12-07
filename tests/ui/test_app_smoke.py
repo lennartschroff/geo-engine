@@ -161,6 +161,11 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         report.get_by_text("Since the previous check").wait_for()
         assert "0 % in week 48, 50 % now" in report.inner_text()  # ranges overlap: not a clear change
         assert "Nothing published yet" in report.inner_text()
+        # Impact works from the loaded results too, not only from checks run in the browser.
+        page.get_by_role("button", name="Back to the app").click()
+        page.locator(".nav-item", has_text="Impact").click()
+        page.locator("h1", has_text="Impact").wait_for()
+        assert "It needs at least one check" not in page.locator("main").inner_text()
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
