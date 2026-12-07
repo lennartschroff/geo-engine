@@ -39,21 +39,22 @@ Next for the client report:
 - Weekly run for one brand now about $1.85 (Claude 0.75, ChatGPT 1.05, Gemini 0.04), cap $2.50.
 - `tests/test_models.py` keeps the weekly checks on the chosen models and Opus only in WRITE_CFG.
 
-**Plan from 2026-12-07 (start here).** Goal: GEO Engine is the tool behind a service for companies
-(monthly checks, a monthly report, citable pages). Rank work by whether it helps win
-or serve a client, or saves the owner time per client. Agents work through GitHub issues
-(`@claude`, `.github/workflows/claude.yml`); the owner reviews and merges.
-1. *Free:* before / after per published page from GitHub results: `export_monitoring.py`
-   exports only the latest answers, so a page's "before" is lost. Export the answers of the
-   last few checks per question too (size-capped) and let the app use them.
-2. *Free:* the report compares each assistant with the previous check (Claude, ChatGPT,
-   Gemini separately), not only the total.
-3. *Free:* products, step 2: setup asks for the products (name, page); an overview table
-   with every product side by side; "write a better version" of a product page from the
-   focus bar.
-4. *Free:* make the article view and the step 3 checks clearer for a first-time user (what
-   to do with a [placeholder], what a flagged statement means).
-5. *Owner:* the service offer; 2-3 companies for a free first check.
+**Plan from 2026-12-07 (start here).** Direction: GEO with proof of effect. Find the questions
+and attributes where a company can still win against its competitors, take them on purpose
+(facts, pages, listings), and measure whether it worked. The code stays open as the showcase;
+what is learned across companies (actions and their effects, which sources the assistants read
+per industry) stays private, in the clients' private repository. Agents work through issues
+(docs/AGENTS.md); the owner approves and merges.
+1. *Win a first client:* facts check, what the assistants get wrong about a company (#9);
+   winnable questions and slots in the answer (#10).
+2. *Serve clients and prove effect:* action log with measured effect for every kind of action
+   (#11); attribute map (what each competitor stands for in the answers, which attribute is
+   free); questions about alternatives to each competitor measured automatically.
+3. *The lead, once there are clients (private):* effects across clients by action type and
+   industry; a source atlas per industry from every check, prospects included; the library as
+   the client's fact base in files, interviews as a source, connectors (SharePoint, Drive) last.
+4. Open smaller items: #4 products, #7 placeholders explained, #8 summary across clients.
+5. *Owner:* industry focus, the service offer, 2-3 companies for a free first check.
 
 Later on 2026-12-04 ("next level"), all pushed:
 - Sources: list of outside sites the assistants read while naming someone else, with
