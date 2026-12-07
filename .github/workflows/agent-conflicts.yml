@@ -84,6 +84,8 @@ jobs:
         if: steps.seen.outputs.skip != 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Started by the relay job above (GitHub's own bot), never by outsiders.
+          allowed_bots: "github-actions"
           prompt: |
             REPO: ${{ github.repository }}
             PR: #${{ matrix.pr }}
