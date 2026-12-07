@@ -1,0 +1,92 @@
+# Conflict agent: after something lands on main, it looks at every open agent
+# pull request (branches claude/...). If one no longer merges cleanly, it
+# explains in plain German what clashes and what it would do. It changes
+# nothing itself; when the owner answers (e.g. "passt"), agent-go.yml does it.
+#
+# Runs on the owner's Claude subscription (CLAUDE_CODE_OAUTH_TOKEN).
+name: "Agent: conflicts"
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: agent-conflicts
+  cancel-in-progress: true
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      prs: ${{ steps.find.outputs.prs }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # GitHub works out "mergeable" a little after a push; ask until it knows.
+          for i in 1 2 3 4 5 6; do
+            list=$(gh pr list --repo "$REPO" --state open --json number,headRefName,mergeable \
+              -q '[.[] | select(.headRefName | startswith("claude/"))]')
+            if ! echo "$list" | grep -q '"UNKNOWN"'; then break; fi
+            sleep 20
+          done
+          prs=$(echo "$list" | jq -c '[.[] | select(.mergeable == "CONFLICTING") | .number]')
+          echo "Conflicting agent pull requests: $prs"
+          echo "prs=$prs" >> "$GITHUB_OUTPUT"
+
+  explain:
+    needs: find
+    if: needs.find.outputs.prs != '[]' && needs.find.outputs.prs != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      max-parallel: 1
+      matrix:
+        pr: ${{ fromJSON(needs.find.outputs.prs) }}
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Already explained since the last change on main?
+        id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ matrix.pr }}
+        run: |
+          last=$(gh pr view "$PR" --repo "$REPO" --json comments \
+            -q '[.comments[] | select(.body | contains("<!-- conflict-explained -->"))] | last | .createdAt // ""')
+          main=$(git log -1 --format=%cI origin/main)
+          if [ -n "$last" ] && [[ "$last" > "$main" ]]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: anthropics/claude-code-action@v1
+        if: steps.seen.outputs.skip != 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR: #${{ matrix.pr }}
+
+            Pull request #${{ matrix.pr }} no longer merges cleanly into main. Find out why:
+            gh pr view ${{ matrix.pr }}, gh pr diff ${{ matrix.pr }}, and git (fetch the PR branch,
+            try `git merge --no-commit origin/main` in a scratch checkout, look at the
+            conflicting parts, then `git merge --abort`). Change nothing and push nothing.
+
+            Then post exactly one comment with gh pr comment ${{ matrix.pr }}, in plain German for
+            someone who does not code, at most 8 lines:
+            - "Was ist das Problem?": which change on main clashes with this pull request,
+              in everyday words (which feature, not diff jargon).
+            - "Was ich tun würde": how you would combine both, and whether anything of either
+              side would be lost (say clearly if nothing is lost).
+            - Last line: "Antworte einfach, z. B. mit **passt**, dann löse ich das und lasse alle Tests laufen."
+            End the comment with the line <!-- conflict-explained -->
+          claude_args: |
+            --allowedTools "Read,Glob,Grep,Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
