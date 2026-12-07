@@ -1,0 +1,65 @@
+# Owner replies on proposals: on an issue labelled "vorschlag", the owner just
+# answers. "passt" (or "ja", "ok", "go", "los", "mach") approves it: the label
+# becomes "agent" and the build agent takes it on its next run. "nein" (or
+# "weg", "no") closes it. Anything else is passed to Claude, which reworks the
+# proposal and answers. Only the owner's comments count.
+name: "Agent: proposal replies"
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  reply:
+    if: |
+      !github.event.issue.pull_request &&
+      github.actor == github.repository_owner &&
+      contains(github.event.issue.labels.*.name, 'vorschlag') &&
+      !contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - name: Approve or close
+        id: word
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.comment.body }}
+        run: |
+          said=$(printf '%s' "$BODY" | tr '[:upper:]' '[:lower:]' | tr -d '.!,' | xargs)
+          case "$said" in
+            "passt"|"ja"|"ok"|"okay"|"go"|"go ahead"|"los"|"mach"|"mach das"|"gut")
+              gh issue edit "$N" --repo "$REPO" --remove-label vorschlag --add-label agent
+              gh issue comment "$N" --repo "$REPO" --body "Freigegeben. Der Bau-Agent nimmt es beim nächsten Lauf (7, 13 oder 19 Uhr) und öffnet einen Pull Request."
+              echo "done=true" >> "$GITHUB_OUTPUT" ;;
+            "nein"|"no"|"weg"|"nicht")
+              gh issue close "$N" --repo "$REPO" --reason "not planned" --comment "Geschlossen."
+              echo "done=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "done=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - uses: actions/checkout@v7
+        if: steps.word.outputs.done != 'true'
+      - uses: anthropics/claude-code-action@v1
+        if: steps.word.outputs.done != 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            ISSUE: #${{ github.event.issue.number }} (a proposal, label "vorschlag")
+
+            The owner, who does not code, answered on this proposal:
+            ---
+            ${{ github.event.comment.body }}
+            ---
+            Read the issue (gh issue view ${{ github.event.issue.number }} --comments) and CLAUDE.md.
+            If it is a change request, rewrite the issue body accordingly (gh issue edit --body-file),
+            keeping its four parts. If it is a question, answer it. Then post one short comment in
+            plain German: what you changed or your answer, and end with
+            "Antworte mit **passt**, dann wird es gebaut."
+          claude_args: |
+            --allowedTools "Read,Glob,Grep,Write,Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh issue comment:*)"
