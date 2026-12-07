@@ -19,6 +19,7 @@ Also exported (all optional in the schema, so older exports still load):
   published page can show before / after; the app shows only the latest one.
 - "competitors": the names used for highlighting and share of voice (D2).
 - "trend_ci": mention rate per ISO week with a 95% Wilson interval (D3);
+- "trend_engines": the same weekly series per assistant (engine id -> list), for the report;
   "trend" gets the same rates as plain numbers for the existing chart.
 - "radar": Question Radar candidates, topic momentum and hit rate
   (monitoring/radar.py, TASKS.md Epic H), when there is anything on it.
@@ -151,6 +152,14 @@ def build_trend(rows: list[sqlite3.Row]) -> list[dict]:
         out.append({"week": week, "n": n, "k": k, "rate": round(100 * k / n),
                     "lo": round(100 * lo), "hi": round(100 * hi)})
     return out
+
+
+def build_trend_engines(rows: list[sqlite3.Row]) -> dict[str, list[dict]]:
+    """build_trend per assistant, so a report can compare each one with its
+    previous check. Mirrors buildTrendEngines in app/monitor.js."""
+    engines = sorted({r["engine"] for r in rows},
+                     key=lambda e: ENGINE_ORDER.index(e) if e in ENGINE_ORDER else 9)
+    return {e: build_trend([r for r in rows if r["engine"] == e]) for e in engines}
 
 
 def build_answers(rows: list[sqlite3.Row]) -> dict[str, list[dict]]:
@@ -360,6 +369,7 @@ def main() -> int:
         "cited_sources": build_cited_sources(rows, own_domain),
         "trend": [w["rate"] for w in trend],
         "trend_ci": trend,
+        "trend_engines": build_trend_engines(rows),
         "answers": merge_answers(latest_answers, build_history(rows, latest_answers)),
         "competitors": competitors,
         # Brand, topics and questions the results refer to, so the app can

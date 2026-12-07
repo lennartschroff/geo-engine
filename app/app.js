@@ -35,6 +35,7 @@
       cited_sources: Array.isArray(parsed.cited_sources) ? parsed.cited_sources : [],
       trend: Array.isArray(parsed.trend) && parsed.trend.length ? parsed.trend : (prev ? prev.trend : []),
       trend_ci: Array.isArray(parsed.trend_ci) ? parsed.trend_ci : [],
+      trend_engines: parsed.trend_engines && typeof parsed.trend_engines === 'object' ? parsed.trend_engines : {},
       answers: parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {},
       competitors: Array.isArray(parsed.competitors) ? parsed.competitors : [],
       // Question Radar (monitoring/radar.py); absent when nothing is on the radar yet.
@@ -746,7 +747,7 @@
     if (Array.isArray(all.runs) && all.runs.length) {
       out.runs = all.runs.filter(r => ids.has(r.question_id));
       const t = MONITOR.buildTrend(out.runs);
-      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, cited_sources: MONITOR.buildCitedSources(out.runs, (all.brand && all.brand.domain) || '') });
+      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, trend_engines: MONITOR.buildTrendEngines(out.runs), cited_sources: MONITOR.buildCitedSources(out.runs, (all.brand && all.brand.domain) || '') });
     }
     return out;
   }
@@ -1203,12 +1204,20 @@
         const p = T.CI[T.CI.length - 2], n = T.CI[T.CI.length - 1];
         since = R.since(p.week.slice(-2).replace(/^0/, ''), p.rate, n.rate, !CORE.intervalsOverlap(p, n));
       } else if (mode === 'own') since = R.sinceFirst;
+      const chg = CORE.engineChanges(D.demo.trend_engines, ENGINES.map(e => e.id));
+      const wk = x => x.week.slice(-2).replace(/^0/, '');
+      const engTable = chg.length ? '<section><h2>' + esc(R.hEngines) + '</h2><table><thead><tr><th>' + esc(R.colAssistant) + '</th><th>' + esc(R.colPrev(wk(chg[0].prev))) +
+        '</th><th>' + esc(R.colNow) + '</th><th>' + esc(R.colChange) + '</th></tr></thead><tbody>' + chg.map(c => {
+          const name = (ENGINES.find(e => e.id === c.engine) || { name: c.engine }).name;
+          const word = !c.clear ? (c.prev.rate === c.now.rate ? R.chSame : R.chNoise) : c.now.rate >= c.prev.rate ? R.chUp : R.chDown;
+          return '<tr><td>' + esc(name) + '</td><td>' + c.prev.rate + ' %</td><td>' + c.now.rate + ' %</td><td>' + esc(word) + '</td></tr>';
+        }).join('') + '</tbody></table></section>' : '';
       const own = (D.demo.pieces || []).filter(p => p.date);
       const done = own.map(p => {
         const eff = MONITOR.pieceEffect(RUN_ROWS, p.qs, p.date);
         return '<li>' + esc(R.done(p[state.lang] || p.en || p.de || '', p.date, l.ui.pub.ba(eff.before.named, eff.before.total, eff.after.named, eff.after.total))) + '</li>';
       });
-      return (since ? '<section><h2>' + esc(R.hSince) + '</h2><p>' + esc(since) + '</p></section>' : '') +
+      return (since ? '<section><h2>' + esc(R.hSince) + '</h2><p>' + esc(since) + '</p></section>' : '') + engTable +
         (mode === 'own' ? '<section><h2>' + esc(R.hDone) + '</h2>' + (done.length ? '<ul>' + done.join('') + '</ul>' : '<p>' + esc(R.doneNone) + '</p>') + '</section>' : '');
     }
     function reportNext(R, b) {

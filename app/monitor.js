@@ -247,6 +247,13 @@
       return { week: w, n, k, rate: Math.round(100 * k / n), lo: Math.round(100 * lo), hi: Math.round(100 * hi) };
     });
   }
+  // The same weekly series per assistant (mirrors build_trend_engines in export_monitoring.py).
+  function buildTrendEngines(rows) {
+    const out = {};
+    [...new Set(rows.map(r => r.engine))].sort((a, b) => engineIdx(a) - engineIdx(b) || (a < b ? -1 : 1))
+      .forEach(e => { out[e] = buildTrend(rows.filter(r => r.engine === e)); });
+    return out;
+  }
   const engineIdx = e => { const i = ENGINE_ORDER.indexOf(e); return i === -1 ? 9 : i; };
   function latestBy(rows, keyFn) {
     const out = {};
@@ -548,6 +555,7 @@
       cited_sources: buildCitedSources(rows, brand.domain),
       trend: trend.map(w => w.rate),
       trend_ci: trend,
+      trend_engines: buildTrendEngines(rows),
       answers: mergeAnswers(buildAnswers(rows), buildHistory(rows)),
       competitors: competitors || [],
     };
@@ -919,6 +927,6 @@
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
-    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
+    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
 });

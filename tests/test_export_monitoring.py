@@ -14,6 +14,7 @@ from export_monitoring import (  # noqa: E402
     build_history,
     build_results,
     build_trend,
+    build_trend_engines,
     latest_per_question_engine,
     merge_answers,
     wilson,
@@ -193,6 +194,19 @@ class TestBuildTrend:
         trend = build_trend(rows)
         assert [t["week"] for t in trend] == ["2026-W48", "2026-W49"]
         assert trend[0]["rate"] == 25 and trend[0]["n"] == 4 and trend[0]["lo"] < 25 < trend[0]["hi"]
+
+
+class TestBuildTrendEngines:
+    def test_one_series_per_engine_in_fixed_order(self):
+        rows = make_v2_db([
+            {"question_id": "q1", "engine": "gemini", "timestamp": "2026-11-23T06:00:00+00:00", "mentioned": 1},
+            {"question_id": "q1", "engine": "claude", "timestamp": "2026-11-23T06:00:00+00:00", "mentioned": 0},
+            {"question_id": "q1", "engine": "claude", "timestamp": "2026-11-30T06:00:00+00:00", "mentioned": 1},
+        ])
+        out = build_trend_engines(rows)
+        assert list(out) == ["claude", "gemini"]
+        assert [w["rate"] for w in out["claude"]] == [0, 100]
+        assert out["gemini"][0]["rate"] == 100
 
 
 class TestBuildAnswers:

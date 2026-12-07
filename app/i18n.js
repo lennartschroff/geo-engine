@@ -366,6 +366,8 @@ window.makeStrings = (b) => {
         since: (w, a, b, clear) => a === b ? 'Unchanged at ' + a + ' % since week ' + w + '.' : clear ? 'Visibility ' + (b >= a ? 'rose' : 'fell') + ' from ' + a + ' % to ' + b + ' % since week ' + w + '.'
           : a + ' % in week ' + w + ', ' + b + ' % now. That is within normal variation, so not a clear change yet.',
         sinceFirst: 'This is the first check; the next report compares with it.',
+        hEngines: 'Each assistant', colAssistant: 'Assistant', colPrev: w => 'Previous (week ' + w + ')', colNow: 'Now', colChange: 'Change',
+        chUp: 'rose', chDown: 'fell', chSame: 'unchanged', chNoise: 'within normal variation',
         done: (t, d, ba) => t + ' (published ' + d + '): ' + ba,
         doneNone: 'Nothing published yet. The next steps below say where a page helps most.',
         todo: {
@@ -1080,6 +1082,8 @@ window.makeStrings = (b) => {
         since: (w, a, b, clear) => a === b ? 'Unverändert bei ' + a + ' % seit Woche ' + w + '.' : clear ? 'Die Sichtbarkeit ist seit Woche ' + w + ' von ' + a + ' % auf ' + b + ' % ' + (b >= a ? 'gestiegen.' : 'gesunken.')
           : a + ' % in Woche ' + w + ', jetzt ' + b + ' %. Das liegt in der normalen Schwankung, ist also noch keine klare Veränderung.',
         sinceFirst: 'Das ist die erste Prüfung; der nächste Bericht vergleicht mit ihr.',
+        hEngines: 'Jeder Assistent', colAssistant: 'Assistent', colPrev: w => 'Zuvor (Woche ' + w + ')', colNow: 'Jetzt', colChange: 'Veränderung',
+        chUp: 'gestiegen', chDown: 'gesunken', chSame: 'unverändert', chNoise: 'normale Schwankung',
         done: (t, d, ba) => t + ' (veröffentlicht am ' + d + '): ' + ba,
         doneNone: 'Noch nichts veröffentlicht. Die nächsten Schritte unten zeigen, wo eine Seite am meisten bringt.',
         todo: {

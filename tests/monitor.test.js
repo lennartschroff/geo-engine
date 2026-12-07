@@ -110,6 +110,9 @@ describe('summarize (same as export_monitoring.py)', () => {
     assert.deepEqual(s.cited_sources.map(x => [x.name, x.cites]), [['lennartschroff.github.io', 1], ['peec.ai', 1]]);
     assert.equal(s.trend_ci[0].week, '2026-W48');
     assert.equal(s.trend_ci[0].rate, 67);
+    assert.deepEqual(Object.keys(s.trend_engines), ['claude', 'gemini']);
+    assert.equal(s.trend_engines.claude[0].rate, 50);
+    assert.equal(s.trend_engines.gemini[0].rate, 100);
   });
   test('the newest answer per question and engine wins', () => {
     const rows = [row('q1', 'claude', 'GEO Engine', [], '2026-11-01T00:00:00Z'), row('q1', 'claude', 'nothing', [], '2026-11-20T00:00:00Z')];

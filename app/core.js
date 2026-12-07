@@ -791,6 +791,13 @@
 
   /** True when two 95% intervals overlap, i.e. the change may be noise (D3). */
   const intervalsOverlap = (a, b) => !!a && !!b && a.lo <= b.hi && b.lo <= a.hi;
+  // Per assistant: the latest week against the one before it (trend_engines from
+  // export_monitoring.py). clear is true only when the 95 % ranges do not overlap.
+  // An assistant with fewer than two weeks is left out.
+  const engineChanges = (trendEngines, order) => Object.keys(trendEngines || {})
+    .filter(e => Array.isArray(trendEngines[e]) && trendEngines[e].length > 1)
+    .sort((a, b) => ((order || []).indexOf(a) + 1 || 9) - ((order || []).indexOf(b) + 1 || 9))
+    .map(e => { const w = trendEngines[e]; const prev = w[w.length - 2], now = w[w.length - 1]; return { engine: e, prev, now, clear: !intervalsOverlap(prev, now) }; });
 
   // ---------- Question Radar (monitoring/radar.py, docs/QUESTION_RADAR.md) ----------
   const RADAR_OPEN_AT = 70;
@@ -850,7 +857,7 @@
 
   return {
     radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
-    findMentions, highlightMentions, shareOfVoice, intervalsOverlap, textFromMarkdown, extractBlockCandidates,
+    findMentions, highlightMentions, shareOfVoice, intervalsOverlap, engineChanges, textFromMarkdown, extractBlockCandidates,
     composeArticle, buildPolishPrompt, buildEditPrompt, editFindings, cleanPolished, buildClaimPrompt, parseClaims, readZipText, styleIssues, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
     parseResult, pct, overlaps, kwHit, scoreDraft, splitFaqText, toFaqJsonLd, toMarkdown, toHtml, htmlEscape,
     QUESTION_TEMPLATES, generateForCategory, generateQuestions, slugify,
