@@ -501,3 +501,40 @@ test('geminiSource: a Google grounding redirect becomes the site named in the ti
   assert.equal(M.geminiSource(r, 'Not a domain'), r);
   assert.equal(M.geminiSource('https://b.org/x', 'other.com'), 'https://b.org/x');
 });
+
+describe('facts check', () => {
+  const pageReply = '{"pages":[{"url":"https://acme.example/","name_en":"Home","facts":[{"kind":"founded","text":"Acme was founded in 2011."},{"kind":"nonsense","text":"Offices in Ulm and Berlin."},{"kind":"founded","text":"acme was founded in 2011"},{"text":"x"}]}]}';
+  test('the website check reads facts per page, deduplicated, with the page they came from', () => {
+    const p = M.parseSitePages(pageReply, ['https://acme.example/']);
+    assert.deepEqual(p[0].facts.map(f => [f.kind, f.url]), [['founded', 'https://acme.example/'], ['other', 'https://acme.example/']]);
+    assert.deepEqual(M.parseSitePages('{"pages":[{"url":"https://acme.example/"}]}', ['https://acme.example/'])[0].facts, []);
+    assert.match(M.sitePagesPrompt({ name: 'Acme', offer: 'roofs' }, ['https://acme.example/']), /"facts"/);
+  });
+  test('new facts replace old automatic ones; manual and deleted facts are respected', () => {
+    const pages = M.parseSitePages(pageReply, ['https://acme.example/']);
+    const stored = [{ id: 'f1', text: 'Old fact that is gone now.', manual: false }, { id: 'f2', text: 'Acme employs 40 people.', manual: true }];
+    const m = M.mergeFacts(stored, pages, ['Offices in Ulm and Berlin']);
+    assert.deepEqual(m.map(f => [f.id, f.text, f.manual]), [['f1', 'Acme employs 40 people.', true], ['f2', 'Acme was founded in 2011.', false]]);
+  });
+  test('the reply is matched to the numbered facts; unknown facts and short statements are dropped', () => {
+    const facts = [{ id: 'f1', text: 'Founded in 2011.' }, { id: 'f2', text: 'Based in Ulm.' }];
+    const r = M.parseFactCheck('```json\n{"wrong":[{"statement":"Acme was founded in 1999.","fact":1,"why":"2011 on the website"},{"statement":"Acme is in Mars.","fact":9},{"statement":"no","fact":2}],"unverified":[{"statement":"Acme has 500 employees."},{"statement":"Acme was founded in 1999."}]}\n```', facts);
+    assert.deepEqual(r, { wrong: [{ statement: 'Acme was founded in 1999.', factId: 'f1', why: '2011 on the website' }], unverified: [{ statement: 'Acme has 500 employees.' }] });
+    assert.equal(M.parseFactCheck('sorry', facts), null);
+    assert.deepEqual(M.parseFactCheck('{"wrong":[]}', facts), { wrong: [], unverified: [] });
+    const p = M.factCheckPrompt({ name: 'Acme' }, facts, 'Acme was founded in 1999.');
+    assert.match(p, /1\. Founded in 2011\./); assert.match(p, /ANSWER ===\nAcme was founded in 1999/);
+  });
+  test('only the latest answer per question and assistant that names the brand is checked', () => {
+    const rows = [
+      { question_id: 'q1', engine: 'claude', timestamp: '2026-12-01', mentioned: 1, answer_text: 'old' },
+      { question_id: 'q1', engine: 'claude', timestamp: '2026-12-02', mentioned: 1, answer_text: 'new' },
+      { question_id: 'q1', engine: 'gpt', timestamp: '2026-12-02', mentioned: 0, answer_text: 'other' },
+      { question_id: 'q2', engine: 'claude', timestamp: '2026-12-02', mentioned: 1, answer_text: 'v', variant: 1 }];
+    assert.deepEqual(M.factCheckRows(rows).map(r => r.answer_text), ['new']);
+  });
+  test('wrong statements become a finding, which ranks high', () => {
+    assert.deepEqual(M.findings({ factWrong: 3, counts: { answers: 0, brand: 0, competitors: [] } }), [{ kind: 'factWrong', weight: 85, count: 3 }]);
+    assert.deepEqual(M.findings({ factWrong: 0, counts: { answers: 0, brand: 0, competitors: [] } }), []);
+  });
+});

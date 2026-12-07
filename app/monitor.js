@@ -534,6 +534,7 @@
       .forEach((p, i) => out.push({ kind: 'personaZero', weight: 80 - i, persona: p.id, name: p.name, asked: p.asked, question: p.gaps[0] || null }));
     const s = inp.site;
     if (s && s.cited - s.named >= 2) out.push({ kind: 'siteUnnamed', weight: 70, cited: s.cited, named: s.named, question: s.questions[0] || null });
+    if (inp.factWrong > 0) out.push({ kind: 'factWrong', weight: 85, count: inp.factWrong });
     const c = inp.counts && inp.counts.competitors[0];
     if (c && c.answers >= 2 && c.answers > inp.counts.brand) out.push({ kind: 'competitorAhead', weight: 65, name: c.name, answers: c.answers, brand: inp.counts.brand });
     // An outside site read while someone else is named beats a merely busy one.
@@ -747,7 +748,7 @@
       'Fetch each of these pages of ' + c.name + ' (' + c.offer + '):',
       urls.map(u => '- ' + u).join('\n'),
       'For every page you could read, answer as someone checking whether an AI assistant could quote the page. Reply with JSON only, no other text, in this shape:',
-      '{"pages":[{"url":"...","name_en":"...","name_de":"...","def":true,"nums":true,"qh":true,"faq":true,"words":true,"h1":true,"case":true}]}',
+      '{"pages":[{"url":"...","name_en":"...","name_de":"...","def":true,"nums":true,"qh":true,"faq":true,"words":true,"h1":true,"case":true,"facts":[{"kind":"founded","text":"Founded in 2011."}]}]}',
       '"name_en"/"name_de": a short name for the page (2 to 4 words) in English and German.',
       '"def": the first paragraph says plainly what the page is about, in one to three sentences.',
       '"nums": the text has concrete figures with context (amounts, years, counts, percentages).',
@@ -756,6 +757,7 @@
       '"words": the main text has at least 300 words.',
       '"h1": the main heading names ' + c.name + ' or says what it offers.',
       '"case": it names or links a concrete customer example or case study.',
+      '"facts": up to 6 short, checkable facts about ' + c.name + ' that the page states outright (founding year, locations, products or services, size, leadership, certifications), each as {"kind":"founded|location|product|size|leadership|certification|other","text":"one plain sentence"}. Copy them from the page; leave the list empty when there are none.',
       'Leave out pages you could not read. Judge only what is on the page; do not guess.',
     ].join('\n');
   }
@@ -797,12 +799,61 @@
       seen.add(key);
       let path = '/'; try { const u = new URL(url); path = u.pathname + u.search; } catch (e) { /* keep "/" */ }
       const missing = PAGE_RULES.filter(r => x[r] !== true);
-      return { url, en: str(x.name_en, 60) || path, de: str(x.name_de, 60) || str(x.name_en, 60) || path, path, score: Math.round((PAGE_RULES.length - missing.length) / PAGE_RULES.length * 100), missing };
+      return { url, en: str(x.name_en, 60) || path, de: str(x.name_de, 60) || str(x.name_en, 60) || path, path, score: Math.round((PAGE_RULES.length - missing.length) / PAGE_RULES.length * 100), missing, facts: parseFacts(x.facts, url) };
     }).filter(Boolean);
     // An empty list is an answer too: the assistant read nothing (often a page
     // that shows its text only with JavaScript). null means the reply was unusable.
     return pages;
   }
+  // ---------- Facts about the company and the facts check ----------
+  // The website check also collects short facts (founding year, locations, ...),
+  // each with the page it came from. The facts check then gives the latest
+  // answers that name the brand to an assistant together with these facts and
+  // lists the statements that contradict one, or that can't be verified.
+  const FACT_KINDS = ['founded', 'location', 'product', 'size', 'leadership', 'certification', 'other'];
+  const factKey = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  function parseFacts(list, url) {
+    const seen = new Set();
+    return (Array.isArray(list) ? list : []).map(x => ({ kind: FACT_KINDS.includes(x && x.kind) ? x.kind : 'other', text: str(x && x.text, 240), url: url || '' }))
+      .filter(f => f.text.length >= 6 && !seen.has(factKey(f.text)) && seen.add(factKey(f.text))).slice(0, 6);
+  }
+  // Facts from pages just read, merged with what is stored: facts the user
+  // wrote or edited stay, deleted ones don't come back, the rest is replaced.
+  function mergeFacts(stored, pages, hidden) {
+    const gone = new Set((hidden || []).map(factKey));
+    const keep = (stored || []).filter(f => f.manual);
+    const seen = new Set(keep.map(f => factKey(f.text)));
+    const found = [];
+    (pages || []).forEach(p => (p.facts || []).forEach(f => { const k = factKey(f.text); if (!gone.has(k) && !seen.has(k)) { seen.add(k); found.push(Object.assign({}, f, { manual: false })); } }));
+    return keep.concat(found).slice(0, 40).map((f, i) => Object.assign({}, f, { id: 'f' + (i + 1) }));
+  }
+  function factCheckPrompt(c, facts, answer) {
+    return [
+      'Below are FACTS about ' + c.name + ' taken from its own website, and an ANSWER an AI assistant gave to a customer question.',
+      'List the statements in the ANSWER about ' + c.name + ' itself (not about competitors or the topic in general) that CONTRADICT one of the FACTS, for example a different founding year, a product the facts show as different, or a wrong location. Give the number of the fact each one contradicts.',
+      'Also list statements about ' + c.name + ' that state something specific (a year, figure, location, product, person, certification) which none of the FACTS covers, so it cannot be verified from them. Do not list vague praise or general remarks.',
+      'Copy each statement from the ANSWER as closely as you can; "why" says in a few words, in English, what is wrong or unverified. Reply with JSON only: {"wrong":[{"statement":"...","fact":1,"why":"..."}],"unverified":[{"statement":"..."}]}. If there is nothing, reply {"wrong":[],"unverified":[]}.',
+      '', '=== FACTS ===', facts.map((f, i) => (i + 1) + '. ' + f.text).join('\n'), '', '=== ANSWER ===', String(answer || '').trim().slice(0, 6000),
+    ].join('\n');
+  }
+  function parseFactCheck(text, facts) {
+    const j = jsonFrom(text);
+    if (!j || !Array.isArray(j.wrong) || (j.unverified != null && !Array.isArray(j.unverified))) return null;
+    const seen = new Set();
+    const wrong = j.wrong.map(x => ({ statement: str(x && x.statement, 400), fact: facts[(Number(x && x.fact) | 0) - 1], why: str(x && x.why, 200) }))
+      .filter(x => x.statement.length >= 8 && x.fact && !seen.has(x.statement) && seen.add(x.statement))
+      .map(x => ({ statement: x.statement, factId: x.fact.id, why: x.why }));
+    const unverified = (j.unverified || []).map(x => ({ statement: str(x && x.statement, 400) }))
+      .filter(x => x.statement.length >= 8 && !seen.has(x.statement) && seen.add(x.statement));
+    return { wrong, unverified };
+  }
+  // Answers that can be checked: the latest per question and assistant that name the brand.
+  function factCheckRows(rows, limit) {
+    const latest = {};
+    (rows || []).forEach(r => { if (r.variant) return; const k = r.question_id + '|' + r.engine; if (!latest[k] || r.timestamp > latest[k].timestamp) latest[k] = r; });
+    return Object.keys(latest).map(k => latest[k]).filter(r => r.mentioned && String(r.answer_text || '').trim()).slice(0, limit || 15);
+  }
+
   // The assistant reached the site but found no readable text on any page.
   function siteNoTextFinding(url) {
     return { id: 'ai-notext', priority: 'high', effort: 'mid', status: 'open',
@@ -925,7 +976,7 @@
 
   return {
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
-    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
+    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, FACT_KINDS, parseFacts, mergeFacts, factCheckPrompt, parseFactCheck, factCheckRows, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
     request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
