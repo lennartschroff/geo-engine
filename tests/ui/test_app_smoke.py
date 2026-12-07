@@ -142,6 +142,8 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         "trend": [0, 50], "competitors": ["Schmidt Bau"],
         "trend_ci": [{"week": "2026-W48", "n": 2, "k": 0, "rate": 0, "lo": 0, "hi": 66},
                      {"week": "2026-W49", "n": 2, "k": 1, "rate": 50, "lo": 9, "hi": 91}],
+        "trend_engines": {"claude": [{"week": "2026-W48", "n": 1, "k": 0, "rate": 0, "lo": 0, "hi": 79},
+                                     {"week": "2026-W49", "n": 1, "k": 1, "rate": 100, "lo": 21, "hi": 100}]},
     }
     path = tmp_path / "monitoring-results.zip"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
@@ -162,6 +164,9 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         report.get_by_text("Since the previous check").wait_for()
         assert "0 % in week 48, 50 % now" in report.inner_text()  # ranges overlap: not a clear change
         assert "Nothing published yet" in report.inner_text()
+        # Each assistant against its previous check; one answer per week is within normal variation.
+        report.get_by_text("Each assistant").wait_for()
+        assert "within normal variation" in report.locator("table").first.inner_text()
         # The consultant's name and the client's logo go on the report.
         page.get_by_role("button", name="Header").click()
         page.locator("#rp-by-name").fill("Example Consulting")
