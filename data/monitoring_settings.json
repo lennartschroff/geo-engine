@@ -22,22 +22,22 @@
       "max_searches": 1
     },
     "gpt": {
-      "_comment": "About $0.42 per weekly run (15 key questions with web search), switched on 2026-12-07.",
+      "_comment": "gpt-6.2-sol since 2026-12-07: gpt-5-mini searched in only 5 of 15 answers and named 1 competitor, gpt-6.2-sol searched in all 15 and named 4 (TASKS.md). About $1.20 per weekly run.",
       "enabled": true,
-      "model": "gpt-5-mini",
+      "model": "gpt-6.2-sol",
       "reasoning_effort": "low"
     },
     "gemini": {
-      "_comment": "grounding=false: plain generation (no citations). grounding=true needs a billed Google account (429 on free tier, tested 2026-11-19). free_tier=false since 2026-12-07: the project's key is billed ($0.30/$2.50 per 1M tokens, first 5,000 searches a month free).",
+      "_comment": "grounding=true since 2026-12-07 (billed key): with Google Search Gemini cited 125 sources in 15 answers, without it none. About 4 cents a week; the first 5,000 searches a month are free. A free-tier key needs grounding=false (429). Prices: $0.30/$2.50 per 1M tokens.",
       "enabled": true,
       "model": "gemini-3.5-flash-lite",
-      "grounding": false,
+      "grounding": true,
       "free_tier": false
     }
   },
   "budget": {
-    "_comment": "Hard caps per run. A run whose estimate exceeds either cap is aborted before any API call.",
-    "max_usd_per_run": 1.5,
+    "_comment": "Hard caps per run (per client with clients/). A run whose estimate exceeds either cap is aborted before any API call. Weekly estimate since 2026-12-07: about $2.",
+    "max_usd_per_run": 2.5,
     "max_calls_per_run": 120
   }
 }

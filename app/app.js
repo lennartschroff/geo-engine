@@ -349,7 +349,7 @@
   // ---------- Engines outside the main app (onboarding needs them too) ----------
   const ENGINE_LIST = [{ id: 'claude', name: 'Claude' }, { id: 'gpt', name: 'ChatGPT' }, { id: 'gemini', name: 'Gemini' }];
   const KEY_LINKS = { claude: 'https://console.anthropic.com/settings/keys', gemini: 'https://aistudio.google.com/apikey', gpt: 'https://platform.openai.com/api-keys' };
-  const DEFAULT_CFG = { claude: { model: 'claude-sonnet-5', max_searches: 1 }, gemini: { model: 'gemini-3.5-flash-lite', grounding: false }, gpt: { model: 'gpt-5-mini', reasoning_effort: 'low' } };
+  const DEFAULT_CFG = { claude: { model: 'claude-sonnet-5', max_searches: 1 }, gemini: { model: 'gemini-3.5-flash-lite', grounding: false }, gpt: { model: 'gpt-6.2-sol', reasoning_effort: 'low' } };
   const MON_INFO = (window.GEO_DATA && window.GEO_DATA.monitoring) || null;
   const engineCfgOf = id => Object.assign({}, DEFAULT_CFG[id], (MON_INFO && MON_INFO.engines.find(e => e.id === id)) || {});
   const uiLang = () => { try { return window.localStorage.getItem('geo-engine:lang') === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } };
@@ -2070,7 +2070,7 @@
 
     // ---------- Checking: ask the assistants from this browser ----------
     const KEY_LINKS = { claude: 'https://console.anthropic.com/settings/keys', gemini: 'https://aistudio.google.com/apikey', gpt: 'https://platform.openai.com/api-keys' };
-    const DEFAULT_CFG = { claude: { model: 'claude-sonnet-5', max_searches: 1 }, gemini: { model: 'gemini-3.5-flash-lite', grounding: false }, gpt: { model: 'gpt-5-mini', reasoning_effort: 'low' } };
+    const DEFAULT_CFG = { claude: { model: 'claude-sonnet-5', max_searches: 1 }, gemini: { model: 'gemini-3.5-flash-lite', grounding: false }, gpt: { model: 'gpt-6.2-sol', reasoning_effort: 'low' } };
     const engineCfg = id => Object.assign({}, DEFAULT_CFG[id], (MON && MON.engines.find(e => e.id === id)) || {});
     const engineName = id => (ENGINES.find(e => e.id === id) || { name: id }).name;
     const connected = () => ENGINES.filter(e => KEYS[e.id]);

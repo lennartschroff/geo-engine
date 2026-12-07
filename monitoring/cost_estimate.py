@@ -7,8 +7,8 @@ for actually showing the estimate and getting confirmation.
 Pricing for "claude" is verified against Anthropic's own docs as of
 2026-11-18 (platform.claude.com/docs — Haiku 4.5 token pricing, and the
 web search tool's pricing page: "$10 USD per 1,000 searches" in addition
-to token costs). "gpt" (gpt-5-mini + web_search) verified against
-OpenAI's pricing page on 2026-11-19. "gemini" (gemini-3.5-flash-lite, paid
+to token costs). "gpt" (gpt-6.2-sol + web_search) verified against
+OpenAI's pricing page on 2026-12-07. "gemini" (gemini-3.5-flash-lite, paid
 tier) verified on Google's pricing page on 2026-12-07; on the free tier
 run.py estimates it at $0.
 """
@@ -25,9 +25,11 @@ PRICING_USD_PER_1K_TOKENS: dict[str, dict[str, float]] = {
     # risking a failed first real call over a cost difference this run's
     # token counts make negligible (the web search fee below dominates).
     "claude": {"input": 0.002, "output": 0.01},
-    # gpt-5-mini, verified 2026-11-19 on OpenAI's pricing page: $0.25 / $2.00
-    # per 1M tokens. Search content tokens are billed at these input rates.
-    "gpt": {"input": 0.00025, "output": 0.002},
+    # gpt-6.2-sol, verified 2026-12-07 on OpenAI's pricing page: $2.00 / $10.00
+    # per 1M tokens (gpt-5-mini was $0.25 / $2.00, but searched in only 5 of 15
+    # answers; TASKS.md, 2026-12-07). Search content tokens are billed at these
+    # input rates.
+    "gpt": {"input": 0.002, "output": 0.01},
     # gemini-3.5-flash-lite, paid tier, verified 2026-12-07 on Google's pricing
     # page (aistudio.google.com/docs/pricing): $0.30 / $2.50 per 1M tokens.
     # Grounding with Google Search: 5,000 searches a month free (shared across

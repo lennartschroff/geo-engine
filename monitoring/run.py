@@ -59,7 +59,7 @@ API_KEY_ENV = {"claude": "ANTHROPIC_API_KEY", "gpt": "OPENAI_API_KEY", "gemini":
 # ad-hoc use). Kept identical to data/monitoring_settings.json's defaults.
 DEFAULT_ENGINE_CONFIG = {
     "claude": {"enabled": True, "model": "claude-sonnet-5", "max_searches": 2},
-    "gpt": {"enabled": False, "model": "gpt-5-mini", "reasoning_effort": "low"},
+    "gpt": {"enabled": False, "model": "gpt-6.2-sol", "reasoning_effort": "low"},
     "gemini": {"enabled": True, "model": "gemini-3.5-flash-lite", "grounding": False, "free_tier": True},
 }
 
@@ -268,7 +268,7 @@ def gemini_source(url: str, title: str | None) -> str:
 
 
 def call_gpt(question_text: str, cfg: dict | None = None) -> dict:
-    """One real call to OpenAI (default gpt-5-mini) via the Responses API
+    """One real call to OpenAI (default gpt-6.2-sol) via the Responses API
     with the web_search tool.
 
     Returns {"answer_text": str, "cited_urls": list[str], "search_queries":

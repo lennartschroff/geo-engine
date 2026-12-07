@@ -17,10 +17,11 @@ ROOT = Path(__file__).resolve().parent.parent
 # The models the checks may use, per engine. Adding one is a cost decision.
 MONITORING_MODELS = {
     "claude": {"claude-sonnet-5", "claude-sonnet-5-5", "claude-haiku-5-5"},
-    "gpt": {"gpt-5-mini"},
+    "gpt": {"gpt-5-mini", "gpt-6.2-sol"},
     "gemini": {"gemini-3.5-flash-lite"},
 }
-EXPENSIVE = re.compile(r"claude-(opus|fable|mythos)-[0-9-]+|gpt-5(?![-.]mini|[-.]nano)\b|gemini-[0-9.]+-pro")
+EXPENSIVE = re.compile(r"claude-(opus|fable|mythos)-[0-9-]+|gpt-5(?![-.]mini|[-.]nano)\b"
+                       r"|gpt-[0-9.]+-astra|gemini-[0-9.]+-pro")
 
 
 def _settings_models():
@@ -65,7 +66,7 @@ def test_expensive_models_only_where_the_app_writes():
 
 
 def test_the_expensive_pattern_tells_cheap_from_expensive():
-    for m in ("claude-opus-5-5", "claude-fable-5-2", "gpt-5", "gemini-3.5-pro"):
+    for m in ("claude-opus-5-5", "claude-fable-5-2", "gpt-5", "gpt-6.2-astra", "gemini-3.5-pro"):
         assert EXPENSIVE.search(m), m
-    for m in ("claude-sonnet-5", "claude-haiku-5-5", "gpt-5-mini", "gemini-3.5-flash-lite"):
+    for m in ("claude-sonnet-5", "claude-haiku-5-5", "gpt-5-mini", "gpt-6.2-sol", "gemini-3.5-flash-lite"):
         assert not EXPENSIVE.search(m), m
