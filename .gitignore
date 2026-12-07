@@ -22,3 +22,7 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# Client setups belong only in a PRIVATE copy of this repository
+# (docs/CLIENTS.md); delete this line there.
+/clients/
