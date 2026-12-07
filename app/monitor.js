@@ -123,9 +123,10 @@
   // million tokens as in monitoring/cost_estimate.py (claude-sonnet-5 and
   // gpt-5-mini verified 2026-11-18/19; claude-opus-5-5 $4/$20 per Anthropic's
   // model overview); web search $10 per 1,000. Gemini on the free tier is 0;
-  // its paid price is a [placeholder] like in cost_estimate.py.
-  const USD_PER_MTOK = { 'claude-sonnet-5': [2, 10], 'claude-opus-5-5': [4, 20], 'gpt-5-mini': [0.25, 2] };
-  const ENGINE_USD_PER_MTOK = { claude: [2, 10], gpt: [0.25, 2], gemini: [1.25, 5] };
+  // gemini-3.5-flash-lite on the paid tier $0.30/$2.50, verified 2026-12-07
+  // (its first 5,000 searches a month are free, so searches count 0).
+  const USD_PER_MTOK = { 'claude-sonnet-5': [2, 10], 'claude-opus-5-5': [4, 20], 'gpt-5-mini': [0.25, 2], 'gemini-3.5-flash-lite': [0.3, 2.5] };
+  const ENGINE_USD_PER_MTOK = { claude: [2, 10], gpt: [0.25, 2], gemini: [0.3, 2.5] };
   const USD_PER_SEARCH = { claude: 0.01, gpt: 0.01 };
   function callCost(engine, cfg, usage) {
     if (!usage || (engine === 'gemini' && (!cfg || cfg.free_tier !== false))) return 0;

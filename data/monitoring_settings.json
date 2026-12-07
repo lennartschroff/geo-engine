@@ -28,11 +28,11 @@
       "reasoning_effort": "low"
     },
     "gemini": {
-      "_comment": "grounding=false: plain generation, works on the free tier (no citations). grounding=true needs a billed Google account (429 on free tier, tested 2026-11-19).",
+      "_comment": "grounding=false: plain generation (no citations). grounding=true needs a billed Google account (429 on free tier, tested 2026-11-19). free_tier=false since 2026-12-07: the project's key is billed ($0.30/$2.50 per 1M tokens, first 5,000 searches a month free).",
       "enabled": true,
       "model": "gemini-3.5-flash-lite",
       "grounding": false,
-      "free_tier": true
+      "free_tier": false
     }
   },
   "budget": {
