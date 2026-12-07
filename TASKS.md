@@ -39,19 +39,21 @@ Next for the client report:
 - Weekly run for one brand now about $1.85 (Claude 0.75, ChatGPT 1.05, Gemini 0.04), cap $2.50.
 - `tests/test_models.py` keeps the weekly checks on the chosen models and Opus only in WRITE_CFG.
 
-**Plan for 2026-12-06 (start here):**
-1. *Owner, 5 minutes:* tick *Settings → Template repository*; mark q1, q4, q9, q11 as
-   published in the app; check Anthropic Console usage per model, so the prices in
-   `MONITOR.callCost` can be corrected (the app estimated ~$5.50, the console showed ~$8).
-2. *Free, no API:* products, step 2: setup asks for the products (name, page); an
-   overview table with every product side by side; "write a better version" of the
-   product page from the focus bar.
-3. *Free, no API:* make the article view and the step 3 checks clearer for a first-time
-   user (what to do with a [placeholder], what a flagged statement means).
-4. *After a top-up, ≤ $2 and only with a yes:* held-out check of the new writing brief
-   with Sonnet as writer (4 articles, about $0.10). If Sonnet holds up, the app can write
-   with Sonnet by default (Opus as "best quality"), which cuts the writing cost by
-   about two thirds.
+**Plan from 2026-12-07 (start here).** Goal: GEO Engine is the tool behind a service for companies
+(monthly checks, a monthly report, citable pages). Rank work by whether it helps win
+or serve a client, or saves the owner time per client. Agents work through GitHub issues
+(`@claude`, `.github/workflows/claude.yml`); the owner reviews and merges.
+1. *Free:* before / after per published page from GitHub results: `export_monitoring.py`
+   exports only the latest answers, so a page's "before" is lost. Export the answers of the
+   last few checks per question too (size-capped) and let the app use them.
+2. *Free:* the report compares each assistant with the previous check (Claude, ChatGPT,
+   Gemini separately), not only the total.
+3. *Free:* products, step 2: setup asks for the products (name, page); an overview table
+   with every product side by side; "write a better version" of a product page from the
+   focus bar.
+4. *Free:* make the article view and the step 3 checks clearer for a first-time user (what
+   to do with a [placeholder], what a flagged statement means).
+5. *Owner:* the service offer; 2-3 companies for a free first check.
 
 Later on 2026-12-04 ("next level"), all pushed:
 - Sources: list of outside sites the assistants read while naming someone else, with
