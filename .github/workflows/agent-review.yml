@@ -64,6 +64,9 @@ jobs:
             2. "Regeln" (ok, or which rule is broken and where),
             3. "Risiken" (concrete, with file:line; none is a fine answer),
             4. "Empfehlung": "Mergen", "Mergen nach kleiner Änderung: …" or "Nicht mergen: …".
+            End with one line on what the owner can simply reply. For "Mergen":
+            "Schreib **merge**, dann wird er übernommen, sobald alle Tests grün sind."
+            For a small change: "Schreib **passt**, dann baut der Agent die Änderung ein."
             Do not change files, push, approve or merge.
           claude_args: |
             --allowedTools "Read,Glob,Grep,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(git log:*),Bash(git diff:*)"
