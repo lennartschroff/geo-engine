@@ -21,6 +21,13 @@
 # keys; uses the job's own GITHUB_TOKEN for GitHub search. Momentum and the
 # hit-rate log need weekly history, so this keeps running on its own.
 #
+# Several clients: put one target.json per client into clients/ (for example
+# clients/acme.json) in a PRIVATE copy of this repository. Each file then gets
+# its own job, its own results database and its own artifact
+# ("monitoring-results-acme"). The budget caps in the settings apply per
+# client. Without a clients/ folder the job runs once, as before
+# (docs/CLIENTS.md).
+#
 # Results are NOT committed to the repo (keeps you the sole commit author and
 # keeps the database out of git, per CLAUDE.md). Each run restores the
 # previous run's database artifact, appends to it, and uploads it again as
@@ -45,9 +52,31 @@ concurrency:
   group: monitoring
   cancel-in-progress: false
 jobs:
+  plan:
+    # One entry per clients/*.json, or a single default entry without clients/.
+    runs-on: ubuntu-latest
+    outputs:
+      clients: ${{ steps.list.outputs.clients }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)
+          python3 scripts/list_clients.py --repo-private "$private" >> "$GITHUB_OUTPUT"
+
   monitor:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2 # Gemini's free tier limits requests per minute per key
+      matrix:
+        client: ${{ fromJSON(needs.plan.outputs.clients) }}
+    env:
+      RESULTS: ${{ matrix.client.artifact }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -58,9 +87,13 @@ jobs:
         # A copy of this repository checks its own brand: save target.json in
         # the app (Checks -> Automatic weekly checks) and put it in the repo
         # root. This unpacks it into targets/<brand>/ and points the settings
-        # there, in this checkout only (docs/WEEKLY_CHECKS.md).
+        # there, in this checkout only (docs/WEEKLY_CHECKS.md). With clients/,
+        # each job unpacks its own client file instead.
+        env:
+          CLIENT_FILE: ${{ matrix.client.file }}
         run: |
-          if [ -f target.json ]; then python scripts/import_target.py target.json; fi
+          if [ -n "$CLIENT_FILE" ]; then python scripts/import_target.py "$CLIENT_FILE"
+          elif [ -f target.json ]; then python scripts/import_target.py target.json; fi
 
       - name: Is a run due?
         id: due
@@ -87,7 +120,7 @@ jobs:
           # back far enough to cover a monthly cadence.
           for id in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow monitoring.yml --status success \
                         --limit 60 --json databaseId -q '.[].databaseId'); do
-            if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name monitoring-results --dir prev 2>/dev/null; then
+            if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name "$RESULTS" --dir prev 2>/dev/null; then
               cp prev/runs.sqlite monitoring/runs.sqlite
               echo "Restored database from run $id"
               exit 0
@@ -134,7 +167,7 @@ jobs:
         if: always() && (steps.due.outputs.due == 'true' || steps.due.outputs.radar == 'true') && hashFiles('monitoring/runs.sqlite') != ''
         uses: actions/upload-artifact@v7
         with:
-          name: monitoring-results
+          name: ${{ env.RESULTS }}
           path: |
             monitoring/runs.sqlite
             monitoring/monitoring_export.json
