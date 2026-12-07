@@ -11,6 +11,17 @@ how reversible / how much it touches running behavior.
 
 ## Next session — pick up here
 
+**Measured 2026-12-07: the cheaper models lose quality, so both stay as they are** (about $0.40):
+- *Monitoring, Haiku 5.5 instead of Sonnet 5* (15 key questions, compared with the Sonnet run the
+  same day): Haiku named 6 competitors where Sonnet named 13, ran no search on 2 questions, and
+  shared 18 % of cited sources with Sonnet, less than Sonnet shares with itself two weeks apart
+  (35 %). It would cut Claude's part from about $0.75 to about $0.20 a week, but measures a
+  thinner answer than people get. Stay on Sonnet.
+- *Writing, Sonnet 5 instead of Opus 5.5* (the 4 articles q8/q2 EN+DE, current brief): Sonnet
+  wrote 2.25 unbacked statements per article (Opus 0) and rated lower on flow (2.75 vs 4.0),
+  usefulness (3.25 vs 4.0) and concision (3.0 vs 4.0). Stay on Opus.
+- `tests/test_models.py` keeps the weekly checks on cheap models and Opus only in WRITE_CFG.
+
 **Plan for 2026-12-06 (start here):**
 1. *Owner, 5 minutes:* tick *Settings → Template repository*; mark q1, q4, q9, q11 as
    published in the app; check Anthropic Console usage per model, so the prices in
