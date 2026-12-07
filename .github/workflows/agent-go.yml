@@ -1,0 +1,115 @@
+# Owner replies on agent pull requests: the owner just writes a comment on a
+# pull request from an agent branch (claude/...), in plain words, and Claude
+# does what it says on that branch. "passt", "go ahead" or "ja" agree with the
+# agent's latest proposal (for example resolving a conflict); anything else
+# is an instruction or a question. Writing only "merge" (or "mergen") merges
+# the pull request once every required check is green, so the owner still
+# decides and main stays green. A merge by this workflow's token starts no
+# other workflows, so it starts the site deploy and the conflict check itself.
+#
+# Only the owner's comments count, and only on branches claude/... of this
+# repository. Runs on the owner's Claude subscription (CLAUDE_CODE_OAUTH_TOKEN).
+name: "Agent: owner replies"
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  reply:
+    if: |
+      github.event.issue.pull_request &&
+      github.actor == github.repository_owner &&
+      !contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency:
+      group: agent-reply-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+      actions: write # to start the deploy and the conflict check after a merge
+      checks: read
+    steps:
+      - name: Agent pull request of this repository? Merge request?
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.comment.body }}
+        run: |
+          read -r head repo < <(gh pr view "$PR" --repo "$REPO" --json headRefName,headRepository,headRepositoryOwner \
+            -q '"\(.headRefName) \(.headRepositoryOwner.login)/\(.headRepository.name)"')
+          if [[ "$head" != claude/* || "$repo" != "$REPO" ]]; then
+            echo "Not an agent pull request; nothing to do."; exit 0
+          fi
+          said=$(printf '%s' "$BODY" | tr '[:upper:]' '[:lower:]' | tr -d '.!,' | xargs)
+          case "$said" in
+            "merge"|"mergen"|"merge it"|"merge bitte"|"bitte mergen")
+              gh pr comment "$PR" --repo "$REPO" --body "Wird übernommen, sobald alle Tests grün sind."
+              sleep 15
+              if ! gh pr checks "$PR" --repo "$REPO" --required --watch --interval 30; then
+                gh pr comment "$PR" --repo "$REPO" --body "Ein Test ist rot, deshalb nicht übernommen. Schreib z. B. **reparier das**, dann kümmert sich der Agent."
+                exit 0
+              fi
+              if gh pr merge "$PR" --repo "$REPO" --merge; then
+                gh workflow run pages.yml --repo "$REPO" --ref main || true
+                gh workflow run agent-conflicts.yml --repo "$REPO" --ref main || true
+                gh pr comment "$PR" --repo "$REPO" --body "Übernommen. Die Website wird aktualisiert."
+              else
+                gh pr comment "$PR" --repo "$REPO" --body "Konnte nicht übernommen werden, vermutlich ein Konflikt mit main. Gleich folgt eine Erklärung."
+                gh workflow run agent-conflicts.yml --repo "$REPO" --ref main || true
+              fi
+              exit 0 ;;
+          esac
+          echo "branch=$head" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.pr.outputs.branch != ''
+        with:
+          ref: ${{ steps.pr.outputs.branch }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        if: steps.pr.outputs.branch != ''
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        if: steps.pr.outputs.branch != ''
+        with:
+          node-version: "20"
+      - name: Install test tools
+        if: steps.pr.outputs.branch != ''
+        run: |
+          pip install -r requirements-dev.txt playwright==1.49.1
+          python -m playwright install --with-deps chromium
+      - uses: anthropics/claude-code-action@v1
+        if: steps.pr.outputs.branch != ''
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR: #${{ github.event.issue.number }} (branch ${{ steps.pr.outputs.branch }}, checked out)
+
+            The repository owner, who does not code, just wrote this comment on the pull request:
+            ---
+            ${{ github.event.comment.body }}
+            ---
+            Read the conversation (gh pr view ${{ github.event.issue.number }} --comments) and CLAUDE.md.
+            Decide what the owner means and act:
+            - Agreement ("passt", "ja", "go ahead", "mach") with the latest proposal in the
+              conversation (a conflict explanation, a review suggestion, your own question):
+              do exactly that. A conflict with main: merge origin/main into this branch and
+              resolve it so both sides' features survive; rebuild app/data.js if data changed.
+            - A change request: make that change, nothing more.
+            - A question: answer it, change nothing.
+            - Unclear: ask one short question back, change nothing.
+            If you changed files: run `bash scripts/check.sh` and `pytest tests/ui -q` until both
+            pass, commit (no Co-Authored-By lines) and push to ${{ steps.pr.outputs.branch }}.
+            Never push to main and never merge.
+            Always finish with one short comment in plain German (gh pr comment): what you did
+            or your answer. If the pull request is ready, end with: "Schreib **merge**, dann
+            wird er übernommen, sobald alle Tests grün sind."
+          claude_args: |
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
