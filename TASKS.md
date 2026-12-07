@@ -15,9 +15,10 @@ how reversible / how much it touches running behavior.
 the report reads as a monthly client report (since the previous check, what was published with
 before / after, next three steps); findings and sources also for results loaded from GitHub.
 Next for the client report:
-- A "prepared by" line (consultant's name and contact) and the client's logo on the report.
-- Impact page still says "no checks" for results loaded from GitHub (`viewImpact`, HAS_RUNS);
-  use FULL_ANSWERS there too and keep the before / after per published page.
+- Done the same day: "prepared by" line and client logo (Report → Header, stored in the
+  browser only); Impact works from results loaded from GitHub.
+- Before / after per published page needs the answers from before the publication date;
+  results loaded from GitHub carry only the latest answers, so export older ones too.
 - From the Monday run on 2026-12-14, ChatGPT (gpt-6.2-sol) and Gemini with search are in the data.
 
 **Measured 2026-12-07: the cheaper models lose quality, so both stay as they are** (about $0.40):
