@@ -45,11 +45,13 @@ and attributes where a company can still win against its competitors, take them 
 what is learned across companies (actions and their effects, which sources the assistants read
 per industry) stays private, in the clients' private repository. Agents work through issues
 (docs/AGENTS.md); the owner approves and merges.
-1. *Win a first client:* facts check, what the assistants get wrong about a company (#9);
-   winnable questions and slots in the answer (#10).
+1. *First segment: startups* (the method is tested there first, then widened): startup setup
+   with questions about the startup itself and its category (#12); facts check, what the
+   assistants get wrong (#9); winnable questions and slots in the answer (#10); positioning
+   map, which attribute is still free (#13).
 2. *Serve clients and prove effect:* action log with measured effect for every kind of action
-   (#11); attribute map (what each competitor stands for in the answers, which attribute is
-   free); questions about alternatives to each competitor measured automatically.
+   (#11); questions about alternatives to each competitor measured automatically; later a
+   local mode for small businesses (place + trade questions, local sources).
 3. *The lead, once there are clients (private):* effects across clients by action type and
    industry; a source atlas per industry from every check, prospects included; the library as
    the client's fact base in files, interviews as a source, connectors (SharePoint, Drive) last.
