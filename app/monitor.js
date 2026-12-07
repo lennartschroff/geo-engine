@@ -308,6 +308,39 @@
       });
     return out;
   }
+  // Older answers (original wording) marked older: true, mirroring build_history
+  // in scripts/export_monitoring.py: per question and assistant one answer per
+  // day before the latest one, at most HISTORY_CHECKS, cut short, capped overall.
+  const HISTORY_CHECKS = 8, HISTORY_MAX_ROWS = 1500, HISTORY_ANSWER_CHARS = 400;
+  function buildHistory(rows) {
+    const plain = (rows || []).filter(r => !r.variant);
+    const newest = latestBy(plain, r => r.question_id + '|' + r.engine);
+    const perDay = latestBy(plain.filter(r => { const n = newest[r.question_id + '|' + r.engine]; return r.timestamp.slice(0, 10) < n.timestamp.slice(0, 10); }),
+      r => r.question_id + '|' + r.engine + '|' + r.timestamp.slice(0, 10));
+    const byPair = {};
+    Object.values(perDay).forEach(r => { (byPair[r.question_id + '|' + r.engine] = byPair[r.question_id + '|' + r.engine] || []).push(r); });
+    const byTimeDesc = (a, b) => (a.timestamp < b.timestamp ? 1 : a.timestamp > b.timestamp ? -1 : 0);
+    let picked = [];
+    Object.values(byPair).forEach(list => { picked = picked.concat(list.sort(byTimeDesc).slice(0, HISTORY_CHECKS)); });
+    picked = picked.sort(byTimeDesc).slice(0, HISTORY_MAX_ROWS)
+      .sort((a, b) => a.question_id.localeCompare(b.question_id) || (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0) || engineIdx(a.engine) - engineIdx(b.engine));
+    const out = {};
+    picked.forEach(r => {
+      (out[r.question_id] = out[r.question_id] || []).push({
+        engine: r.engine, variant: 0, model: r.model, date: r.timestamp.slice(0, 10), prompt: r.question_text,
+        text: r.answer_text.length > HISTORY_ANSWER_CHARS ? r.answer_text.slice(0, HISTORY_ANSWER_CHARS) + '…' : r.answer_text,
+        cited: r.cited_urls || [], named: !!r.mentioned, older: true,
+      });
+    });
+    return out;
+  }
+  // The latest answers first, then the older ones.
+  function mergeAnswers(latest, history) {
+    const out = {};
+    Object.keys(latest || {}).forEach(q => { out[q] = latest[q].slice(); });
+    Object.keys(history || {}).forEach(q => { out[q] = (out[q] || []).concat(history[q]); });
+    return out;
+  }
   // Subdomains count too ("en.wikipedia.org" is an encyclopedia). The brand's
   // own site is "own" and, being its own site, always has the brand on it.
   const sameSite = (d, base) => !!base && (d === base || d.endsWith('.' + base));
@@ -515,7 +548,7 @@
       cited_sources: buildCitedSources(rows, brand.domain),
       trend: trend.map(w => w.rate),
       trend_ci: trend,
-      answers: buildAnswers(rows),
+      answers: mergeAnswers(buildAnswers(rows), buildHistory(rows)),
       competitors: competitors || [],
     };
   }
@@ -886,6 +919,6 @@
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
-    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
+    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
 });
