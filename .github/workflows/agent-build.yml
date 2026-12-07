@@ -1,0 +1,112 @@
+# Build agent: works through approved issues, one at a time.
+#
+# The owner approves an issue by adding the label "agent". Three times a day
+# this takes the oldest approved issue, marks it "in-arbeit", lets Claude
+# build it on a branch claude/issue-<n>, run the checks and open a pull
+# request that closes the issue. The owner reviews and merges; main only takes
+# pull requests with green checks.
+#
+# Brakes: nothing runs without the "agent" label; no new work while 3 agent
+# pull requests wait for review; one build at a time; the owner can stop
+# everything with Actions -> Agent: build -> Disable workflow.
+# Runs on the owner's Claude subscription (CLAUDE_CODE_OAUTH_TOKEN), never on
+# the API key, and makes no paid API calls (CLAUDE.md).
+name: "Agent: build"
+
+on:
+  schedule:
+    - cron: "0 6,12,18 * * *" # 07:00, 13:00, 19:00 Berlin (winter)
+  workflow_dispatch:
+
+concurrency:
+  group: agent-build
+  cancel-in-progress: false
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: read
+    outputs:
+      issue: ${{ steps.pick.outputs.issue }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          open=$(gh pr list --repo "$REPO" --state open --json headRefName \
+            -q '[.[] | select(.headRefName | startswith("claude/"))] | length')
+          if [ "$open" -ge 3 ]; then
+            echo "$open agent pull requests wait for review; no new work."
+            exit 0
+          fi
+          n=$(gh issue list --repo "$REPO" --state open --label agent --json number,labels \
+            -q '[.[] | select([.labels[].name] | index("in-arbeit") or index("hängt") | not)] | sort_by(.number) | .[0].number // empty')
+          if [ -z "$n" ]; then echo "No approved issue waiting."; exit 0; fi
+          gh issue edit "$n" --repo "$REPO" --add-label in-arbeit
+          echo "issue=$n" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: pick
+    if: needs.pick.outputs.issue != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    env:
+      ISSUE: ${{ needs.pick.outputs.issue }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+      - name: Install test tools (so the agent runs every check, browser tests too)
+        run: |
+          pip install -r requirements-dev.txt playwright==1.49.1
+          python -m playwright install --with-deps chromium
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            ISSUE: #${{ needs.pick.outputs.issue }}
+
+            Build what issue #${{ needs.pick.outputs.issue }} asks for. Read it first
+            (gh issue view ${{ needs.pick.outputs.issue }} --comments), then CLAUDE.md, and
+            follow CLAUDE.md in everything (English code and docs, interface text in
+            English and German, mirror app/monitor.js and the Python side, no new CSP
+            hosts, no keys, no paid API calls, no Co-Authored-By lines).
+
+            1. Create the branch claude/issue-${{ needs.pick.outputs.issue }} from main.
+            2. Build it in small commits, one topic each, with tests.
+            3. Run `bash scripts/check.sh` and `pytest tests/ui -q` until both pass. If
+               data/*.json changed, rebuild app/data.js with python3 scripts/build_web_data.py.
+            4. Push the branch and open a pull request with
+               gh pr create --base main --head claude/issue-${{ needs.pick.outputs.issue }}
+               Title: what it does, in plain words. Body: "Closes #${{ needs.pick.outputs.issue }}",
+               what changed, how it was tested, anything the owner must decide.
+            5. If the issue is unclear or too big for one pull request, do not guess:
+               write on the issue what is missing or how you would split it, and stop.
+          claude_args: |
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
+
+      - name: Mark the issue as stuck if the build failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh issue edit "$ISSUE" --repo "$REPO" --remove-label in-arbeit --add-label hängt
+          gh issue comment "$ISSUE" --repo "$REPO" --body "The build agent stopped with an error: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Remove the label 'hängt' to let it try again."
