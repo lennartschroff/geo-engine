@@ -15,8 +15,18 @@
     "per_question": 1
   },
   "engines": {
-    "claude": { "_comment": "About $0.75 per weekly run (15 key questions, ~5 cents each, no variants).", "enabled": true, "model": "claude-sonnet-5", "max_searches": 1 },
-    "gpt": { "enabled": false, "model": "gpt-5-mini", "reasoning_effort": "low" },
+    "claude": {
+      "_comment": "About $0.75 per weekly run (15 key questions, ~5 cents each, no variants).",
+      "enabled": true,
+      "model": "claude-sonnet-5",
+      "max_searches": 1
+    },
+    "gpt": {
+      "_comment": "About $0.42 per weekly run (15 key questions with web search), switched on 2026-12-07.",
+      "enabled": true,
+      "model": "gpt-5-mini",
+      "reasoning_effort": "low"
+    },
     "gemini": {
       "_comment": "grounding=false: plain generation, works on the free tier (no citations). grounding=true needs a billed Google account (429 on free tier, tested 2026-11-19).",
       "enabled": true,
@@ -27,7 +37,7 @@
   },
   "budget": {
     "_comment": "Hard caps per run. A run whose estimate exceeds either cap is aborted before any API call.",
-    "max_usd_per_run": 1.0,
+    "max_usd_per_run": 1.5,
     "max_calls_per_run": 120
   }
 }
