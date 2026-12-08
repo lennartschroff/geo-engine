@@ -106,10 +106,28 @@ jobs:
                gh pr create --base main --head claude/issue-${{ needs.pick.outputs.issue }}
                Title: what it does, in plain words. Body: "Closes #${{ needs.pick.outputs.issue }}",
                what changed, how it was tested, anything the owner must decide.
-            5. If the issue is unclear or too big for one pull request, do not guess:
-               write on the issue what is missing or how you would split it, and stop.
+            5. The label "agent" is the owner's approval; never wait for a "passt" comment.
+               Read the comments too: the owner may have answered earlier questions there.
+            6. Too big for one pull request: build the first sensible part now, open its pull
+               request, and say on the issue what follows. Only when something essential is
+               unclear: ask on the issue in plain German (at most 4 short questions, each with
+               your suggested answer, so "passt" accepts them all), and stop.
+            7. You cannot change files in .github/workflows (the app may not push them). If the
+               task needs that, build everything else and put the exact workflow change as a
+               code block in the pull request body for the owner to apply.
           claude_args: |
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
+
+      - name: No pull request? Say so on the issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          pr=$(gh pr list --repo "$REPO" --state open --head "claude/issue-$ISSUE" --json number -q '.[0].number // empty')
+          if [ -n "$pr" ]; then echo "Pull request #$pr"; exit 0; fi
+          gh issue edit "$ISSUE" --repo "$REPO" --remove-label in-arbeit --add-label hängt
+          gh issue comment "$ISSUE" --repo "$REPO" --body "Kein Pull Request entstanden. Entweder stehen oben Rückfragen des Agenten, oder er ist nicht weitergekommen (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}). Antworte einfach hier (z. B. **passt**), dann versucht er es beim nächsten Lauf wieder."
 
       - name: Mark the issue as stuck if the build failed
         if: failure()
@@ -118,4 +136,4 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           gh issue edit "$ISSUE" --repo "$REPO" --remove-label in-arbeit --add-label hängt
-          gh issue comment "$ISSUE" --repo "$REPO" --body "The build agent stopped with an error: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Remove the label 'hängt' to let it try again."
+          gh issue comment "$ISSUE" --repo "$REPO" --body "The build agent stopped with an error: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Antworte einfach hier (z. B. **nochmal**), dann versucht er es beim nächsten Lauf wieder."
