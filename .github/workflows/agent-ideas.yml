@@ -66,8 +66,9 @@ jobs:
             in ChatGPT, Claude and Gemini, a monthly report, citable pages). Good tasks help win or
             serve a client, make results more trustworthy, or save the owner time per client.
 
-            Read first: CLAUDE.md, the top of TASKS.md, docs/AGENTS.md, the open issues
-            (gh issue list --state open), the last merged pull requests (gh pr list --state merged
+            Read first: CLAUDE.md (and PRO.md if it exists), the top of TASKS.md, docs/AGENTS.md,
+            the open issues here (gh issue list --state open) and, in a private copy, also those
+            of the public core (gh issue list -R lennartschroff/geo-engine --state open), the last merged pull requests (gh pr list --state merged
             -L 15) and, if present, results/monitoring_export.json (this week's answers about GEO
             Engine itself). Never propose what is already open, merged or listed as done.
 
