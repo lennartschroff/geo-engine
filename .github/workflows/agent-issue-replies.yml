@@ -1,5 +1,6 @@
-# Owner replies on proposals: on an issue labelled "vorschlag", the owner just
-# answers. "passt" (or "ja", "ok", "go", "los", "mach") approves it: the label
+# Owner replies on issues. On an approved issue (label "agent") any answer is
+# acknowledged and puts a stuck issue back into the build queue. On a proposal
+# (label "vorschlag") the owner just answers. "passt" (or "ja", "ok", "go", "los", "mach") approves it: the label
 # becomes "agent" and the build agent takes it on its next run. "nein" (or
 # "weg", "no") closes it. Anything else is passed to Claude, which reworks the
 # proposal and answers. Only the owner's comments count.
@@ -14,7 +15,7 @@ jobs:
     if: |
       !github.event.issue.pull_request &&
       github.actor == github.repository_owner &&
-      contains(github.event.issue.labels.*.name, 'vorschlag') &&
+      (contains(github.event.issue.labels.*.name, 'vorschlag') || contains(github.event.issue.labels.*.name, 'agent')) &&
       !contains(github.event.comment.body, '@claude')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -30,7 +31,19 @@ jobs:
           REPO: ${{ github.repository }}
           N: ${{ github.event.issue.number }}
           BODY: ${{ github.event.comment.body }}
+          LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
         run: |
+          # Already approved (label "agent"): any reply answers the agent or nudges it.
+          # It goes back into the queue; the build agent reads the comments.
+          if [[ ",$LABELS," == *",agent,"* ]]; then
+            if [[ ",$LABELS," == *",hängt,"* || ",$LABELS," == *",in-arbeit,"* ]]; then
+              gh issue edit "$N" --repo "$REPO" --remove-label hängt --remove-label in-arbeit 2>/dev/null || true
+              gh issue comment "$N" --repo "$REPO" --body "Danke, ist angekommen. Der Bau-Agent macht damit beim nächsten Lauf weiter."
+            else
+              gh issue comment "$N" --repo "$REPO" --body "Ist schon freigegeben und wartet in der Reihe; der Bau-Agent nimmt es bei einem der nächsten Läufe. Deine Antwort berücksichtigt er dabei."
+            fi
+            echo "done=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           said=$(printf '%s' "$BODY" | tr '[:upper:]' '[:lower:]' | tr -d '.!,' | xargs)
           case "$said" in
             "passt"|"ja"|"ok"|"okay"|"go"|"go ahead"|"los"|"mach"|"mach das"|"gut")
