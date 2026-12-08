@@ -246,3 +246,88 @@ def test_focus_on_one_topic_filters_every_page(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_setup_asks_for_two_products_and_the_overview_lists_them(browser, base_url):
+    """No keys, no API calls: the guide falls back to plain questions."""
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script("localStorage.setItem('geo-engine:lang', 'en');")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+    try:
+        page.goto(base_url)
+        page.get_by_role("button", name="Check my company").click()
+        page.fill("#ob-name", "Testdach GmbH")
+        page.fill("#ob-web", "example.org")
+        page.fill("#ob-offer", "roof repair and solar roofs")
+        page.fill("#ob-prod-n-0", "Roof repair")
+        page.fill("#ob-prod-p-0", "example.org/repair")
+        page.get_by_role("button", name="Add a product").click()
+        page.fill("#ob-prod-n-1", "Solar roofs")
+        page.fill("#ob-prod-p-1", "https://example.org/solar")
+        for _ in range(4):  # company, keys, personas, questions -> last step
+            page.locator(".ob-nav .btn:not(.ghost):not(.plain)").last.click()
+        page.get_by_role("button", name="Open the app").click()
+        page.wait_for_selector(".nav-item", state="attached")
+        own = json.loads(page.evaluate("localStorage.getItem('geo-engine:own:v1')"))
+        cats = {c["label_en"]: c.get("page") for c in own["categories"]}
+        assert cats == {"Roof repair": "https://example.org/repair", "Solar roofs": "https://example.org/solar"}
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_overview_table_lists_every_product_and_opens_one(browser, base_url):
+    own = json.loads(json.dumps(OWN))
+    own["categories"] = [
+        {"id": "t1", "label_en": "Roofs", "label_de": "Dächer", "keywords": ["dach"], "page": "https://example.org/roofs"},
+        {"id": "t2", "label_en": "Solar", "label_de": "Solar", "keywords": ["solar"]},
+    ]
+    own["questions"] = [
+        {"id": "q1", "nr": 1, "text": "Wer deckt Dächer in Ulm?", "categories": ["t1"],
+         "key": True, "schedule": "weekly"},
+        {"id": "q2", "nr": 2, "text": "Wer baut Solardächer in Ulm?", "categories": ["t2"],
+         "key": True, "schedule": "weekly"},
+    ]
+    own["demo"]["results"] = {"q1": {"competitor": None, "r": "c1 m1 a"},
+                              "q2": {"competitor": "Schmidt Bau", "r": "a a a"}}
+    for lang, title in (("en", "Products side by side"), ("de", "Produkte im Vergleich")):
+        ctx, page, errors = open_app(browser, base_url, "own", lang, {"width": 1280, "height": 800}, own)
+        try:
+            assert page.get_by_role("heading", name=title).count() == 1
+            rows = page.locator(".prod-table tbody tr")
+            assert rows.count() == 2
+            assert "67%" in rows.nth(0).inner_text()
+            assert "0%" in rows.nth(1).inner_text()
+            rows.nth(0).locator("button").click()
+            page.locator(".focus-bar").wait_for()
+            assert page.locator(".prod-table").count() == 0  # one product in focus: no table
+            # The page of the product has a "write a better version" button only with a key.
+            assert page.locator(".focus-bar").get_by_role("button", name="Write a better version").count() == 0
+            assert not errors, "\n".join(errors)
+        finally:
+            ctx.close()
+
+
+def test_focus_bar_offers_a_better_version_of_the_product_page(browser, base_url):
+    own = json.loads(json.dumps(OWN))
+    own["categories"][0]["page"] = "https://example.org/roofs"
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script("localStorage.setItem('geo-engine:mode','own');localStorage.setItem('geo-engine:lang','en');"
+                        f"localStorage.setItem('geo-engine:own:v1', {json.dumps(json.dumps(own))});"
+                        "localStorage.setItem('geo-engine:keys', JSON.stringify({gemini:'test-key-not-used'}));"
+                        "localStorage.setItem('geo-engine:focus:own','t1');"
+                        f"sessionStorage.setItem({json.dumps(SETUP_SEEN)}, '1');")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    try:
+        page.goto(base_url)
+        page.locator(".focus-bar").wait_for()
+        # Never clicked: that would call the assistant.
+        assert page.locator(".focus-bar").get_by_role("button", name="Write a better version").count() == 1
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

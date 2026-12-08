@@ -464,6 +464,8 @@ window.makeStrings = (b) => {
         name: 'Name', page: 'Product page', comps: 'Its competitors', compsPh: 'Separated by commas; empty = the company\'s list',
         cancel: 'Cancel', save: 'Save', saved: 'Saved. Stored answers were counted again.',
         inFocus: (n, page) => 'Showing only ' + n + (page ? ' · page: ' + page : '') + '.', showAll: 'Show all',
+        tableTitle: 'Products side by side', tableSub: 'Visibility is the share of answers that name you. Open one to see only that product.',
+        colProduct: 'Product', colVis: 'Visibility', colGaps: 'Gaps', colLast: 'Last check', noCheck: 'not checked yet', open: n => 'Show only ' + n, gapsN: n => String(n),
       },
       claims: {
         intro: 'The check above compares numbers, names and quotes. Invented statements in plain words slip through it, so a second look reads every sentence about the company against your blocks.',
@@ -556,6 +558,7 @@ window.makeStrings = (b) => {
         s1Title: 'Tell us about your company', s1Text: 'Just the basics. You can change everything later.',
         name: 'Company name', namePh: 'e.g. Laufwerk', website: 'Website', websitePh: 'e.g. laufwerk.de', websiteHint: 'The assistant reads your pages and checks whether they are easy to quote.',
         offer: 'What do you offer?', offerPh: 'e.g. running shoes and running analysis', offerHint: 'A few words, the way a customer would say it.',
+        prods: 'Your products (optional)', prodsText: 'Each product gets its own questions and its own view. Add the page that should answer for it.', prodName: 'Product', prodNamePh: 'e.g. Running analysis', prodPage: 'Product page', prodAdd: 'Add a product', prodRemove: n => 'Remove ' + n,
         where: 'Where? (optional)', wherePh: 'e.g. Munich, or leave empty',
         errName: 'Please enter your company name.', errOffer: 'Please say in a few words what you offer.',
         editNote: 'Questions you keep keep their results. If you change the company name or website, everything starts fresh.',
@@ -1180,6 +1183,8 @@ window.makeStrings = (b) => {
         name: 'Name', page: 'Produktseite', comps: 'Seine Wettbewerber', compsPh: 'Mit Kommas getrennt; leer = die Liste der Firma',
         cancel: 'Abbrechen', save: 'Speichern', saved: 'Gespeichert. Die gespeicherten Antworten wurden neu ausgezählt.',
         inFocus: (n, page) => 'Es wird nur ' + n + ' gezeigt' + (page ? ' · Seite: ' + page : '') + '.', showAll: 'Alle zeigen',
+        tableTitle: 'Produkte im Vergleich', tableSub: 'Sichtbarkeit ist der Anteil der Antworten, die dich nennen. Öffne ein Produkt, um nur dieses zu sehen.',
+        colProduct: 'Produkt', colVis: 'Sichtbarkeit', colGaps: 'Lücken', colLast: 'Letzte Prüfung', noCheck: 'noch nicht geprüft', open: n => 'Nur ' + n + ' zeigen', gapsN: n => String(n),
       },
       claims: {
         intro: 'Die Prüfung oben vergleicht Zahlen, Namen und Zitate. Erfundene Aussagen in normalen Worten rutschen durch. Deshalb liest ein zweiter Blick jeden Satz über die Firma gegen deine Bausteine.',
@@ -1272,6 +1277,7 @@ window.makeStrings = (b) => {
         s1Title: 'Erzähl uns von deiner Firma', s1Text: 'Nur das Nötigste. Du kannst später alles ändern.',
         name: 'Firmenname', namePh: 'z. B. Laufwerk', website: 'Website', websitePh: 'z. B. laufwerk.de', websiteHint: 'Der Assistent liest damit deine Seiten und prüft, ob sie sich gut zitieren lassen.',
         offer: 'Was bietest du an?', offerPh: 'z. B. Laufschuhe und Laufanalyse', offerHint: 'Ein paar Worte, so wie ein Kunde es sagen würde.',
+        prods: 'Deine Produkte (optional)', prodsText: 'Jedes Produkt bekommt eigene Fragen und eine eigene Ansicht. Trag die Seite ein, die dafür antworten soll.', prodName: 'Produkt', prodNamePh: 'z. B. Laufanalyse', prodPage: 'Produktseite', prodAdd: 'Produkt hinzufügen', prodRemove: n => n + ' entfernen',
         where: 'Wo? (optional)', wherePh: 'z. B. München, oder leer lassen',
         errName: 'Bitte gib deinen Firmennamen ein.', errOffer: 'Bitte sag in ein paar Worten, was du anbietest.',
         editNote: 'Fragen, die du behältst, behalten ihre Ergebnisse. Änderst du Firmenname oder Website, beginnt alles neu.',
