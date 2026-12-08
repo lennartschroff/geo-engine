@@ -852,11 +852,39 @@
     };
   }
 
+  /**
+   * "How this was measured": per assistant the models, first and last answer
+   * date, number of answers and how many cite at least one source (the proxy
+   * for "with web search"). `answersByQuestion` is { questionId: [answer] }.
+   * Answers without `model` are ignored; no model at all gives [].
+   */
+  function methodFacts(answersByQuestion, order) {
+    const by = {};
+    Object.keys(answersByQuestion || {}).forEach(qid => (answersByQuestion[qid] || []).forEach(a => {
+      if (!a || !a.engine || !a.model) return;
+      const e = by[a.engine] || (by[a.engine] = { engine: a.engine, models: [], first: '', last: '', answers: 0, withSources: 0 });
+      if (e.models.indexOf(a.model) === -1) e.models.push(a.model);
+      if (a.date) {
+        if (!e.first || a.date < e.first) e.first = a.date;
+        if (!e.last || a.date > e.last) e.last = a.date;
+      }
+      e.answers++;
+      if (Array.isArray(a.cited) && a.cited.length > 0) e.withSources++;
+    }));
+    const rank = id => { const i = (order || []).indexOf(id); return i === -1 ? 99 : i; };
+    return Object.keys(by).map(k => {
+      const e = by[k];
+      e.models.sort();
+      e.noSources = e.withSources < e.answers;
+      return e;
+    }).sort((a, b) => rank(a.engine) - rank(b.engine) || a.engine.localeCompare(b.engine));
+  }
+
   /** Direction of a topic: momentum 0..1 (0.5 = steady), null = no data. */
   const radarTrend = m => m == null ? 'none' : m >= 0.6 ? 'up' : m <= 0.4 ? 'down' : 'flat';
 
   return {
-    radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
+    methodFacts, radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
     findMentions, highlightMentions, shareOfVoice, intervalsOverlap, engineChanges, textFromMarkdown, extractBlockCandidates,
     composeArticle, buildPolishPrompt, buildEditPrompt, editFindings, cleanPolished, buildClaimPrompt, parseClaims, readZipText, styleIssues, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
     parseResult, pct, overlaps, kwHit, scoreDraft, splitFaqText, toFaqJsonLd, toMarkdown, toHtml, htmlEscape,
