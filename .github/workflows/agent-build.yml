@@ -80,9 +80,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
-      - name: Install test tools (so the agent runs every check, browser tests too)
+      - name: Install test tools (so the agent runs every check)
+        run: pip install -r requirements-dev.txt
+      - name: Browser tests too, where Actions minutes are free (public repository)
+        if: github.repository == 'lennartschroff/geo-engine'
         run: |
-          pip install -r requirements-dev.txt playwright==1.49.1
+          pip install playwright==1.49.1
           python -m playwright install --with-deps chromium
 
       - uses: anthropics/claude-code-action@v1
@@ -100,7 +103,8 @@ jobs:
 
             1. Create the branch claude/issue-${{ needs.pick.outputs.issue }} from main.
             2. Build it in small commits, one topic each, with tests.
-            3. Run `bash scripts/check.sh` and `pytest tests/ui -q` until both pass. If
+            3. Run `bash scripts/check.sh` until it passes, and `pytest tests/ui -q` if Playwright
+               is installed (otherwise the pull request's checks run the browser tests). If
                data/*.json changed, rebuild app/data.js with python3 scripts/build_web_data.py.
             4. Push the branch and open a pull request with
                gh pr create --base main --head claude/issue-${{ needs.pick.outputs.issue }}
