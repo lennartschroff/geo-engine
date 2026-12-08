@@ -193,7 +193,7 @@
 
   // One stored answer, in the same shape as a runs.sqlite row.
   // Names an assistant may use for the brand: as typed, and without the
-  // legal form ("DoppelErnte GmbH" is often just "DoppelErnte" in answers).
+  // legal form ("Tailspin Robotics GmbH" is often just "Tailspin Robotics" in answers).
   const LEGAL_FORM = /[\s,]+(gmbh\s*&\s*co\.?\s*kg|gmbh|ag|ug(\s*\(haftungsbeschr\u00e4nkt\))?|kgaa|kg|ohg|gbr|se|e\.\s?v\.|ev|ltd\.?|limited|inc\.?|llc|corp\.?|plc|sas|sarl|s\.?a\.?|b\.v\.|bv|n\.v\.|nv|srl|s\.r\.l\.|spa|s\.p\.a\.|oy|ab|aps|a\/s)\s*$/i;
   function brandAliases(name, extra) {
     const out = [];
@@ -400,8 +400,8 @@
   // Companies that come up in several answers but are neither the brand nor a
   // listed competitor. Candidates: bold list headings and names with a legal
   // form. A bold heading only counts as a name if it has a legal form, looks
-  // like a brand (inner capital or digit, e.g. "DoppelErnte", "Next2Sun") or
-  // matches a cited domain ("Feldwerke" -> feldwerke.de); that keeps generic
+  // like a brand (inner capital or digit, e.g. "TailSpin", "Next2Sun") or
+  // matches a cited domain ("Fabrikam" -> fabrikam.de); that keeps generic
   // headings like "Spezialisierte Projektentwickler" out. Topic words (opts.exclude)
   // and words without a legal form that turn up in most answers ("Agri-PV") are
   // the subject, not a company.

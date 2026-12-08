@@ -65,8 +65,8 @@
 
   let mode = loadMode();
   let own = loadOwn();
-  // Brands set up before short names existed: add "DoppelErnte" next to
-  // "DoppelErnte GmbH" and count the stored answers again, once.
+  // Brands set up before short names existed: add "Tailspin" next to
+  // "Tailspin GmbH" and count the stored answers again, once.
   if (own && own.brand && Array.isArray(own.runs) && own.runs.length && window.GEO_MONITOR) {
     const want = window.GEO_MONITOR.brandAliases(own.brand.name, own.brand.aliases);
     if (want.length > (own.brand.aliases || []).length) {
