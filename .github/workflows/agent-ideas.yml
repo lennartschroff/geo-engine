@@ -1,5 +1,5 @@
-# Proposal agent: once a week, after the Monday check, it proposes at most
-# three next tasks as issues labelled "vorschlag": a plain German summary for
+# Proposal agent: every morning it tops the open proposals up to three
+# (issues labelled "vorschlag"): a plain German summary for
 # the owner (what and why it helps clients) and an English spec for the build
 # agent. Nothing is built until the owner agrees; agent-issue-replies.yml turns
 # a "passt" into the label "agent".
@@ -9,7 +9,7 @@ name: "Agent: proposals"
 
 on:
   schedule:
-    - cron: "0 10 * * 1" # Mondays 11:00 Berlin (winter), after the check and the answer page
+    - cron: "0 5 * * *" # daily 06:00 Berlin (winter); the Monday check's results arrive the same morning
   workflow_dispatch:
 
 concurrency:
