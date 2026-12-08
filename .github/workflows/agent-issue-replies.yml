@@ -1,10 +1,15 @@
-# Owner replies on issues. On an approved issue (label "agent") any answer is
-# acknowledged and puts a stuck issue back into the build queue. On a proposal
-# (label "vorschlag") the owner just answers. "passt" (or "ja", "ok", "go", "los", "mach") approves it: the label
-# becomes "agent" and the build agent takes it on its next run. "nein" (or
-# "weg", "no") closes it. Anything else is passed to Claude, which reworks the
-# proposal and answers. Only the owner's comments count.
-name: "Agent: proposal replies"
+# Owner replies on issues: whatever the owner writes on an issue, an agent
+# answers, and every answer ends with the owner's next step.
+#
+# - Proposal (label "vorschlag"): "passt" approves it (label "agent"), "nein"
+#   closes it, anything else reworks the proposal.
+# - Approved issue (label "agent"): it goes back into the build queue (a stuck
+#   one too); "passt" is acknowledged, anything else is answered and, if it
+#   changes the task, written into the issue.
+# - Any other issue (for example the daily plan): Claude answers; a new idea
+#   becomes a proposal.
+# Only the owner's comments count. Runs on the owner's Claude subscription.
+name: "Agent: issue replies"
 
 on:
   issue_comment:
@@ -15,16 +20,16 @@ jobs:
     if: |
       !github.event.issue.pull_request &&
       github.actor == github.repository_owner &&
-      (contains(github.event.issue.labels.*.name, 'vorschlag') || contains(github.event.issue.labels.*.name, 'agent')) &&
       !contains(github.event.comment.body, '@claude')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
       issues: write
+      pull-requests: read
       id-token: write
     steps:
-      - name: Approve or close
+      - name: Short answers need no agent
         id: word
         env:
           GH_TOKEN: ${{ github.token }}
@@ -33,28 +38,29 @@ jobs:
           BODY: ${{ github.event.comment.body }}
           LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
         run: |
-          # Already approved (label "agent"): any reply answers the agent or nudges it.
-          # It goes back into the queue; the build agent reads the comments.
-          if [[ ",$LABELS," == *",agent,"* ]]; then
-            if [[ ",$LABELS," == *",hängt,"* || ",$LABELS," == *",in-arbeit,"* ]]; then
-              gh issue edit "$N" --repo "$REPO" --remove-label hängt --remove-label in-arbeit 2>/dev/null || true
-              gh issue comment "$N" --repo "$REPO" --body "Danke, ist angekommen. Der Bau-Agent macht damit beim nächsten Lauf weiter."
-            else
-              gh issue comment "$N" --repo "$REPO" --body "Ist schon freigegeben und wartet in der Reihe; der Bau-Agent nimmt es bei einem der nächsten Läufe. Deine Antwort berücksichtigt er dabei."
-            fi
-            echo "done=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
           said=$(printf '%s' "$BODY" | tr '[:upper:]' '[:lower:]' | tr -d '.!,' | xargs)
-          case "$said" in
-            "passt"|"ja"|"ok"|"okay"|"go"|"go ahead"|"los"|"mach"|"mach das"|"gut")
+          approve=false; case "$said" in "passt"|"ja"|"ok"|"okay"|"go"|"go ahead"|"los"|"mach"|"mach das"|"gut"|"nochmal") approve=true ;; esac
+          reject=false; case "$said" in "nein"|"no"|"weg"|"nicht") reject=true ;; esac
+          if [[ ",$LABELS," == *",vorschlag,"* ]]; then
+            if $approve; then
               gh issue edit "$N" --repo "$REPO" --remove-label vorschlag --add-label agent
-              gh issue comment "$N" --repo "$REPO" --body "Freigegeben. Der Bau-Agent nimmt es bei einem der nächsten Läufe (alle zwei Stunden) und öffnet einen Pull Request."
-              echo "done=true" >> "$GITHUB_OUTPUT" ;;
-            "nein"|"no"|"weg"|"nicht")
+              gh issue comment "$N" --repo "$REPO" --body "Freigegeben. Der Bau-Agent nimmt es bei einem der nächsten Läufe und öffnet einen Pull Request; du bekommst ihn zugewiesen."
+              echo "done=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            if $reject; then
               gh issue close "$N" --repo "$REPO" --reason "not planned" --comment "Geschlossen."
-              echo "done=true" >> "$GITHUB_OUTPUT" ;;
-            *) echo "done=false" >> "$GITHUB_OUTPUT" ;;
-          esac
+              echo "done=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          fi
+          if [[ ",$LABELS," == *",agent,"* ]]; then
+            # Back into the queue; the build agent reads the comments.
+            gh issue edit "$N" --repo "$REPO" --remove-label hängt --remove-label in-arbeit 2>/dev/null || true
+            if $approve; then
+              gh issue comment "$N" --repo "$REPO" --body "Danke, ist angekommen. Der Bau-Agent macht damit beim nächsten Lauf weiter; den Pull Request bekommst du zugewiesen."
+              echo "done=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          fi
+          echo "done=false" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         if: steps.word.outputs.done != 'true'
       - uses: anthropics/claude-code-action@v1
@@ -63,16 +69,29 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             REPO: ${{ github.repository }}
-            ISSUE: #${{ github.event.issue.number }} (a proposal, label "vorschlag")
+            ISSUE: #${{ github.event.issue.number }} (labels: ${{ join(github.event.issue.labels.*.name, ', ') }})
 
-            The owner, who does not code, answered on this proposal:
+            The repository owner, who does not code, wrote this comment on the issue:
             ---
             ${{ github.event.comment.body }}
             ---
-            Read the issue (gh issue view ${{ github.event.issue.number }} --comments) and CLAUDE.md.
-            If it is a change request, rewrite the issue body accordingly (gh issue edit --body-file),
-            keeping its four parts. If it is a question, answer it. Then post one short comment in
-            plain German: what you changed or your answer, and end with
-            "Antworte mit **passt**, dann wird es gebaut."
+            Read the issue and its comments (gh issue view ${{ github.event.issue.number }} --comments),
+            CLAUDE.md and, if it exists, PRO.md. Then act:
+            - A question: answer it plainly.
+            - A change to the task (on a proposal or an approved issue): rewrite the issue body
+              accordingly (gh issue edit --body-file), keep its structure, and say what changed.
+            - A new idea: create a proposal issue (gh issue create --label vorschlag --assignee
+              ${{ github.repository_owner }}, body as in .github/workflows/agent-ideas.yml: "Worum
+              geht's", "Warum", "Spec", last line "Antworte mit **passt** ...") and link it.
+            - Anything else: respond sensibly and briefly.
+            Never put client names, business plans or the owner's private strategy into an issue of a
+            public repository; in a public repository talk only about the open core.
+
+            Post exactly one comment (gh issue comment ${{ github.event.issue.number }}) in plain German,
+            at most 10 lines, and end it with a line
+            "**Dein nächster Schritt:** …" — the one most useful thing the owner can do now to move
+            toward the goal (PRO.md if present, else TASKS.md): for example answer a waiting proposal,
+            merge a pull request (give the link; see gh pr list and gh issue list --label vorschlag),
+            or a step outside GitHub such as contacting the first startups.
           claude_args: |
-            --allowedTools "Read,Glob,Grep,Write,Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh issue comment:*)"
+            --allowedTools "Read,Glob,Grep,Write,Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh issue create:*),Bash(gh issue list:*),Bash(gh pr list:*),Bash(gh pr view:*)"

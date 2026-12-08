@@ -12,7 +12,7 @@ owner decides what is built and what is merged.
 | Conflicts | `agent-conflicts.yml` | After every change on `main` | Explains in plain German why an agent pull request clashes with `main` and what it would do |
 | Owner replies | `agent-go.yml` | Any comment by the owner on an agent pull request | Does what the comment says ("passt" agrees with the last proposal); "merge" merges once all checks are green |
 | Proposals | `agent-ideas.yml` | Every morning at 06:00 | At most 3 open proposals (label `vorschlag`): plain German on top, an English spec below |
-| Proposal replies | `agent-issue-replies.yml` | Owner's comment on a proposal | "passt" approves (label `agent`), "nein" closes, anything else reworks the proposal |
+| Issue replies | `agent-issue-replies.yml` | Any comment by the owner on an issue | Always answers and ends with the owner's next step; on a proposal "passt" approves and "nein" closes; on an approved issue it goes back into the queue; a new idea becomes a proposal |
 | On request | `claude.yml` | `@claude …` in an issue or pull request, by the owner | Whatever the comment asks |
 
 ## Labels
