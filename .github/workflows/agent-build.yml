@@ -107,7 +107,7 @@ jobs:
                is installed (otherwise the pull request's checks run the browser tests). If
                data/*.json changed, rebuild app/data.js with python3 scripts/build_web_data.py.
             4. Push the branch and open a pull request with
-               gh pr create --base main --head claude/issue-${{ needs.pick.outputs.issue }}
+               gh pr create --base main --head claude/issue-${{ needs.pick.outputs.issue }} --assignee ${{ github.repository_owner }}
                Title: what it does, in plain words. Body: "Closes #${{ needs.pick.outputs.issue }}",
                what changed, how it was tested, anything the owner must decide.
             5. The label "agent" is the owner's approval; never wait for a "passt" comment.
@@ -129,7 +129,11 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           pr=$(gh pr list --repo "$REPO" --state open --head "claude/issue-$ISSUE" --json number -q '.[0].number // empty')
-          if [ -n "$pr" ]; then echo "Pull request #$pr"; exit 0; fi
+          if [ -n "$pr" ]; then
+            # Shows up in the owner's app under "Assigned".
+            gh pr edit "$pr" --repo "$REPO" --add-assignee "${{ github.repository_owner }}" || true
+            echo "Pull request #$pr"; exit 0
+          fi
           gh issue edit "$ISSUE" --repo "$REPO" --remove-label in-arbeit --add-label hängt
           gh issue comment "$ISSUE" --repo "$REPO" --body "Kein Pull Request entstanden. Entweder stehen oben Rückfragen des Agenten, oder er ist nicht weitergekommen (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}). Antworte einfach hier (z. B. **passt**), dann versucht er es beim nächsten Lauf wieder."
 

@@ -84,7 +84,7 @@ jobs:
                customers, numbers or quotes.
             4. Add both pages to app/sitemap.xml and to the answer-page list in README.md.
             5. Branch claude/guide-<short-slug>, small commits, run bash scripts/check.sh,
-               push, then gh pr create --base main with the title "Answer page: <question>"
+               push, then gh pr create --base main --assignee ${{ github.repository_owner }} with the title "Answer page: <question>"
                and a body that names the question, why it was picked (what the assistants
                answer today) and every [placeholder] the owner must fill.
           claude_args: |
