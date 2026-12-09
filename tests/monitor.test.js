@@ -22,6 +22,16 @@ describe('detectMention (same rules as mention_detection.py)', () => {
   });
 });
 
+describe('shared cases (tests/fixtures/mention_cases.json, also run by pytest)', () => {
+  const cases = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, 'fixtures', 'mention_cases.json'), 'utf8')).cases;
+  for (const c of cases) {
+    test(c.id, () => {
+      const r = M.detectMention(c.text, c.aliases, c.competitors);
+      assert.deepEqual({ mentioned: r.mentioned, position: r.position, providers_mentioned: r.providers }, { mentioned: c.mentioned, position: c.position, providers_mentioned: c.providers_mentioned }, c.why);
+    });
+  }
+});
+
 describe('domains', () => {
   test('normalized and deduplicated', () => {
     assert.deepEqual(M.normalizeDomains(['https://www.Example.com/a?x=1', 'http://example.com/', 'sub.example.com', 'not a url']),

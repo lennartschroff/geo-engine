@@ -112,3 +112,23 @@ class TestNormalizeDomains:
 
     def test_empty_list(self):
         assert normalize_domains([]) == []
+
+
+# ---- shared cases: tests/monitor.test.js runs the same file against app/monitor.js ----
+import json  # noqa: E402
+
+import pytest  # noqa: E402
+
+_CASES = json.loads((Path(__file__).parent / "fixtures" / "mention_cases.json").read_text(encoding="utf-8"))["cases"]
+
+
+@pytest.mark.parametrize("case", _CASES, ids=[c["id"] for c in _CASES])
+def test_shared_case(case):
+    r = detect_mention(case["text"], case["aliases"], case["competitors"])
+    assert (r.mentioned, r.position, r.providers_mentioned) == (
+        case["mentioned"], case["position"], case["providers_mentioned"]), case["why"]
+
+
+def test_shared_case_ids_unique():
+    ids = [c["id"] for c in _CASES]
+    assert len(ids) == len(set(ids)) and 25 <= len(ids) <= 40
