@@ -2824,7 +2824,7 @@
     // (scripts/import_target.py unpacks it; docs/WEEKLY_CHECKS.md). No keys.
     function saveTargetFile() {
       const run = runListNow();
-      const qs = (own.questions || []).map(q => ({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}));
+      const qs = (own.questions || []).map(q => Object.assign({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}));
       const known = new Set(qs.map(q => q.id));
       run.forEach(q => { if (!known.has(q.id)) qs.push({ id: q.id, text: q.text, categories: q.tags || [], key: true }); });
       const file = {
