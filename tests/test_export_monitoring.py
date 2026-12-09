@@ -196,6 +196,26 @@ class TestBuildTrend:
         assert trend[0]["rate"] == 25 and trend[0]["n"] == 4 and trend[0]["lo"] < 25 < trend[0]["hi"]
 
 
+class TestWithoutAboutBrand:
+    def test_about_brand_questions_stay_out_of_the_visibility_rate(self):
+        from export_monitoring import without_about_brand
+        rows = make_v2_db([
+            {"question_id": "q1", "engine": "claude", "timestamp": "2026-11-23T06:00:00+00:00", "mentioned": 0},
+            {"question_id": "q9", "engine": "claude", "timestamp": "2026-11-23T06:00:00+00:00", "mentioned": 1},
+        ])
+        questions = [{"id": "q1"}, {"id": "q9", "about_brand": True}]
+        counted = without_about_brand(rows, questions)
+        assert [r["question_id"] for r in counted] == ["q1"]
+        assert build_trend(counted)[0]["rate"] == 0
+        assert build_trend(rows)[0]["rate"] == 50
+
+    def test_without_flags_nothing_changes(self):
+        from export_monitoring import without_about_brand
+        rows = make_v2_db([
+            {"question_id": "q1", "engine": "claude", "timestamp": "2026-11-23T06:00:00+00:00", "mentioned": 1}])
+        assert without_about_brand(rows, [{"id": "q1"}]) == rows
+
+
 class TestBuildTrendEngines:
     def test_one_series_per_engine_in_fixed_order(self):
         rows = make_v2_db([
