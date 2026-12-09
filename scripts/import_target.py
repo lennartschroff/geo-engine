@@ -25,6 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FORMAT = "geo-engine-target/1"
+COMPANY_TYPES = ("startup", "small", "large")
 
 
 def slug(name: str) -> str:
@@ -49,6 +50,8 @@ def parse(data: dict) -> dict:
     domain = str(b.get("domain") or "").strip().lower().removeprefix("www.")
     aliases = [a.strip() for a in b.get("aliases") or [] if isinstance(a, str) and a.strip()] or [name]
     brand = {"name": name, "short": str(b.get("short") or name).strip(), "domain": domain, "aliases": aliases}
+    if b.get("company_type") in COMPANY_TYPES:
+        brand["company_type"] = b["company_type"]
 
     categories = []
     for i, c in enumerate(data.get("categories") or []):
@@ -76,8 +79,11 @@ def parse(data: dict) -> dict:
         seen.add(qid)
         cats = [c for c in q.get("categories") or [] if c in cat_ids]
         text = _text(q.get("text"), f"questions[{i}].text", 500)
-        questions.append({"id": qid, "nr": len(questions) + 1, "text": text, "categories": cats,
-                          "key": q.get("key", True) is not False, "schedule": "weekly"})
+        item = {"id": qid, "nr": len(questions) + 1, "text": text, "categories": cats,
+                "key": q.get("key", True) is not False, "schedule": "weekly"}
+        if q.get("about_brand") is True:
+            item["about_brand"] = True  # asked about the brand itself: not part of the visibility rate
+        questions.append(item)
     if not questions:
         raise ValueError("no questions")
 
