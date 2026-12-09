@@ -247,6 +247,13 @@
       return { week: w, n, k, rate: Math.round(100 * k / n), lo: Math.round(100 * lo), hi: Math.round(100 * hi) };
     });
   }
+  // Questions about the brand itself ("What is <brand>?") expect the brand to be
+  // named, so their rows stay out of the visibility rate and the source counts
+  // (mirrors without_about_brand in export_monitoring.py).
+  function excludeAbout(rows, aboutIds) {
+    const ids = new Set(aboutIds || []);
+    return ids.size ? (rows || []).filter(r => !ids.has(r.question_id)) : rows;
+  }
   // The same weekly series per assistant (mirrors build_trend_engines in export_monitoring.py).
   function buildTrendEngines(rows) {
     const out = {};
@@ -548,14 +555,15 @@
   }
 
   // Everything the app's monitoring views read, from stored rows.
-  function summarize(rows, brand, competitors) {
-    const trend = buildTrend(rows);
+  function summarize(rows, brand, competitors, aboutIds) {
+    const counted = excludeAbout(rows, aboutIds);
+    const trend = buildTrend(counted);
     return {
       results: buildResults(rows, brand.domain || '', brand.aliases || [], competitors || []),
-      cited_sources: buildCitedSources(rows, brand.domain),
+      cited_sources: buildCitedSources(counted, brand.domain),
       trend: trend.map(w => w.rate),
       trend_ci: trend,
-      trend_engines: buildTrendEngines(rows),
+      trend_engines: buildTrendEngines(counted),
       answers: mergeAnswers(buildAnswers(rows), buildHistory(rows)),
       competitors: competitors || [],
     };
@@ -927,6 +935,6 @@
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
-    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
+    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, excludeAbout, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
 });
