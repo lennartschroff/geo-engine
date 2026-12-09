@@ -22,6 +22,7 @@ import pytest
 sync_api = pytest.importorskip("playwright.sync_api")
 
 APP = Path(__file__).resolve().parents[2] / "app"
+STORE_KEY = "geo-engine:v1:demo"  # app.js STORE_KEY in demo mode
 SETUP_SEEN = "geo-engine:setup-later"  # app.js SETUP_KEY
 PAGES = 9  # sidebar entries: overview, questions, radar, checks, sources, impact, website, write, library
 
@@ -110,6 +111,39 @@ def test_demo_example_article_passes_the_fact_check(browser, base_url):
         assert page.locator(".art-read h1").inner_text().startswith("Wie evaluiere ich")
         assert page.locator(".art-read mark.ph-mark").count() >= 1
         assert "nichts Neues kam hinzu" in page.locator("main").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("lang,hint", [("en", "1 placeholder is still open"), ("de", "1 Platzhalter ist noch offen")])
+def test_article_hint_counts_placeholders_and_marks_open_a_note(browser, base_url, lang, hint):
+    ctx, page, errors = open_app(browser, base_url, "demo", lang, {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(7).click()  # Write
+        page.locator("button", has_text="Show the example" if lang == "en" else "Beispiel ansehen").click()
+        page.wait_for_selector(".art-read")
+        assert hint in page.locator(".note-hint").last.inner_text()
+        page.locator(".art-read mark.ph-mark").first.click()
+        assert page.locator(".note-box").count() == 1
+        assert "[" in page.locator(".note-box .mono").inner_text()
+        page.locator(".note-box .btn.plain").click()
+        assert page.locator(".note-box").count() == 0
+        # A flagged statement opens its note too: store a result of the statement check and reload.
+        sentence = ("In that sandbox, a person must approve any action that changes data." if lang == "en"
+                    else "Jede datenverändernde Aktion muss dort eine Person freigeben.")
+        page.evaluate("""([key, sentence]) => { const st = JSON.parse(localStorage.getItem(key));
+          const qid = Object.keys(st.polished)[0];
+          const list = [{ sentence, why: 'not in the blocks' }];
+          st.claims = { [qid]: { text: st.polished[qid], engine: 'gemini', list } };
+          st.polished = {};  // the example button shows only while nothing is written
+          localStorage.setItem(key, JSON.stringify(st)); }""", [STORE_KEY, sentence])
+        page.reload()
+        page.locator(".nav-item").nth(7).click()
+        page.locator("button", has_text="Show the example" if lang == "en" else "Beispiel ansehen").click()
+        page.wait_for_selector(".art-read mark.claim-mark")
+        page.locator(".art-read mark.claim-mark").click()
+        assert page.locator(".note-box").count() == 1
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()

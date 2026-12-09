@@ -877,7 +877,7 @@
       libCat: 'all', libType: 'all', writeStep: 1, allBlocks: false, selectedQ: DEFAULT_Q,
       brief: '', newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
-      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, claims: {}, products: null,
+      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, claims: {}, noteOpen: null, products: null,
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false,
       // Redesign: overlays, filters, sorting. Not persisted.
@@ -2106,6 +2106,34 @@
     const markClaimsHtml = (html, list) => (list || []).reduce((h, c) => { const e = esc(c.sentence); return h.indexOf(e) === -1 ? h : h.split(e).join('<mark class="claim-mark" data-tt="' + esc(c.why) + '">' + e + '</mark>'); }, html);
     // [Placeholders] stand out in the previews: they must be filled before publishing.
     const markPlaceholdersHtml = html => html.replace(/\[[^\]\n<>]{2,160}\]/g, m => '<mark class="ph-mark">' + m + '</mark>');
+    // In the article view the marks are clickable: they open a note with the choices (noteOpen = 'ph:2' or 'claim:0').
+    const PH_RE = /\[[^\]\n<>]{2,160}\]/g;
+    const markNotes = (html, qid, list) => {
+      let i = 0;
+      const open = key => 'tabindex="0" role="button" aria-expanded="' + (state.noteOpen && state.noteOpen.id === qid && state.noteOpen.key === key ? 'true' : 'false') + '" ' + click(() => set({ noteOpen: state.noteOpen && state.noteOpen.id === qid && state.noteOpen.key === key ? null : { id: qid, key } })) + ' ' + attr('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
+      const withPh = html.replace(PH_RE, m => { const k = 'ph:' + i++; return '<mark class="ph-mark note-mark" ' + open(k) + '>' + m + '</mark>'; });
+      let j = 0;
+      return (list || []).reduce((h, c) => { const e = esc(c.sentence); return h.indexOf(e) === -1 ? h : h.split(e).join('<mark class="claim-mark note-mark" ' + open('claim:' + j++) + '>' + e + '</mark>'); }, withPh);
+    };
+    const placeholderCount = html => (html.match(PH_RE) || []).length;
+    // Always-visible line above an article: how many placeholders are open and what to do with them.
+    function placeholderHint(html) {
+      const N = L().ui.note; const n = placeholderCount(html);
+      return n ? '<p class="note-hint s13" role="status"><strong>' + esc(N.open(n)) + '</strong> ' + esc(N.how) + '</p>'
+        : '<p class="note-hint ok s13" role="status">✓ ' + esc(N.none) + '</p>';
+    }
+    // The note under the article for the clicked placeholder or flagged statement.
+    function noteBox(qid, html, list) {
+      const o = state.noteOpen; if (!o || o.id !== qid) return '';
+      const N = L().ui.note; const isPh = o.key.indexOf('ph:') === 0; const idx = +o.key.split(':')[1];
+      let text = '';
+      if (isPh) text = (html.match(PH_RE) || [])[idx]; else { const c = (list || [])[idx]; text = c && c.sentence + (c.why ? ' (' + c.why + ')' : ''); }
+      if (!text) return '';
+      return '<div class="note-box" role="region" aria-label="' + esc(isPh ? N.phTitle : N.flagTitle) + '"><strong class="s14">' + esc(isPh ? N.phTitle : N.flagTitle) + '</strong>' +
+        '<span class="s13 mono" style="display:block;margin-top:4px">' + esc(text) + '</span><ul class="s13">' + (isPh ? N.phChoices : N.flagChoices).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm" ' + click(() => { const m = Object.assign({}, state.polishEdit); m[qid] = true; set({ polishEdit: m, noteOpen: null }); }) + '>' + esc(N.edit) + '</button>' +
+        '<button class="btn sm plain" ' + click(() => set({ noteOpen: null })) + '>' + esc(N.keep) + '</button></div></div>';
+    };
     function claimBlock(sel, composed, polished) {
       const X = L().ui.claims; const list = claimsFor(sel.id, polished);
       if (CLAIM_AI.busy && CLAIM_AI.for === sel.id) return '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s14">' + esc(X.busy(engineName(CLAIM_AI.busy))) + '</span></div>';
@@ -2141,7 +2169,7 @@
             '<label class="s14" style="display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer"><input type="checkbox" id="factconfirm-' + esc(sel.id) + '"' + (confirmed ? ' checked' : '') + ' ' +
             attr('change', () => { const m = Object.assign({}, state.factConfirm); m[sel.id] = !confirmed; set({ factConfirm: m }); }) + '><span>' + esc(l.artConfirm) + '</span></label></div>';
       return '<div class="article"><div class="head"><h2>' + esc(l.artTitle) + '</h2><p class="s14 muted" style="margin:0">' + esc(l.artSub) + '</p></div>' +
-        '<div class="artstep"><h3>' + esc(l.artStep1) + '</h3><p class="s13 muted">' + esc(l.artStep1Sub) + '</p><div class="preview">' + markPlaceholdersHtml(CORE.mdToHtml(composed)) + '</div></div>' +
+        '<div class="artstep"><h3>' + esc(l.artStep1) + '</h3><p class="s13 muted">' + esc(l.artStep1Sub) + '</p>'+ placeholderHint(CORE.mdToHtml(composed)) + '<div class="preview">' + markPlaceholdersHtml(CORE.mdToHtml(composed)) + '</div></div>' +
         '<div class="artstep"><h3>' + esc(l.artStep2) + '</h3><p class="s13 muted">' + esc(polishEngine() ? l.ui.polish.sub(engineName(polishEngine())) : l.artStep2Sub) + '</p>' +
         (POLISH_AI.busy && POLISH_AI.for === sel.id
           ? '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s14">' + esc(l.ui.polish.busy(engineName(POLISH_AI.busy))) + '</span></div>'
@@ -2153,7 +2181,7 @@
         (POLISH_AI.error && POLISH_AI.for === sel.id ? '<p class="s13 warn" style="margin:0">' + esc(POLISH_AI.error) + '</p>' : '') +
         // A written article reads as an article; the text field opens on "Edit".
         (polished && !state.polishEdit[sel.id]
-          ? '<div class="preview art-read">' + markClaimsHtml(markPlaceholdersHtml(CORE.mdToHtml(polished)), claimsFor(sel.id, polished)) + '</div>' +
+          ? placeholderHint(CORE.mdToHtml(polished)) + '<div class="preview art-read">' + markNotes(CORE.mdToHtml(polished), sel.id, claimsFor(sel.id, polished)) + '</div>' + noteBox(sel.id, CORE.mdToHtml(polished), claimsFor(sel.id, polished)) +
             '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link s13" ' + click(() => { const m = Object.assign({}, state.polishEdit); m[sel.id] = true; set({ polishEdit: m }); }) + '>' + esc(l.ui.polish.edit) + '</button>'
           : '<label for="polished-' + esc(sel.id) + '" class="s13" style="font-weight:500">' + esc(l.artPasteLabel) + '</label>' +
             '<textarea id="polished-' + esc(sel.id) + '" rows="' + (polished ? 16 : 8) + '" placeholder="' + esc(l.artPastePh) + '" ' + attr('input', e => {
@@ -2161,7 +2189,7 @@
             }) + '>' + esc(state.polished[sel.id] || '') + '</textarea>' +
             '<div style="display:flex;gap:14px;flex-wrap:wrap">' + (polished ? '<button class="link s13" ' + click(() => { const m = Object.assign({}, state.polishEdit); delete m[sel.id]; set({ polishEdit: m }); }) + '>' + esc(l.ui.polish.read) + '</button>' : '')) +
         (polished ? '<button class="link s13" ' + click(() => { const m = Object.assign({}, state.polished); delete m[sel.id]; set({ polished: m }); }) + '>' + esc(l.artClear) + '</button>' : '') + '</div></div>' +
-        '<div class="artstep"><h3>' + esc(l.artStep3) + '</h3>' + factBlock + (polished ? claimBlock(sel, composed, polished) : '') + '<div style="display:flex;flex-direction:column;gap:10px">' + checks + '</div>' +
+        '<div class="artstep"><h3>' + esc(l.artStep3) + '</h3><p class="s13 muted note-legend">' + esc(l.ui.note.legend) + '</p>' + factBlock + (polished ? claimBlock(sel, composed, polished) : '') + '<div style="display:flex;flex-direction:column;gap:10px">' + checks + '</div>' +
         '<span class="s13 muted">' + esc(l.artVersion(polished ? 'polished' : 'composed')) + '</span>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn sm" ' + (canExport ? '' : 'disabled ') + click(() => copyToClipboard(current, 'artmd')) + '>' + esc(state.copied === 'artmd' ? l.copied : l.artCopyMd) + '</button>' +
