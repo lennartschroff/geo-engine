@@ -20,7 +20,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from monitoring.run import (  # noqa: E402
-    ALL_ENGINES, API_KEY_ENV, DEFAULT_ENGINE_CONFIG, detect_language, estimate_run_cost,
+    ALL_ENGINES,
+    API_KEY_ENV,
+    DEFAULT_ENGINE_CONFIG,
+    detect_language,
+    estimate_run_cost,
 )
 from scripts import import_target  # noqa: E402
 
