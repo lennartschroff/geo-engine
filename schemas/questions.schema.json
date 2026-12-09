@@ -16,7 +16,8 @@
         "items": { "type": "string" }
       },
       "key": { "type": "boolean" },
-      "schedule": { "type": "string", "enum": ["weekly", "manual"] }
+      "schedule": { "type": "string", "enum": ["weekly", "manual"] },
+      "about_brand": { "type": "boolean" }
     }
   }
 }

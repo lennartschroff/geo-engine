@@ -24,6 +24,22 @@ SAMPLE = {
 }
 
 
+def test_company_type_and_about_brand_are_carried():
+    data = json.loads(json.dumps(SAMPLE))
+    data["brand"]["company_type"] = "startup"
+    data["questions"][0]["about_brand"] = True
+    p = it.parse(data)
+    assert p["brand"]["company_type"] == "startup"
+    assert p["questions"][0]["about_brand"] is True
+    assert "about_brand" not in p["questions"][1]
+
+
+def test_unknown_company_type_is_dropped():
+    data = json.loads(json.dumps(SAMPLE))
+    data["brand"]["company_type"] = "giant"
+    assert "company_type" not in it.parse(data)["brand"]
+
+
 def test_slug_is_ascii_and_short():
     assert it.slug("Müller & Söhne GmbH") == "muller-sohne-gmbh"
     assert it.slug("!!!") == "brand"

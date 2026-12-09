@@ -73,7 +73,7 @@
       const comps = competitorsOf(own);
       own.brand.aliases = want;
       own.runs = window.GEO_MONITOR.redetect(own.runs, want, comps);
-      own.demo = Object.assign({}, own.demo, window.GEO_MONITOR.summarize(own.runs, own.brand, comps));
+      own.demo = Object.assign({}, own.demo, window.GEO_MONITOR.summarize(own.runs, own.brand, comps, aboutIdsOf(own)));
       saveOwn(own);
     }
   }
@@ -571,7 +571,7 @@
         own.runs = MONITOR.redetect((prev.runs || []).filter(r => kept.has(r.question_id)), brand.aliases, own.competitors);
         const pd = prev.demo || {};
         const pieces = (pd.pieces || []).map(x => Object.assign({}, x, { qs: (x.qs || []).filter(id => kept.has(id)) })).filter(x => x.qs.length);
-        own.demo = Object.assign({}, own.demo, own.runs.length ? MONITOR.summarize(own.runs, brand, own.competitors) : {}, { pieces, radar: pd.radar || null });
+        own.demo = Object.assign({}, own.demo, own.runs.length ? MONITOR.summarize(own.runs, brand, own.competitors, aboutIdsOf(own)) : {}, { pieces, radar: pd.radar || null });
       }
     }
     saveOwn(own);
@@ -749,6 +749,8 @@
   const focusKey = () => 'geo-engine:focus:' + mode;
   const loadFocus = () => lsGet(focusKey());
   function saveFocus(id) { try { if (id) window.localStorage.setItem(focusKey(), id); else window.localStorage.removeItem(focusKey()); } catch (e) { /* storage unavailable */ } }
+  // Ids of questions about the brand itself: kept out of the visibility rate.
+  const aboutIdsOf = o => ((o && o.questions) || []).filter(q => q.about_brand).map(q => q.id);
   // Every competitor a company's answers are searched for: its own list and each product's.
   function competitorsOf(o) {
     const seen = new Set();
@@ -770,8 +772,9 @@
     const out = Object.assign({}, all, { questions: qs, demo });
     if (Array.isArray(all.runs) && all.runs.length) {
       out.runs = all.runs.filter(r => ids.has(r.question_id));
-      const t = MONITOR.buildTrend(out.runs);
-      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, trend_engines: MONITOR.buildTrendEngines(out.runs), cited_sources: MONITOR.buildCitedSources(out.runs, (all.brand && all.brand.domain) || '') });
+      const counted = MONITOR.excludeAbout(out.runs, aboutIdsOf(all));
+      const t = MONITOR.buildTrend(counted);
+      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, trend_engines: MONITOR.buildTrendEngines(counted), cited_sources: MONITOR.buildCitedSources(counted, (all.brand && all.brand.domain) || '') });
     }
     return out;
   }
@@ -853,7 +856,7 @@
     RUN_ROWS.forEach(r => { if (r.variant) return; const k = r.question_id + '|' + r.engine; if (!LATEST_ROW[k] || r.timestamp > LATEST_ROW[k].timestamp) LATEST_ROW[k] = r; });
     const QUESTIONS = D.questions.map(q => {
       const res = D.demo.results[q.id];
-      return { id: q.id, text: q.text, tags: q.categories, key: q.key, custom: !!q.custom, persona: q.persona || null, lang: q.lang || '', comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
+      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, persona: q.persona || null, lang: q.lang || '', comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
     });
     const BASE_BLOCKS = D.blocks.map(b => ({ id: b.id, type: b.type, tags: b.categories, de: b.text_de, en: b.text_en, source: b.source, placeholder: b.placeholder }));
     // Like allQ() for questions: content blocks added in-browser (no terminal, no
@@ -933,6 +936,9 @@
     // Questions the last saved or exported run list contains start switched on.
     const SAVED_RUN = mode === 'own' && own && Array.isArray(own.runList) ? new Set(own.runList) : null;
     const isActive = q => state.active[q.id] === undefined ? (q.key || !!q.custom || !!(SAVED_RUN && SAVED_RUN.has(q.id))) : state.active[q.id];
+    // Questions about the brand itself ("What is <brand>?") expect it to be named:
+    // they stay out of gaps, hits and the visibility rate.
+    const isCounted = q => isActive(q) && !q.about;
 
     function status(q, eng) {
       if (!isActive(q)) return { k: 'inactive' };
@@ -948,7 +954,7 @@
     const isHit = k => k === 'cited' || k === 'mentioned';
 
     function catStats(catId) {
-      const qs = allQ().filter(q => isActive(q) && q.tags.indexOf(catId) !== -1);
+      const qs = allQ().filter(q => isCounted(q) && q.tags.indexOf(catId) !== -1);
       const gapQs = qs.filter(isGap).sort((a, b) => (b.key - a.key) || (absentCount(b) - absentCount(a)));
       let answers = 0, absent = 0, hits = 0, weight = 0;
       qs.forEach(q => ENGINES.forEach(e => {
@@ -1063,7 +1069,7 @@
       const T = trendData(ctx);
       const vals = T.values;
       const delta = vals.length > 1 ? vals[vals.length - 1] - vals[vals.length - 2] : 0;
-      const keyQs = QUESTIONS.filter(q => q.key);
+      const keyQs = QUESTIONS.filter(q => q.key && !q.about);
       // Without stored ranges (demo), estimate them from this week's number of answers.
       const nAns = keyQs.length * Math.max(1, ENGINES.length);
       const range = v => { const w = MONITOR.wilson(Math.round(v / 100 * nAns), nAns); return { lo: w[0] * 100, hi: w[1] * 100 }; };
@@ -1173,7 +1179,7 @@
       const day = d => new Date(d).toLocaleDateString(state.lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       const last = INS.last;
       const ran = ENGINES.filter(e => INS.enginesRan.includes(e.id));
-      const qs = QUESTIONS.filter(q => q.key);
+      const qs = QUESTIONS.filter(q => q.key && !q.about);
       // Same basis as the table below: every key question and assistant that answered.
       let named = 0, total = 0;
       qs.forEach(q => ran.forEach(e => { const k = status(q, e.id).k; if (k === 'cited' || k === 'mentioned') { named++; total++; } else if (k === 'absent') total++; }));
@@ -2604,7 +2610,7 @@
       toast(L().ui.toastCompAdded(name));
     }
     function applyRows() {
-      own.demo = Object.assign({}, own.demo, MONITOR.summarize(own.runs || [], own.brand, allCompetitors()), { competitors: ownCompetitors() });
+      own.demo = Object.assign({}, own.demo, MONITOR.summarize(own.runs || [], own.brand, allCompetitors(), aboutIdsOf(own)), { competitors: ownCompetitors() });
     }
     const repeats = () => (own && [1, 2, 3].includes(own.repeats)) ? own.repeats : 1;
     async function startCheck() {
@@ -2761,13 +2767,13 @@
     // (scripts/import_target.py unpacks it; docs/WEEKLY_CHECKS.md). No keys.
     function saveTargetFile() {
       const run = runListNow();
-      const qs = (own.questions || []).map(q => ({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }));
+      const qs = (own.questions || []).map(q => ({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}));
       const known = new Set(qs.map(q => q.id));
       run.forEach(q => { if (!known.has(q.id)) qs.push({ id: q.id, text: q.text, categories: q.tags || [], key: true }); });
       const file = {
         _comment: 'Brand setup saved from the GEO Engine app for scheduled checks on GitHub. Put it in the root of your copy of the repository (docs/WEEKLY_CHECKS.md). Holds no API keys.',
         format: 'geo-engine-target/1', saved: new Date().toISOString().slice(0, 10),
-        brand: { name: BRAND.name, short: BRAND.short || BRAND.name, domain: BRAND.domain || '', aliases: BRAND_NAMES },
+        brand: Object.assign({ name: BRAND.name, short: BRAND.short || BRAND.name, domain: BRAND.domain || '', aliases: BRAND_NAMES }, BRAND.company_type ? { company_type: BRAND.company_type } : {}),
         categories: (own.categories || []).map(c => Object.assign({ id: c.id, label_en: c.label_en, label_de: c.label_de, keywords: c.keywords || [] },
           c.page ? { page: c.page } : {}, c.competitors && c.competitors.length ? { competitors: c.competitors } : {})),
         competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),
@@ -3162,7 +3168,7 @@
       const l = L();
       if (state.report && INS) { root.innerHTML = reportHtml(); window.scrollTo(0, 0); return; }
 
-      const keyQs = QUESTIONS.filter(q => q.key);
+      const keyQs = QUESTIONS.filter(q => q.key && !q.about);
       let totalHits = 0;
       const kpis = ENGINES.map(e => { const h = keyQs.filter(q => isHit(status(q, e.id).k)).length; totalHits += h; return { name: e.name, pct: pct(h, keyQs.length) }; });
       const activeQs = allQ().filter(isActive);

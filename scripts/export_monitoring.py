@@ -104,6 +104,14 @@ def latest_per_question_engine(rows: list[sqlite3.Row]) -> dict[tuple[str, str],
     return latest
 
 
+def without_about_brand(rows: list[sqlite3.Row], questions: list[dict]) -> list[sqlite3.Row]:
+    """Rows of questions that are not about the brand itself. Questions like
+    "What is <brand>?" expect the brand to be named, so they stay out of the
+    visibility rate and the source counts. Mirrors excludeAbout in app/monitor.js."""
+    about = {q["id"] for q in questions if q.get("about_brand")}
+    return [r for r in rows if r["question_id"] not in about] if about else rows
+
+
 def target_from_settings() -> str:
     path = ROOT / "data" / "monitoring_settings.json"
     if path.exists():
@@ -360,21 +368,23 @@ def main() -> int:
     # still count toward cited_sources and stay in the database for analysis.
     originals = [r for r in rows if "variant" not in r.keys() or r["variant"] == 0]
     latest = latest_per_question_engine(originals or rows)
-    trend = build_trend(rows)
+    questions = load("questions.json")
+    counted = without_about_brand(rows, questions)
+    trend = build_trend(counted)
     latest_answers = build_answers(rows)
     export = {
         "_comment": "Exported from monitoring/runs.sqlite by scripts/export_monitoring.py — "
                     "real data, not demo data. 'r' codes: c=cited, m=mentioned, a=absent, n=not run for that engine.",
         "results": build_results(latest, own_domain, brand_aliases, competitors),
-        "cited_sources": build_cited_sources(rows, own_domain),
+        "cited_sources": build_cited_sources(counted, own_domain),
         "trend": [w["rate"] for w in trend],
         "trend_ci": trend,
-        "trend_engines": build_trend_engines(rows),
+        "trend_engines": build_trend_engines(counted),
         "answers": merge_answers(latest_answers, build_history(rows, latest_answers)),
         "competitors": competitors,
         # Brand, topics and questions the results refer to, so the app can
         # show them in own-brand mode (result ids only make sense with these).
-        "setup": build_setup(brand, load("categories.json"), load("questions.json"), load_run_list(target)),
+        "setup": build_setup(brand, load("categories.json"), questions, load_run_list(target)),
         "pieces": [],
         "audit_meta": {"date": datetime.date.today().isoformat(), "pages": 0, "posts": 0},
     }

@@ -114,6 +114,19 @@ describe('summarize (same as export_monitoring.py)', () => {
     assert.equal(s.trend_engines.claude[0].rate, 50);
     assert.equal(s.trend_engines.gemini[0].rate, 100);
   });
+  test('questions about the brand stay out of rate and sources, not out of results', () => {
+    const rows = [
+      row('q1', 'claude', 'Peec only.', ['https://peec.ai']),
+      row('q9', 'claude', 'GEO Engine is a tool.', ['https://wiki.example']),
+    ];
+    const s = M.summarize(rows, brand, ['Peec'], ['q9']);
+    assert.equal(s.trend_ci[0].n, 1);
+    assert.equal(s.trend_ci[0].rate, 0);
+    assert.equal(s.trend_engines.claude[0].n, 1);
+    assert.deepEqual(s.cited_sources.map(x => x.name), ['peec.ai']);
+    assert.equal(s.results.q9.r, 'm1 n n');
+    assert.equal(M.summarize(rows, brand, ['Peec']).trend_ci[0].n, 2);
+  });
   test('the newest answer per question and engine wins', () => {
     const rows = [row('q1', 'claude', 'GEO Engine', [], '2026-11-01T00:00:00Z'), row('q1', 'claude', 'nothing', [], '2026-11-20T00:00:00Z')];
     assert.equal(M.summarize(rows, brand, []).results.q1.r, 'a n n');
