@@ -198,6 +198,10 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         report.get_by_text("Since the previous check").wait_for()
         assert "0 % in week 48, 50 % now" in report.inner_text()  # ranges overlap: not a clear change
         assert "Nothing published yet" in report.inner_text()
+        # "How this was measured" names the real model, date and answer count per assistant.
+        method = report.locator("table.rp-method")
+        method.wait_for()
+        assert "1 December 2026" in method.inner_text() and "ChatGPT" in method.inner_text()
         # Each assistant against its previous check; one answer per week is within normal variation.
         report.get_by_text("Each assistant").wait_for()
         assert "within normal variation" in report.locator("table").first.inner_text()

@@ -1202,7 +1202,17 @@
           qs.map(q => '<tr><td>' + esc(q.text) + (q.persona && personaName(q.persona) ? '<span class="rp-sub">' + esc(personaName(q.persona)) + '</span>' : '') + '</td>' + ran.map(e => cell(q, e)).join('') + '<td>' + esc(q.comp || '') + '</td></tr>').join('') + '</tbody></table></section>' +
         (INS.sources.length ? '<section><h2>' + esc(R.hSources) + '</h2><table><thead><tr><th>' + esc(R.colSource) + '</th><th>' + esc(R.colAnswers) + '</th></tr></thead><tbody>' +
           INS.sources.slice(0, 8).map(x => '<tr><td>' + esc(x.domain) + '</td><td>' + x.answers + '</td></tr>').join('') + '</tbody></table></section>' : '') +
-        '<section><h2>' + esc(R.hMethod) + '</h2><p class="rp-small">' + esc(R.method) + '</p></section></article></div>';
+        '<section><h2>' + esc(R.hMethod) + '</h2><p class="rp-small">' + esc(R.method) + '</p>' + methodTable(R, day) + '</section></article></div>';
+    }
+    // Real details of this check, computed from the loaded answers; nothing when they carry no model.
+    function methodTable(R, day) {
+      const rows = CORE.methodFacts(ALL_ANSWERS, ENGINES.map(e => e.id));
+      if (!rows.length) return '';
+      const name = id => (ENGINES.find(e => e.id === id) || { name: id }).name;
+      const span = e => !e.first ? '–' : e.first === e.last ? day(e.first) : day(e.first) + ' – ' + day(e.last);
+      return '<table class="rp-method"><thead><tr><th>' + esc(R.colAssistant) + '</th><th>' + esc(R.colModel) + '</th><th>' + esc(R.colPeriod) + '</th><th>' + esc(R.colAnswerCount) + '</th><th>' + esc(R.colWithSources) + '</th></tr></thead><tbody>' +
+        rows.map(e => '<tr><td>' + esc(name(e.engine)) + '</td><td>' + esc(e.models.join(', ')) + '</td><td>' + esc(span(e)) + '</td><td>' + e.answers + '</td><td>' + e.withSources +
+          (e.noSources ? '<span class="rp-sub">' + esc(R.noSourcesNote(e.answers - e.withSources)) + '</span>' : '') + '</td></tr>').join('') + '</tbody></table>';
     }
     // Who prepared the report (the consultant, the same for every brand) and the
     // client's logo (per brand). Both stay in this browser only.

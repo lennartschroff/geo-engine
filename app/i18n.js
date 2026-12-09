@@ -379,6 +379,8 @@ window.makeStrings = (b) => {
         },
         hFind: 'What stands out', hPersona: 'By who asks', hQuestions: 'Every question', hSources: 'Sources the assistants read most', hMethod: 'How this was measured',
         colGroup: 'Group', colNamed: 'Company named', colQuestion: 'Question', colComp: 'Named instead', colSource: 'Website', colAnswers: 'Answers',
+        colAssistant: 'Assistant', colModel: 'Model', colPeriod: 'Answered', colAnswerCount: 'Answers', colWithSources: 'With sources (web search)',
+        noSourcesNote: n => n + (n === 1 ? ' answer' : ' answers') + ' without any source',
         method: 'Each question was asked once per assistant through its official API, with web search where the assistant offers it. Answers vary between runs and can differ from the consumer apps; treat single results as a snapshot, and trends over several weeks as the signal.',
       },
       pub: {
@@ -1109,6 +1111,8 @@ window.makeStrings = (b) => {
         },
         hFind: 'Was auffällt', hPersona: 'Nach Zielgruppe', hQuestions: 'Alle Fragen', hSources: 'Quellen, die die Assistenten am meisten lesen', hMethod: 'So wurde gemessen',
         colGroup: 'Gruppe', colNamed: 'Firma genannt', colQuestion: 'Frage', colComp: 'Stattdessen genannt', colSource: 'Website', colAnswers: 'Antworten',
+        colAssistant: 'Assistent', colModel: 'Modell', colPeriod: 'Beantwortet', colAnswerCount: 'Antworten', colWithSources: 'Mit Quellen (Websuche)',
+        noSourcesNote: n => n + (n === 1 ? ' Antwort' : ' Antworten') + ' ohne Quelle',
         method: 'Jede Frage wurde einmal pro Assistent über dessen offizielle Schnittstelle gestellt, mit Websuche, wo der Assistent sie anbietet. Antworten schwanken zwischen Durchläufen und können von den Apps abweichen; einzelne Ergebnisse sind eine Momentaufnahme, Verläufe über mehrere Wochen sind das Signal.',
       },
       pub: {
