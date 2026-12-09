@@ -731,3 +731,24 @@ describe('engineChanges', () => {
   });
   test('no data gives an empty list', () => { assert.deepEqual(CORE.engineChanges(undefined), []); });
 });
+
+describe('methodFacts', () => {
+  test('per assistant: models, dates, counts, answers without sources', () => {
+    const rows = CORE.methodFacts({
+      q1: [
+        { engine: 'claude', model: 'claude-sonnet-5', date: '2026-12-01', cited: ['https://a.example'] },
+        { engine: 'claude', model: 'claude-sonnet-4', date: '2026-11-03', cited: [] },
+        { engine: 'gemini', model: 'gemini-3.5-flash-lite', date: '2026-12-02', cited: ['https://b.example'] },
+      ],
+      q2: [{ engine: 'claude', model: 'claude-sonnet-5', date: '2026-12-05' }],
+    }, ['claude', 'gpt', 'gemini']);
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows[0], { engine: 'claude', models: ['claude-sonnet-4', 'claude-sonnet-5'], first: '2026-11-03', last: '2026-12-05', answers: 3, withSources: 1, noSources: true });
+    assert.equal(rows[1].engine, 'gemini');
+    assert.equal(rows[1].noSources, false);
+  });
+  test('answers without model give no rows', () => {
+    assert.deepEqual(CORE.methodFacts({ q1: [{ engine: 'claude', date: '2026-12-01' }] }, []), []);
+    assert.deepEqual(CORE.methodFacts(undefined, []), []);
+  });
+});
