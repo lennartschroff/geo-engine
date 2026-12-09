@@ -57,6 +57,11 @@ workflow can read them, and they never appear in the logs or the results.
 workflow**. `test` asks one question per assistant (a few cents), `full` asks
 every question. After that the check runs on its own.
 
+Every finished run also shows a short summary at the top of its page:
+answers and answers with sources per assistant, the estimated cost and a
+"Missing" line for an assistant that gave no answer (a run stays green when
+one assistant fails, so look here instead of opening the logs).
+
 ## 7. See the results in the app
 
 Open a finished run and download **monitoring-results** under *Artifacts*.
