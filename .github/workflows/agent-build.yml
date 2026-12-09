@@ -80,9 +80,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
-      - name: Install test tools (so the agent runs every check, browser tests too)
+      - name: Install test tools (so the agent runs every check)
+        run: pip install -r requirements-dev.txt
+      - name: Browser tests too, where Actions minutes are free (public repository)
+        if: github.repository == 'lennartschroff/geo-engine'
         run: |
-          pip install -r requirements-dev.txt playwright==1.49.1
+          pip install playwright==1.49.1
           python -m playwright install --with-deps chromium
 
       - uses: anthropics/claude-code-action@v1
@@ -100,16 +103,39 @@ jobs:
 
             1. Create the branch claude/issue-${{ needs.pick.outputs.issue }} from main.
             2. Build it in small commits, one topic each, with tests.
-            3. Run `bash scripts/check.sh` and `pytest tests/ui -q` until both pass. If
+            3. Run `bash scripts/check.sh` until it passes, and `pytest tests/ui -q` if Playwright
+               is installed (otherwise the pull request's checks run the browser tests). If
                data/*.json changed, rebuild app/data.js with python3 scripts/build_web_data.py.
             4. Push the branch and open a pull request with
-               gh pr create --base main --head claude/issue-${{ needs.pick.outputs.issue }}
+               gh pr create --base main --head claude/issue-${{ needs.pick.outputs.issue }} --assignee ${{ github.repository_owner }}
                Title: what it does, in plain words. Body: "Closes #${{ needs.pick.outputs.issue }}",
                what changed, how it was tested, anything the owner must decide.
-            5. If the issue is unclear or too big for one pull request, do not guess:
-               write on the issue what is missing or how you would split it, and stop.
+            5. The label "agent" is the owner's approval; never wait for a "passt" comment.
+               Read the comments too: the owner may have answered earlier questions there.
+            6. Too big for one pull request: build the first sensible part now, open its pull
+               request, and say on the issue what follows. Only when something essential is
+               unclear: ask on the issue in plain German (at most 4 short questions, each with
+               your suggested answer, so "passt" accepts them all), and stop.
+            7. You cannot change files in .github/workflows (the app may not push them). If the
+               task needs that, build everything else and put the exact workflow change as a
+               code block in the pull request body for the owner to apply.
           claude_args: |
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
+
+      - name: No pull request? Say so on the issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          pr=$(gh pr list --repo "$REPO" --state open --head "claude/issue-$ISSUE" --json number -q '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            # Shows up in the owner's app under "Assigned".
+            gh pr edit "$pr" --repo "$REPO" --add-assignee "${{ github.repository_owner }}" || true
+            echo "Pull request #$pr"; exit 0
+          fi
+          gh issue edit "$ISSUE" --repo "$REPO" --remove-label in-arbeit --add-label hängt
+          gh issue comment "$ISSUE" --repo "$REPO" --body "Kein Pull Request entstanden. Entweder stehen oben Rückfragen des Agenten, oder er ist nicht weitergekommen (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}). Antworte einfach hier (z. B. **passt**), dann versucht er es beim nächsten Lauf wieder."
 
       - name: Mark the issue as stuck if the build failed
         if: failure()
@@ -118,4 +144,4 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           gh issue edit "$ISSUE" --repo "$REPO" --remove-label in-arbeit --add-label hängt
-          gh issue comment "$ISSUE" --repo "$REPO" --body "The build agent stopped with an error: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Remove the label 'hängt' to let it try again."
+          gh issue comment "$ISSUE" --repo "$REPO" --body "The build agent stopped with an error: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Antworte einfach hier (z. B. **nochmal**), dann versucht er es beim nächsten Lauf wieder."

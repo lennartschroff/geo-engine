@@ -247,7 +247,7 @@ describe('radar scan: cut-off answers', () => {
 
 describe('brand aliases', () => {
   test('the legal form is dropped as a second name', () => {
-    assert.deepEqual(M.brandAliases('DoppelErnte GmbH'), ['DoppelErnte GmbH', 'DoppelErnte']);
+    assert.deepEqual(M.brandAliases('Tailspin GmbH'), ['Tailspin GmbH', 'Tailspin']);
     assert.deepEqual(M.brandAliases('Muster GmbH & Co. KG'), ['Muster GmbH & Co. KG', 'Muster']);
     assert.deepEqual(M.brandAliases('Acme Inc.'), ['Acme Inc.', 'Acme']);
     assert.deepEqual(M.brandAliases('Laufwerk'), ['Laufwerk']);
@@ -255,8 +255,8 @@ describe('brand aliases', () => {
     assert.deepEqual(M.brandAliases('Agrar AG', ['agrar', 'Agrar-Tech']), ['Agrar AG', 'Agrar', 'Agrar-Tech']);
   });
   test('redetect counts answers that use the short name', () => {
-    const rows = [{ answer_text: '## 3. **DoppelErnte**\nDoppelErnte wird als Experte beschrieben. Next2Sun auch.', mentioned: 0, position: null }];
-    const r = M.redetect(rows, M.brandAliases('DoppelErnte GmbH'), ['Next2Sun']);
+    const rows = [{ answer_text: '## 3. **Tailspin**\nTailspin wird als Experte beschrieben. Next2Sun auch.', mentioned: 0, position: null }];
+    const r = M.redetect(rows, M.brandAliases('Tailspin GmbH'), ['Next2Sun']);
     assert.equal(r[0].mentioned, 1); assert.equal(r[0].position, 1);
   });
 });
@@ -273,20 +273,20 @@ describe('insights from stored answers', () => {
   });
   test('own site used as a source without naming the brand (latest answer per question)', () => {
     const rows = [
-      row('q1', 'x', ['doppelernte.de'], false), row('q2', 'x', ['www.doppelernte.de', 'a.de'], true),
-      row('q3', 'x', ['shop.doppelernte.de'], false), row('q4', 'x', ['notdoppelernte.de'], false),
-      row('q3', 'old', ['doppelernte.de'], true, '2026-11-01T00:00:00Z'),
+      row('q1', 'x', ['tailspin.example'], false), row('q2', 'x', ['www.tailspin.example', 'a.de'], true),
+      row('q3', 'x', ['shop.tailspin.example'], false), row('q4', 'x', ['nottailspin.example'], false),
+      row('q3', 'old', ['tailspin.example'], true, '2026-11-01T00:00:00Z'),
     ];
-    assert.deepEqual(M.ownSiteUse(rows, 'doppelernte.de'), { cited: 3, named: 1, questions: ['q1', 'q3'] });
+    assert.deepEqual(M.ownSiteUse(rows, 'tailspin.example'), { cited: 3, named: 1, questions: ['q1', 'q3'] });
   });
   test('missed competitors: names in several answers, not generic headings or topic words', () => {
     const rows = [
       row('q1', '## 1. **Feldwerke**\nPlant Agri-PV. **Spezialisierte Projektentwickler** gibt es viele. Elysium Solar GmbH auch.', ['feldwerke.de', 'agri-pv.org']),
       row('q2', '**Feldwerke** und **Next2Sun** und die **Elysium Solar GmbH** bauen Agri-PV.', []),
-      row('q3', 'Agri-PV lohnt sich. **Spezialisierte Projektentwickler** helfen. **DoppelErnte** auch. Agri-PV.', ['agri-pv.org']),
+      row('q3', 'Agri-PV lohnt sich. **Spezialisierte Projektentwickler** helfen. **Tailspin** auch. Agri-PV.', ['agri-pv.org']),
       row('q4', 'Mehr zu Agri-PV.', []), row('q5', 'Agri-PV überall.', []),
     ];
-    const r = M.missedCompetitors(rows, ['DoppelErnte GmbH', 'DoppelErnte'], ['Next2Sun']);
+    const r = M.missedCompetitors(rows, ['Tailspin GmbH', 'Tailspin'], ['Next2Sun']);
     assert.deepEqual(r.map(c => [c.name, c.answers]), [['Elysium Solar', 2], ['Feldwerke', 2]]);
     assert.deepEqual(r[1].questions, ['q1', 'q2']);
     assert.deepEqual(M.missedCompetitors(rows, ['X'], [], { exclude: ['Feldwerke'] }).map(c => c.name), ['Elysium Solar']);
@@ -351,7 +351,7 @@ describe('what stands out', () => {
 
 describe('first draft for a gap', () => {
   test('prompt: question, persona, language, no competitors, placeholders instead of invented facts', () => {
-    const p = M.draftPrompt({ company: { name: 'DoppelErnte', website: 'doppelernte.de', offer: 'Agri-PV', where: 'Bayern' }, question: 'Lohnt sich Agri-PV?', persona: 'Landwirt mit Flächen', lang: 'de',
+    const p = M.draftPrompt({ company: { name: 'Tailspin', website: 'tailspin.example', offer: 'Agri-PV', where: 'Bayern' }, question: 'Lohnt sich Agri-PV?', persona: 'Landwirt mit Flächen', lang: 'de',
       today: { competitors: ['Next2Sun'], sources: ['feldwerke.de'] } });
     assert.match(p, /"Lohnt sich Agri-PV\?" — asked by: Landwirt mit Flächen/);
     assert.match(p, /instead: Next2Sun\. Do not mention them\./);
@@ -360,8 +360,8 @@ describe('first draft for a gap', () => {
   });
   test('parse: known block types only, short ones dropped, placeholders recognised', () => {
     const t = '```json\n' + JSON.stringify({ blocks: [
-      { type: 'Statement', text: 'DoppelErnte plant Agri-PV-Anlagen für Landwirte in Bayern.' },
-      { type: 'figure', text: 'DoppelErnte hat [Platzhalter: Anzahl Projekte] Projekte umgesetzt.' },
+      { type: 'Statement', text: 'Tailspin plant Agri-PV-Anlagen für Landwirte in Bayern.' },
+      { type: 'figure', text: 'Tailspin hat [Platzhalter: Anzahl Projekte] Projekte umgesetzt.' },
       { type: 'poem', text: 'Nicht erlaubt, aber lang genug als Text.' },
       { type: 'faq', text: 'Kurz?' },
     ] }) + '\n```';

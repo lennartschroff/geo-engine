@@ -39,3 +39,22 @@ still run.
 
 Without a `clients/` folder the workflow runs once, as described in
 [WEEKLY_CHECKS.md](WEEKLY_CHECKS.md).
+
+## 5. One table for all clients
+
+After the last client job, a final job `summary` downloads every
+`monitoring-results-*` artifact and writes one table into the run's summary
+page: one row per client with the brand, the week of the last check, the share
+of answers naming the brand (cited and mentioned; overall and per assistant),
+the change against the previous check, the top competitor, the number of
+answers and the estimated cost of the last check, and a flag when there was no
+new check this week. The change uses the same rule as the app: when the 95%
+ranges overlap it reads "≈ … · not clear yet". A client whose job failed shows
+as "run failed"; the summary job itself never fails because of it. The cost is
+the planning estimate of `monitoring/run.py`, not a bill.
+
+To build the table by hand from downloaded artifacts (one folder per client):
+
+```
+python3 scripts/clients_summary.py results/ --expected acme,beispiel-gmbh
+```

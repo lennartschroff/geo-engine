@@ -148,11 +148,11 @@ Open, next ideas (in order of value):
 
 ### Session notes (2026-11-25)
 
-Left off 2026-11-25. First real use (DoppelErnte GmbH, a company the owner checked out of
-interest, Claude only, 20 German questions from 4 personas) showed that the numbers are
-there but the conclusions had to be pulled out by hand: no engine names the brand for
-farmers, Claude reads doppelernte.de in 8 answers but names the company in 2, and the
-most-cited source (Feldwerke) was missing from the competitor list. **Epic I** turns
+Left off 2026-11-25. First real use (a real company, Claude only, 20 German questions from
+4 personas) showed that the numbers are there but the conclusions had to be pulled out by
+hand: no engine named the brand for one persona group, Claude read the company's site in 8
+answers but named the company in 2, and the most-cited source was missing from the
+competitor list. **Epic I** turns
 those into features. Suggested order: I1 → I2 → I3 → I4 → I5, then I11 → I6 → I7.
 
 ### Previous session notes (2026-11-19)
@@ -193,7 +193,7 @@ already stored; nothing below makes extra API calls unless it says so.
   Questions without a persona (older setups) go under "Without a group". — *S*
 - [x] **I2. "Used, but not named."** Answers that cite the brand's own domain but don't
   name the brand. Count on the Overview, flag in the question drawer and on Sources
-  ("doppelernte.de: cited in 8 answers, brand named in 2"). — *S*
+  ("example.com: cited in 8 answers, brand named in 2"). — *S*
 - [x] **I3. Missed competitors.** Suggest names that appear in several answers but are
   neither the brand nor a listed competitor: bold list headings (`**Name**`), names with
   a legal form (GmbH, AG, …) and the most-cited domains. One click adds a competitor and

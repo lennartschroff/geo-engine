@@ -100,7 +100,9 @@ jobs:
             run them on every push, and a merge waits for them. Read code and tests carefully
             instead. Never push to main and never merge.
             Always finish with one short comment in plain German (gh pr comment): what you did
-            or your answer. If the pull request is ready, end with: "Schreib **merge**, dann
-            wird er übernommen, sobald alle Tests grün sind."
+            or your answer. If the pull request is ready, add: "Schreib **merge**, dann wird er
+            übernommen, sobald alle Tests grün sind." End with a line "**Dein nächster Schritt:** …":
+            the one most useful thing the owner can do now (this pull request, a waiting proposal or
+            pull request elsewhere with its link, or a step toward the goal in PRO.md / TASKS.md).
           claude_args: |
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
