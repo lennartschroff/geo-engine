@@ -22,6 +22,21 @@ clients/acme.json
 clients/beispiel-gmbh.json
 ```
 
+### Check a file before the first paid run
+
+```
+python3 scripts/check_client.py clients/acme.json   # or no argument: all of clients/*.json
+```
+
+The check is free and offline (no API calls, nothing written). It lists all
+hard errors at once (exit code 1), then warnings: no brand aliases, no website
+domain, fewer than 5 questions in the weekly run, questions containing the
+brand name, duplicate or nearly identical questions, no competitors, and no
+question in the main language of the brand's domain. It also prints the
+expected cost of one weekly run and the secrets that run needs
+(`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, depending on the
+assistants enabled in `data/monitoring_settings.json`).
+
 ## 3. Keys and settings
 
 Add the API keys as repository secrets, as in [WEEKLY_CHECKS.md](WEEKLY_CHECKS.md).
