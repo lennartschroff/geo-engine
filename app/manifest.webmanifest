@@ -1,0 +1,14 @@
+{
+  "name": "GEO Engine",
+  "short_name": "GEO Engine",
+  "description": "See whether ChatGPT, Claude and Gemini mention your brand, which sources they cite, and build citable content for the gaps.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f6f4",
+  "theme_color": "#f6f6f4",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable"}
+  ]
+}
