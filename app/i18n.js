@@ -318,6 +318,7 @@ window.makeStrings = (b) => {
 
     // ----- shell, command palette, overlays, charts (redesign) -----
     ui: {
+      offline: 'Offline', offlineTip: 'No connection: saved data is available, checks need the internet',
       search: 'Search or jump to…',
       palPh: 'Search pages, questions and actions…',
       palPages: 'Pages', palQuestions: 'Questions', palActions: 'Actions', palEmpty: 'No results',
@@ -1050,6 +1051,7 @@ window.makeStrings = (b) => {
     artClear: 'Überarbeitete Fassung entfernen',
 
     ui: {
+      offline: 'Offline', offlineTip: 'Keine Verbindung: gespeicherte Daten sind da, Prüfungen brauchen Internet',
       search: 'Suchen oder springen…',
       palPh: 'Seiten, Fragen und Aktionen durchsuchen…',
       palPages: 'Seiten', palQuestions: 'Fragen', palActions: 'Aktionen', palEmpty: 'Keine Treffer',

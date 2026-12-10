@@ -369,3 +369,20 @@ def test_focus_bar_offers_a_better_version_of_the_product_page(browser, base_url
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_service_worker_registers_and_app_loads_offline(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.evaluate("navigator.serviceWorker.ready.then(() => true)")
+        page.reload()  # now under the worker's control
+        page.wait_for_function("navigator.serviceWorker.controller !== null")
+        ctx.set_offline(True)
+        page.reload()
+        page.wait_for_selector(".nav-item", state="attached")
+        assert page.locator(".offline-pill").count() == 1
+        ctx.set_offline(False)
+        assert not [e for e in errors if "ERR_INTERNET_DISCONNECTED" not in e and "fonts.googleapis" not in e], \
+            "\n".join(errors)
+    finally:
+        ctx.close()

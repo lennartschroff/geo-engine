@@ -3242,7 +3242,7 @@
       const topbar = '<header class="topbar">' +
         '<button class="icon-btn menu-btn" aria-label="' + esc(l.ui.menu) + '" aria-controls="sidenav" aria-expanded="' + state.navOpen + '" ' + click(() => set({ navOpen: !state.navOpen })) + '>' + ic('menu', 18) + '</button>' +
         '<div class="crumbs">' + (curGroup ? '<span class="crumb-group">' + esc(l.groups[curGroup]) + '</span><span class="crumb-group">' + ic('chevron', 13) + '</span>' : '') + '<b>' + esc(l.tabs[state.tab]) + '</b></div>' +
-        '<div class="right">' + focusSwitch() + langSwitch +
+        '<div class="right">' + (navigator.onLine === false ? '<span class="offline-pill" data-tt="' + esc(l.ui.offlineTip) + '">' + esc(l.ui.offline) + '</span>' : '') + focusSwitch() + langSwitch +
         '<button class="icon-btn" aria-label="' + esc(themeLabel) + '" data-tt="' + esc(themeLabel + ' (T)') + '" ' + click(themeClick) + '>' + ic(isDark() ? 'sun' : 'moon', 17) + '</button>' +
         '<button class="icon-btn" aria-label="' + esc(l.ui.search) + '" data-tt="' + esc(l.ui.search + ' (' + MOD + 'K)') + '" ' + click(openPalette) + '>' + ic('search', 17) + '</button></div></header>';
       root.innerHTML =
@@ -3265,6 +3265,8 @@
     let later = false;
     try { later = window.sessionStorage.getItem(SETUP_KEY) === '1'; } catch (e) { /* storage unavailable */ }
     if (mode === 'own' && !later && setupLeft() > 0) Object.assign(state, { setup: true, fx: 'setup' });
+    window.__geoRender = render;
+    if (!window.__geoNetBound) { window.__geoNetBound = true; ['online', 'offline'].forEach(t => window.addEventListener(t, () => window.__geoRender())); }
     render();
     if (AUTO_CHECK) { AUTO_CHECK = false; startCheck(); }
     else if (AUTO_SITE && RUN.status !== 'running') { AUTO_SITE = false; checkSite(); }
