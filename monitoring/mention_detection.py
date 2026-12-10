@@ -18,15 +18,29 @@ competitor names), this module answers:
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
 _WORD_CHARS = re.compile(r"[^\w]+", re.UNICODE)
 
 
+# A link or domain is a source, not a named brand: web addresses are cut out
+# of the text before matching (the link label, e.g. "[Otterly](https://...)",
+# stays). Addresses without scheme and "www." only count when they have a path,
+# so a brand called "Example.ai" is still found as a plain word.
+_URL = re.compile(r"(?:https?://|www\.)[^\s)\]>]+|(?<![\w.@-])[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/[^\s)\]>]*", re.IGNORECASE)
+
+
+def _fold(text: str) -> str:
+    """Lowercase and drop accents, so "Café" and "Cafe" are the same name."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
 def _normalize(name: str) -> str:
-    """Lowercase, collapse whitespace/punctuation, for loose name matching."""
-    return _WORD_CHARS.sub(" ", name.lower()).strip()
+    """Lowercase, fold accents, collapse whitespace/punctuation, for loose name matching."""
+    return _WORD_CHARS.sub(" ", _fold(name)).strip()
 
 
 def find_first_mention(text: str, name: str) -> int | None:
@@ -43,8 +57,9 @@ def find_first_mention(text: str, name: str) -> int | None:
     if not normalized_name:
         return None
     pattern = re.escape(normalized_name)
-    norm_text = _normalize(text)
-    m = re.search(r"(?<!\w)" + pattern + r"(?!\w)", norm_text)
+    norm_text = _normalize(_URL.sub(" ", text))
+    # An "s" or "'s" right after the name (German "Peecs", "Peec's") still counts.
+    m = re.search(r"(?<!\w)" + pattern + r"(?:s| s)?(?!\w)", norm_text)
     return m.start() if m else None
 
 

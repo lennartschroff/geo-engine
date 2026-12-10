@@ -26,12 +26,15 @@
   const KNOWN_KINDS = { 'wikipedia.org': 'wiki', 'wikidata.org': 'wiki', 'linkedin.com': 'social', 'twitter.com': 'social', 'x.com': 'social', 'youtube.com': 'social', 'facebook.com': 'social', 'instagram.com': 'social', 'xing.com': 'social', 'reddit.com': 'community', 'quora.com': 'community', 'stackoverflow.com': 'community', 'stackexchange.com': 'community', 'github.com': 'community', 'news.ycombinator.com': 'community', 'gutefrage.net': 'community', 'g2.com': 'ranking', 'capterra.com': 'ranking', 'capterra.de': 'ranking', 'trustpilot.com': 'ranking', 'clutch.co': 'ranking', 'gartner.com': 'ranking', 'omr.com': 'ranking', 'kununu.com': 'ranking', 'producthunt.com': 'ranking', 'medium.com': 'media', 'forbes.com': 'media', 'techcrunch.com': 'media', 'theverge.com': 'media', 'heise.de': 'media', 't3n.de': 'media', 'golem.de': 'media', 'handelsblatt.com': 'media', 'arxiv.org': 'science', 'statista.com': 'study' };
 
   // ---------- Mention detection (same rules as mention_detection.py) ----------
-  const normalize = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, ' ').trim();
+  const fold = s => String(s || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
+  const normalize = s => fold(s).replace(/[^\p{L}\p{N}_]+/gu, ' ').trim();
+  // Links and domains are sources, not named brands: cut them out before matching (mirrors mention_detection.py).
+  const URL_RE = /(?:https?:\/\/|www\.)[^\s)\]>]+|(?<![\p{L}\p{N}_.@-])[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\.[a-z]{2,}\/[^\s)\]>]*/giu;
   const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function findFirstMention(text, name) {
     const n = normalize(name);
     if (!n) return null;
-    const m = new RegExp('(?<![\\p{L}\\p{N}_])' + escapeRe(n) + '(?![\\p{L}\\p{N}_])', 'u').exec(normalize(text));
+    const m = new RegExp('(?<![\\p{L}\\p{N}_])' + escapeRe(n) + '(?:s| s)?(?![\\p{L}\\p{N}_])', 'u').exec(normalize(String(text || '').replace(URL_RE, ' ')));
     return m ? m.index : null;
   }
   // { mentioned, position (1-based rank among named providers), providers }

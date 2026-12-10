@@ -1,0 +1,543 @@
+{
+ "_comment": "Invented brands only. Used by tests/test_mention_detection.py and tests/monitor.test.js; both must give these results.",
+ "cases": [
+  {
+   "id": "plain-name",
+   "text": "Zorblax is a tool for tracking mentions.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Baseline: a bare name is a mention."
+  },
+  {
+   "id": "empty-text",
+   "text": "",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [
+    "Quillmark"
+   ],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "Empty answer: nothing found."
+  },
+  {
+   "id": "no-brand-no-competitor",
+   "text": "There are many tools on the market.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [
+    "Quillmark"
+   ],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "Neither brand nor competitor named."
+  },
+  {
+   "id": "case-insensitive",
+   "text": "ZORBLAX and quillmark are both tools.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [
+    "Quillmark"
+   ],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)",
+    "Quillmark"
+   ],
+   "why": "Case never matters."
+  },
+  {
+   "id": "start-of-text",
+   "text": "Zorblax leads the list.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Name at the very start of the text."
+  },
+  {
+   "id": "end-of-text",
+   "text": "The leading tool is Zorblax",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Name at the very end, no trailing punctuation."
+  },
+  {
+   "id": "end-with-period",
+   "text": "The leading tool is Zorblax.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Trailing full stop is not part of the name."
+  },
+  {
+   "id": "german-plural-s",
+   "text": "Die Preise von Zorblaxs Paketen sind fair.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "German ending 's' directly after the name counts as a mention."
+  },
+  {
+   "id": "german-genitive-apostrophe",
+   "text": "Zorblax's Preise sind fair.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "English/German 's after the name counts as a mention."
+  },
+  {
+   "id": "german-genitive-typographic",
+   "text": "Zorblax’s Preise sind fair.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Typographic apostrophe behaves like the plain one."
+  },
+  {
+   "id": "german-ending-s-competitor",
+   "text": "Quillmarks Preise liegen höher als die von Zorblax.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [
+    "Quillmark"
+   ],
+   "mentioned": true,
+   "position": 2,
+   "providers_mentioned": [
+    "Quillmark",
+    "(brand)"
+   ],
+   "why": "The 's' ending also works for competitors and keeps the order."
+  },
+  {
+   "id": "longer-word-suffix",
+   "text": "Zorblaxer Systeme sind etwas anderes.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "Word boundaries stay strict: 'Zorblaxer' is a different word."
+  },
+  {
+   "id": "longer-word-prefix",
+   "text": "Das Megazorblax ist ein anderes Produkt.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "A name inside a longer word does not match."
+  },
+  {
+   "id": "longer-word-es",
+   "text": "Zorblaxes Preise",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "Only 's' is allowed after a name, not other endings."
+  },
+  {
+   "id": "url-with-path",
+   "text": "Lesen Sie mehr auf tryzorblax.com/blog und auf zorblax.com/pricing.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "A name only inside a domain with a path is a source, not a mention."
+  },
+  {
+   "id": "url-with-scheme",
+   "text": "Quelle: https://www.zorblax.com",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "A name only inside a full URL is a source, not a mention."
+  },
+  {
+   "id": "url-www-only",
+   "text": "Siehe www.zorblax.com für Details.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "A www address is a source, not a mention."
+  },
+  {
+   "id": "markdown-link",
+   "text": "Try [Zorblax](https://zorblax.com/start) for tracking.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "The link label is a named brand even though the URL is ignored."
+  },
+  {
+   "id": "url-then-name",
+   "text": "See https://zorblax.com/docs. Zorblax is open source.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "A URL is ignored but a later plain mention counts."
+  },
+  {
+   "id": "competitor-url-only",
+   "text": "Mehr bei https://quillmark.example/preise und bei Zorblax.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [
+    "Quillmark"
+   ],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "A competitor only in a URL is not named, so the brand ranks first."
+  },
+  {
+   "id": "ordinary-word",
+   "text": "The quick fox can bolt across the field.",
+   "aliases": [
+    "Bolt"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "A brand that is an ordinary word matches case-insensitively; telling it apart from the word needs context and is not attempted."
+  },
+  {
+   "id": "ordinary-word-in-longer",
+   "text": "Boltholes and thunderbolt are not brands.",
+   "aliases": [
+    "Bolt"
+   ],
+   "competitors": [],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "An ordinary word inside longer words does not match."
+  },
+  {
+   "id": "ordinary-word-plural",
+   "text": "Many bolts were sold.",
+   "aliases": [
+    "Bolt"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Plural 's' of an ordinary-word brand matches, a known false positive of the 's' rule."
+  },
+  {
+   "id": "ampersand-name",
+   "text": "Acme & Co. announced a partnership.",
+   "aliases": [
+    "Acme & Co."
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "'&' and dots are punctuation: they collapse like spaces."
+  },
+  {
+   "id": "ampersand-spelled-out",
+   "text": "Acme and Co announced a partnership.",
+   "aliases": [
+    "Acme & Co."
+   ],
+   "competitors": [],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "'and' is a word, so it is not the same name as '&'."
+  },
+  {
+   "id": "dotted-name",
+   "text": "Example.ai offers a free plan.",
+   "aliases": [
+    "Example.ai"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "A name with a dot is found as plain text; a bare domain without path is not cut out."
+  },
+  {
+   "id": "dotted-name-spaced",
+   "text": "Example ai offers a free plan.",
+   "aliases": [
+    "Example.ai"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Dots collapse like spaces."
+  },
+  {
+   "id": "dotted-name-with-path",
+   "text": "Docs at example.ai/docs explain it.",
+   "aliases": [
+    "Example.ai"
+   ],
+   "competitors": [],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "The same name with a path is a link, so it is a source."
+  },
+  {
+   "id": "accent-text",
+   "text": "Das Café Nova ist bekannt.",
+   "aliases": [
+    "Cafe Nova"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Accents fold: 'Café' in the text matches 'Cafe' in the alias."
+  },
+  {
+   "id": "accent-alias",
+   "text": "Das Cafe Nova ist bekannt.",
+   "aliases": [
+    "Café Nova"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Accents fold: 'Cafe' in the text matches 'Café' in the alias."
+  },
+  {
+   "id": "umlaut-prefix",
+   "text": "Mündlich überliefert.",
+   "aliases": [
+    "Mü"
+   ],
+   "competitors": [],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [],
+   "why": "Umlauts are letters: no match inside a longer word."
+  },
+  {
+   "id": "hyphen-space",
+   "text": "tailspin-robotics leads the field.",
+   "aliases": [
+    "Tailspin Robotics"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Hyphens and spaces are the same."
+  },
+  {
+   "id": "alias-second",
+   "text": "Quillmark Labs are good.",
+   "aliases": [
+    "Zorblax",
+    "Quillmark Labs"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "Any alias counts as the brand."
+  },
+  {
+   "id": "alias-earliest",
+   "text": "Zorblax, also known as ZX, is a tool.",
+   "aliases": [
+    "ZX",
+    "Zorblax"
+   ],
+   "competitors": [],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)"
+   ],
+   "why": "The earliest alias hit defines the position."
+  },
+  {
+   "id": "rank-third",
+   "text": "Try Quillmark or Plinko. Zorblax is open source.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [
+    "Quillmark",
+    "Plinko"
+   ],
+   "mentioned": true,
+   "position": 3,
+   "providers_mentioned": [
+    "Quillmark",
+    "Plinko",
+    "(brand)"
+   ],
+   "why": "Rank counts the competitors named before the brand."
+  },
+  {
+   "id": "rank-first-then-competitors",
+   "text": "Zorblax first, then Plinko, then Quillmark.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [
+    "Quillmark",
+    "Plinko"
+   ],
+   "mentioned": true,
+   "position": 1,
+   "providers_mentioned": [
+    "(brand)",
+    "Plinko",
+    "Quillmark"
+   ],
+   "why": "Competitors are listed in order of first mention, not list order."
+  },
+  {
+   "id": "not-mentioned-keeps-competitors",
+   "text": "Plinko is good.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [
+    "Plinko",
+    "Quillmark"
+   ],
+   "mentioned": false,
+   "position": null,
+   "providers_mentioned": [
+    "Plinko"
+   ],
+   "why": "Without a brand mention the competitors found are still reported."
+  },
+  {
+   "id": "repeated-mention",
+   "text": "Plinko, Zorblax, Plinko, Zorblax.",
+   "aliases": [
+    "Zorblax"
+   ],
+   "competitors": [
+    "Plinko"
+   ],
+   "mentioned": true,
+   "position": 2,
+   "providers_mentioned": [
+    "Plinko",
+    "(brand)"
+   ],
+   "why": "Only the first mention of each counts."
+  }
+ ]
+}
