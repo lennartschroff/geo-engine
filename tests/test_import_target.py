@@ -97,3 +97,12 @@ def test_product_page_and_competitors_come_along():
     assert p["categories"][0]["page"] == "https://mueller.de/dach"
     assert p["categories"][0]["keywords"] == ["roofs"]
     assert "Dachprofi" in p["competitors"]
+
+
+def test_website_is_carried_and_cleaned():
+    data = json.loads(json.dumps(SAMPLE))
+    data["brand"]["website"] = "mueller.de/start"
+    assert it.parse(data)["brand"]["website"] == "https://mueller.de"
+    data["brand"]["website"] = "javascript:alert(1)"
+    assert "website" not in it.parse(data)["brand"]
+    assert "website" not in it.parse(json.loads(json.dumps(SAMPLE)))["brand"]

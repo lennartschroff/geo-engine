@@ -226,6 +226,35 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         ctx.close()
 
 
+def test_loading_results_with_a_site_audit_shows_the_website_findings(browser, base_url, tmp_path):
+    """An export from the weekly run carries the free website crawl: pages and findings show up."""
+    export = {
+        "results": {"q1": {"competitor": None, "r": "a a a"}},
+        "answers": {}, "cited_sources": [], "trend": [0], "competitors": [],
+        "audit_meta": {"date": "2026-12-07", "pages": 1, "posts": 0, "source": "crawl"},
+        "site_audit": {
+            "pages": [{"en": "Roof repair in Ulm", "de": "Dachreparatur in Ulm", "path": "/roof-repair", "score": 25,
+                       "missing": ["faq", "nums"]}],
+            "findings": [{"id": "f-test", "priority": "high", "effort": "low", "status": "open",
+                          "en": ["Crawl finding visible", "One page lacks a FAQ.", "Add a FAQ."],
+                          "de": ["Crawl-Befund sichtbar", "Eine Seite hat kein FAQ.", "FAQ ergänzen."]}],
+        },
+    }
+    path = tmp_path / "monitoring_export.json"
+    path.write_text(json.dumps(export), encoding="utf-8")
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(4).click()  # Sources
+        page.locator("#src-monitoring-file").set_input_files(str(path))
+        page.get_by_text("Data from 2026-12-07").wait_for()
+        page.locator(".nav-item", has_text="Website").click()
+        page.get_by_text("Crawl finding visible").wait_for()
+        assert "/roof-repair" in page.locator("main").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
 def test_results_zip_with_older_answers_gives_before_after_for_a_published_page(browser, base_url, tmp_path):
     """An answer before and one after the publication date show as before / after in the report."""
     import zipfile
