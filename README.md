@@ -7,6 +7,16 @@ More and more people ask an AI assistant instead of a search engine: *"Which too
 > **Live demo:** https://lennartschroff.github.io/geo-engine/
 > The demo uses *Contoso AI*, an invented company (Contoso is Microsoft's standard placeholder name). On the first screen you can open the demo or set up your own brand. Setup happens in your browser; nothing is uploaded.
 
+## Approach: good reasons, not tricks
+
+AI search condenses what the public web says about a company. So GEO is part of reputation work, not a way to steer machines. GEO Engine doesn't try to game the assistants. It helps make sure they have good reasons to name a company, and it measures honestly whether that works.
+
+- **Measuring is not proving.** Trends come with their uncertainty, and the scores are called rules of thumb, not proven measures. "Not clear yet" is a valid result.
+- **Substance over tricks.** The tool works on sourced facts, independent sources and technical access, not on wording that tries to manipulate a model.
+- **No synthetic public.** Articles are built from verified facts and checked against them before export. Unknowns stay `[placeholder]`, and a person approves every text. The aim is a few good pages, not mass-produced AI content.
+- **Third parties count most.** What independent sites say about a company carries more weight than what it says about itself. That's why the tool lists the outside sources the assistants rely on.
+- **One story everywhere.** The same facts and the same positioning on every channel.
+
 ## Screens
 
 | Screen | Purpose |
