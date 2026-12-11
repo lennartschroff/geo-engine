@@ -557,6 +557,8 @@ window.makeStrings = (b) => {
           rows: [['ChatGPT', 'c', 'Recommends Contoso AI, links its website'], ['Claude', 'm', 'Names Contoso AI second'], ['Gemini', 'a', 'Names only Competitor A and B']],
           cited: 'Cited', mentioned: 'Named', absent: 'Missing',
           score: 'Visibility',
+          mapTitle: 'Every answer, traced.', mapSub: 'From the question through the assistants and their sources to the result. Where your company drops out shows up in orange.',
+          map: { question: 'Customer question', assistants: 'Assistants', sources: 'Sources', result: 'Result' },
           howTitle: 'How it works',
           stepN: n => 'Step ' + n,
           how: [
@@ -1291,6 +1293,8 @@ window.makeStrings = (b) => {
           rows: [['ChatGPT', 'c', 'Empfiehlt Contoso AI, verlinkt die Website'], ['Claude', 'm', 'Nennt Contoso AI an zweiter Stelle'], ['Gemini', 'a', 'Nennt nur Competitor A und B']],
           cited: 'Zitiert', mentioned: 'Genannt', absent: 'Fehlt',
           score: 'Sichtbarkeit',
+          mapTitle: 'Jede Antwort, nachvollzogen.', mapSub: 'Von der Frage über die Assistenten und ihre Quellen bis zum Ergebnis. Wo Ihre Firma herausfällt, steht es in Orange.',
+          map: { question: 'Kundenfrage', assistants: 'Assistenten', sources: 'Quellen', result: 'Ergebnis' },
           howTitle: 'So funktioniert es',
           stepN: n => 'Schritt ' + n,
           how: [

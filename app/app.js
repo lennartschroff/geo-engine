@@ -625,6 +625,26 @@
           '<span class="ob-chip" style="--c:' + st[r[1]][0] + '"><i></i>' + esc(st[r[1]][1]) + '</span></div>').join('') +
         '<div class="ob-demo-f" style="animation-delay:1000ms"><span>' + esc(W.score) + '</span><div class="ob-demo-bar"><i style="width:67%"></i></div><b class="num">2 / 3</b></div>' +
         '</div>';
+      // Line drawing: question -> assistants -> sources -> result. One path,
+      // the one where the company drops out, is drawn in the signal colour.
+      const map = (() => {
+        const M = W.map, eng = ['ChatGPT', 'Claude', 'Gemini'], ey = [100, 180, 260], sy = [70, 125, 180, 235, 290];
+        const out = [[W.cited, 110], [W.mentioned, 180], [W.absent, 250]];
+        const ln = (x1, y1, x2, y2, hot) => '<path class="' + (hot ? 'hot' : '') + '" d="M' + x1 + ' ' + y1 + 'C' + (x1 + 110) + ' ' + y1 + ' ' + (x2 - 110) + ' ' + y2 + ' ' + x2 + ' ' + y2 + '"/>';
+        let p = '';
+        ey.forEach((y, i) => { p += ln(150, 180, 420, y, i === 2); });
+        ey.forEach((y, i) => sy.forEach((s, j) => { if (Math.abs(j - i * 2) <= 1) p += ln(420, y, 720, s, i === 2 && j === 4); }));
+        sy.forEach((s, j) => out.forEach((o, k) => { if ((j <= 1 && k === 0) || (j >= 1 && j <= 3 && k === 1) || (j >= 3 && k === 2)) p += ln(720, s, 1010, o[1], j === 4 && k === 2); }));
+        const node = (x, y, hot) => '<rect class="' + (hot ? 'hot' : '') + '" x="' + (x - 4) + '" y="' + (y - 4) + '" width="8" height="8"/>';
+        const label = (x, y, t, cls) => '<text x="' + x + '" y="' + y + '" class="' + (cls || '') + '">' + esc(t) + '</text>';
+        let n = node(150, 180);
+        ey.forEach((y, i) => { n += node(420, y, i === 2) + label(420, y - 14, eng[i], 'mid' + (i === 2 ? ' hot' : '')); });
+        sy.forEach((s, j) => { n += node(720, s, j === 4); });
+        out.forEach((o, k) => { n += node(1010, o[1], k === 2) + label(1024, o[1] + 4, o[0], k === 2 ? 'hot' : ''); });
+        const heads = [[150, M.question], [420, M.assistants], [720, M.sources], [1010, M.result]].map(h => label(h[0], 28, h[1].toUpperCase(), 'head')).join('');
+        return '<div class="ob-map"><div class="ob-map-h"><h2>' + esc(W.mapTitle) + '</h2><p>' + esc(W.mapSub) + '</p></div>' +
+          '<svg viewBox="0 0 1160 320" role="img" aria-label="' + esc(W.mapTitle + ' ' + W.mapSub) + '">' + heads + '<g class="ln">' + p + '</g>' + n + '</svg></div>';
+      })();
       const how = '<div class="ob-how"><h2>' + esc(W.howTitle) + '</h2><div class="ob-how-g">' +
         W.how.map((h, i) => '<div class="ob-how-c"><span class="ob-how-i">' + ic(['questions', 'sources', 'write'][i], 18) + '</span><span class="small muted">' + esc(W.stepN(i + 1)) + '</span><b>' + esc(h[0]) + '</b><p>' + esc(h[1]) + '</p></div>').join('') +
         '</div></div>';
@@ -633,7 +653,7 @@
         '<button class="btn plain big" ' + click(() => { OB = null; mode = 'demo'; saveMode('demo'); boot(); }) + '>' + esc(T.example) + '</button></div>' +
         '<ul class="ob-trust">' + W.trust.map(t => '<li>' + ic('check', 14) + esc(t) + '</li>').join('') + '</ul>' +
         (parkedList().length ? '<div class="ob-back">' + parkedList().map(x => '<button class="link s13" ' + click(() => { OB = null; switchCompany(x.id); }) + '>' + esc(T.backTo(x.name)) + '</button>').join('') + '</div>' : '') +
-        '</div>' + preview + '</div>' + how;
+        '</div>' + preview + '</div>' + map + how;
     } else if (OB.step === 1) {
       body = '<div class="ob-card"><h1>' + esc(T.s1Title) + '</h1><p class="muted">' + esc(T.s1Text) + '</p>' +
         '<div class="ob-form">' + field('ob-name', T.name, 'name', T.namePh) + field('ob-web', T.website, 'website', T.websitePh, T.websiteHint) +
