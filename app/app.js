@@ -625,6 +625,26 @@
           '<span class="ob-chip" style="--c:' + st[r[1]][0] + '"><i></i>' + esc(st[r[1]][1]) + '</span></div>').join('') +
         '<div class="ob-demo-f" style="animation-delay:1000ms"><span>' + esc(W.score) + '</span><div class="ob-demo-bar"><i style="width:67%"></i></div><b class="num">2 / 3</b></div>' +
         '</div>';
+      // Line drawing: question -> assistants -> sources -> result. One path,
+      // the one where the company drops out, is drawn in the signal colour.
+      const map = (() => {
+        const M = W.map, eng = ['ChatGPT', 'Claude', 'Gemini'], ey = [100, 180, 260], sy = [70, 125, 180, 235, 290];
+        const out = [[W.cited, 110], [W.mentioned, 180], [W.absent, 250]];
+        const ln = (x1, y1, x2, y2, hot) => '<path class="' + (hot ? 'hot' : '') + '" d="M' + x1 + ' ' + y1 + 'C' + (x1 + 110) + ' ' + y1 + ' ' + (x2 - 110) + ' ' + y2 + ' ' + x2 + ' ' + y2 + '"/>';
+        let p = '';
+        ey.forEach((y, i) => { p += ln(150, 180, 420, y, i === 2); });
+        ey.forEach((y, i) => sy.forEach((s, j) => { if (Math.abs(j - i * 2) <= 1) p += ln(420, y, 720, s, i === 2 && j === 4); }));
+        sy.forEach((s, j) => out.forEach((o, k) => { if ((j <= 1 && k === 0) || (j >= 1 && j <= 3 && k === 1) || (j >= 3 && k === 2)) p += ln(720, s, 1010, o[1], j === 4 && k === 2); }));
+        const node = (x, y, hot) => '<rect class="' + (hot ? 'hot' : '') + '" x="' + (x - 4) + '" y="' + (y - 4) + '" width="8" height="8"/>';
+        const label = (x, y, t, cls) => '<text x="' + x + '" y="' + y + '" class="' + (cls || '') + '">' + esc(t) + '</text>';
+        let n = node(150, 180);
+        ey.forEach((y, i) => { n += node(420, y, i === 2) + label(420, y - 14, eng[i], 'mid' + (i === 2 ? ' hot' : '')); });
+        sy.forEach((s, j) => { n += node(720, s, j === 4); });
+        out.forEach((o, k) => { n += node(1010, o[1], k === 2) + label(1024, o[1] + 4, o[0], k === 2 ? 'hot' : ''); });
+        const heads = [[150, M.question], [420, M.assistants], [720, M.sources], [1010, M.result]].map(h => label(h[0], 28, h[1].toUpperCase(), 'head')).join('');
+        return '<div class="ob-map"><div class="ob-map-h"><h2>' + esc(W.mapTitle) + '</h2><p>' + esc(W.mapSub) + '</p></div>' +
+          '<svg viewBox="0 0 1160 320" role="img" aria-label="' + esc(W.mapTitle + ' ' + W.mapSub) + '">' + heads + '<g class="ln">' + p + '</g>' + n + '</svg></div>';
+      })();
       const how = '<div class="ob-how"><h2>' + esc(W.howTitle) + '</h2><div class="ob-how-g">' +
         W.how.map((h, i) => '<div class="ob-how-c"><span class="ob-how-i">' + ic(['questions', 'sources', 'write'][i], 18) + '</span><span class="small muted">' + esc(W.stepN(i + 1)) + '</span><b>' + esc(h[0]) + '</b><p>' + esc(h[1]) + '</p></div>').join('') +
         '</div></div>';
@@ -633,7 +653,7 @@
         '<button class="btn plain big" ' + click(() => { OB = null; mode = 'demo'; saveMode('demo'); boot(); }) + '>' + esc(T.example) + '</button></div>' +
         '<ul class="ob-trust">' + W.trust.map(t => '<li>' + ic('check', 14) + esc(t) + '</li>').join('') + '</ul>' +
         (parkedList().length ? '<div class="ob-back">' + parkedList().map(x => '<button class="link s13" ' + click(() => { OB = null; switchCompany(x.id); }) + '>' + esc(T.backTo(x.name)) + '</button>').join('') + '</div>' : '') +
-        '</div>' + preview + '</div>' + how;
+        '</div>' + preview + '</div>' + map + how;
     } else if (OB.step === 1) {
       body = '<div class="ob-card"><h1>' + esc(T.s1Title) + '</h1><p class="muted">' + esc(T.s1Text) + '</p>' +
         '<div class="ob-form">' + field('ob-name', T.name, 'name', T.namePh) + field('ob-web', T.website, 'website', T.websitePh, T.websiteHint) +
@@ -1144,7 +1164,7 @@
       const topicRows = CATS.map(c => { const st = catStats(c.id); return { c, st, p: st.answers ? pct(st.hits, st.answers) : null }; })
         .sort((a, b) => (a.p === null) - (b.p === null) || a.p - b.p)
         .map(o => ({ label: catLabel(o.c.id), sub: o.st.gapQs.length ? l.ui.bannerGaps(o.st.gapQs.length) : '', value: o.p,
-          color: o.p !== null && o.p < 34 ? 'var(--st-absent)' : 'var(--viz-1)', tip: o.p === null ? '' : l.ui.topicTip(catLabel(o.c.id), o.st.hits, o.st.answers) }));
+          color: o.p !== null && o.p < 34 ? 'var(--st-absent)' : 'var(--series)', tip: o.p === null ? '' : l.ui.topicTip(catLabel(o.c.id), o.st.hits, o.st.answers) }));
       const topics = '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.visByTopic) + '</h2><span class="sub">' + esc(l.ui.topicsSub) + '</span></div></div>' +
         '<div class="panel-b" style="padding-top:6px;padding-bottom:6px">' + CH.barList(topicRows) + '</div></div>';
 
@@ -1335,7 +1355,7 @@
           const langName = (l.ui.ob.langs || {})[p.lang] || p.lang;
           return '<button class="row ins-row" ' + click(() => set({ tab: 'questions', qPersona: p.id === null ? 'all' : p.id, scope: 'all', qSel: -1 })) + '>' +
             '<span class="ins-name"><b>' + esc(p.name || U.insNoPersona) + '</b>' + (langName ? '<span class="small muted">' + esc(langName) + '</span>' : '') + '</span>' +
-            '<span class="bar-t ins-bar"><span style="width:' + Math.max(pc, p.named ? 4 : 0) + '%;background:var(--viz-1)"></span></span>' +
+            '<span class="bar-t ins-bar"><span style="width:' + Math.max(pc, p.named ? 4 : 0) + '%;background:var(--series)"></span></span>' +
             '<span class="num s13' + (p.named ? '' : ' warn') + '" style="white-space:nowrap">' + esc(U.insOf(p.named, p.asked)) + '</span></button>';
         }).join('') + '</div></div>' : '';
       const S = INS.site;
@@ -1510,7 +1530,7 @@
         const col = c.present === true ? 'var(--st-cited)' : c.present === false ? 'var(--st-absent)' : 'var(--st-none)';
         return '<div class="row sgrid"><div style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-weight:500">' + esc(c.name) + '</span><span class="small muted">' + esc(l.srcMeta(c.qs)) + '</span></div>' +
           '<span><span class="badge" style="background:var(--soft);color:var(--fg2)">' + esc(l.kinds[c.kind]) + '</span></span>' +
-          '<div style="display:flex;align-items:center;gap:10px" data-tt="' + esc(l.colCites + ': ' + c.cites) + '"><div class="bar-t" style="flex-grow:1"><div style="width:' + pct(c.cites, max) + '%;background:var(--viz-1)"></div></div><span class="mono s13" style="width:24px;text-align:right">' + c.cites + '</span></div>' +
+          '<div style="display:flex;align-items:center;gap:10px" data-tt="' + esc(l.colCites + ': ' + c.cites) + '"><div class="bar-t" style="flex-grow:1"><div style="width:' + pct(c.cites, max) + '%;background:var(--series)"></div></div><span class="mono s13" style="width:24px;text-align:right">' + c.cites + '</span></div>' +
           '<span class="s13" style="display:flex;align-items:center;gap:8px;color:' + (c.present === false ? 'var(--warn)' : 'var(--fg2)') + '"><span class="swatch" style="border-radius:50%;background:' + col + '"></span>' + esc(c.present === true ? l.yes : c.present === false ? l.no : l.na) + '</span>' +
           '<span class="s13" style="color:' + (c.present === false ? 'var(--fg)' : 'var(--muted)') + ';font-weight:' + (c.present === false ? 500 : 400) + '">' + esc(l.acts[c.act]) + '</span></div>';
       }).join('');
@@ -1616,7 +1636,7 @@
           '<div class="small" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><span class="badge" style="background:' + prioCol[a.priority][0] + ';color:' + prioCol[a.priority][1] + '">' + esc(l.prio[a.priority]) + '</span><span class="muted">' + esc(l.effort[a.effort]) + '</span></div></div>';
       }).join('');
       const pages = P.slice().sort((a, b) => a.score - b.score).map(g => {
-        const col = g.score < 50 ? 'var(--st-absent)' : 'var(--viz-1)';
+        const col = g.score < 50 ? 'var(--st-absent)' : 'var(--series)';
         return '<div class="row pgrid"><div style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-weight:500">' + esc(g[state.lang]) + '</span><span class="small muted" style="overflow-wrap:anywhere">' + esc(BRAND.domain + g.path) + '</span></div>' +
           '<div style="display:flex;align-items:center;gap:10px;padding-top:4px"><div class="bar-t" style="flex-grow:1"><div style="width:' + g.score + '%;background:' + col + '"></div></div><span class="mono s13" style="width:26px;text-align:right">' + g.score + '</span></div>' +
           '<span style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">' + g.missing.map(m => '<span class="badge" style="background:var(--soft);color:var(--fg2)">' + esc(l.miss[m]) + '</span>').join('') +
@@ -1629,7 +1649,7 @@
         (P.length ? '<div class="panel"><div class="panel-h"><h2>' + esc(l.ui.webDist) + '</h2><span class="sub">' + esc(l.webStatAvg) + ': ' + avg + '</span></div><div class="panel-b">' +
           CH.histogram(P.map(g => g.score), { h: 110, tip: (lo, hi, n) => l.ui.webDistTip(lo, hi, n) }) + '</div></div>' : '') +
         (A.length ? '<div class="panel"><div class="panel-h"><h2>' + esc(l.ui.webProgress) + '</h2></div><div class="panel-b" style="display:flex;align-items:center;gap:20px">' +
-          CH.ring(pct(doneN, A.length), { size: 96, stroke: 10, color: 'var(--good)', label: l.ui.webProgress }) +
+          CH.ring(pct(doneN, A.length), { size: 96, stroke: 10, color: 'var(--fg)', label: l.ui.webProgress }) +
           '<div style="display:flex;flex-direction:column;gap:6px;font-size:13px"><span><b class="num">' + doneN + '</b> / ' + A.length + ' ' + esc(l.webStatDone) + '</span>' +
           ['high', 'mid', 'low'].map(pr => { const n = A.filter(a => a.priority === pr && !state.auditDone[a.id]).length; return n ? '<span style="display:flex;align-items:center;gap:8px"><span class="badge" style="background:' + prioCol[pr][0] + ';color:' + prioCol[pr][1] + '">' + esc(l.prio[pr]) + '</span><span class="num">' + n + '</span></span>' : ''; }).join('') +
           '</div></div></div>' : '') + '</div>' : '';
@@ -1642,7 +1662,7 @@
       }
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' +
         (mode === 'own' ? siteCard() : '') +
-        '<div class="kpis">' + stat(Math.max(meta.pages + meta.posts, P.length), meta.source === 'ai' ? l.ui.site.statPages : l.webStatPages) + stat(A.filter(a => a.priority === 'high' && !state.auditDone[a.id]).length, l.webStatHigh, 'var(--warn)') + stat(avg, l.webStatAvg) + stat(doneN + '/' + A.length, l.webStatDone, 'var(--good)') + '</div>' +
+        '<div class="kpis">' + stat(Math.max(meta.pages + meta.posts, P.length), meta.source === 'ai' ? l.ui.site.statPages : l.webStatPages) + stat(A.filter(a => a.priority === 'high' && !state.auditDone[a.id]).length, l.webStatHigh, 'var(--warn)') + stat(avg, l.webStatAvg) + stat(doneN + '/' + A.length, l.webStatDone) + '</div>' +
         panels +
         '<div class="panel"><div class="panel-h"><h2>' + esc(l.webActions) + '</h2></div>' + (rows ? '<div>' + rows + '</div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.webPages) + '</h2><span class="sub">' + esc(l.webPagesSub) + '</span></div></div>' +
@@ -1687,7 +1707,7 @@
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.impact) + '</h1><p>' + esc(l.impSub) + '</p></div></div>' +
         '<div class="kpis">' +
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatNow) + '</div><div class="mid"><span class="n">' + ctx.nowPct + '%</span>' + CH.sparkline(trend, { w: 104, h: 34 }) + '</div></div>' +
-        '<div class="kpi-tile"><div class="top">' + esc(l.impStatDelta) + '</div><div class="mid"><span class="n ' + (totalDelta >= 0 ? 'good' : 'warn') + '">' + esc(l.pp(totalDelta)) + '</span></div></div>' +
+        '<div class="kpi-tile"><div class="top">' + esc(l.impStatDelta) + '</div><div class="mid"><span class="n ' + (totalDelta >= 0 ? '' : 'warn') + '">' + esc(l.pp(totalDelta)) + '</span></div></div>' +
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatCount) + '</div><div class="mid"><span class="n">' + pieces.length + '</span><span style="display:flex;gap:4px">' + pieces.map(p => '<span class="mark">' + p.mark + '</span>').join('') + '</span></div></div></div>' +
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.impChart) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div></div><div class="panel-b">' +
         (noise ? '<p class="s13 muted" style="margin:0 0 8px">' + esc(l.impNoise) + '</p>' : '') +
@@ -2529,13 +2549,13 @@
         tracked: !!radarTrackedQ(c), tt: num[c.id] + '. ' + c.query + ' · ' + R.hz[CORE.radarHorizon(c)], attrs: click(() => jumpToRadar(c.id)) }));
       const chart = '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.chartTitle) + '</h2><span class="sub">' + esc(R.chartSub) + '</span></div></div>' +
         '<div class="panel-b tradar-wrap">' + CH.radarChart(items, secIds.map(k => k === '_' ? R.otherTopic : catLabel(k)), { alt: R.chartAlt(all.length) }) +
-        '<div class="legend s13">' + CORE.RADAR_HORIZONS.map(h => '<span><span class="hz-dot sm hz-' + h + '"></span>' + esc(R.ringKey[h]) + '</span>').join('') + '</div><div class="legend s13"><span><span class="swatch" style="border-radius:50%;background:var(--viz-1)"></span>' + esc(R.legNew) + '</span><span><span class="swatch" style="border-radius:50%;background:var(--good)"></span>' + esc(R.legTracked) + '</span></div></div></div>';
+        '<div class="legend s13">' + CORE.RADAR_HORIZONS.map(h => '<span><span class="hz-dot sm hz-' + h + '"></span>' + esc(R.ringKey[h]) + '</span>').join('') + '</div><div class="legend s13"><span><span class="swatch" style="border-radius:50%;background:var(--series)"></span>' + esc(R.legNew) + '</span><span><span class="swatch" style="border-radius:50%;background:var(--signal)"></span>' + esc(R.legTracked) + '</span></div></div></div>';
 
       const how = '<div class="panel"><div class="panel-h"><h2>' + esc(R.hzTitle) + '</h2></div><div class="panel-b hz-steps" style="margin:0">' +
         CORE.RADAR_HORIZONS.map((h, i) => '<div class="hz-step"><span class="hz-dot hz-' + h + '">' + (i + 1) + '</span><div><b>' + esc(R.hz[h]) + ' · ' + by(h).length + '</b><span class="s13 muted">' + esc(R.hzDo[h]) + '</span></div></div>').join('') +
         '<span class="small muted">' + esc(R.howNote) + '</span></div></div>';
 
-      const trendCol = { up: 'var(--good)', flat: 'var(--muted)', down: 'var(--warn)', none: 'var(--muted)' };
+      const trendCol = { up: 'var(--fg)', flat: 'var(--muted)', down: 'var(--warn)', none: 'var(--muted)' };
       const originLabel = o => R.origins[o.split(':')[0]] || o;
       const topicRow = t => {
         const tr = CORE.radarTrend(t.momentum);
@@ -2543,7 +2563,7 @@
         return '<div class="row" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 18px"' + (tip ? ' data-tt="' + esc(tip) + '"' : '') + '>' +
           '<div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-weight:500">' + esc(t.term) + '</span>' +
           '<span class="small" style="color:' + trendCol[tr] + '">' + esc(R.trend[tr]) + (t.growth != null ? ' · ' + esc(R.growth(t.growth)) : '') + '</span></div>' +
-          (t.series && t.series.length > 1 ? CH.sparkline(t.series, { w: 84, h: 26, color: tr === 'down' ? 'var(--warn)' : 'var(--viz-1)' }) : '<span></span>') + '</div>';
+          (t.series && t.series.length > 1 ? CH.sparkline(t.series, { w: 84, h: 26, color: tr === 'down' ? 'var(--warn)' : 'var(--series)' }) : '<span></span>') + '</div>';
       };
       const trendsPanel = topics.length ? '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.topicsTitle) + '</h2><span class="sub">' + esc(isAi ? R.topicsSubAi : R.topicsSub) + '</span></div></div><div>' + topics.map(topicRow).join('') + '</div></div>' : '';
       const hits = '<div class="panel"><div class="panel-h"><h2>' + esc(R.hitsTitle) + '</h2></div><div class="panel-b" style="display:flex;flex-direction:column;gap:8px;font-size:13px">' +
@@ -2556,7 +2576,7 @@
         const v = c.parts[k];
         const note = k === 'open' ? ' ' + (c.open_measured ? R.measuredTip : R.estimatedTip) : '';
         return '<div data-tt="' + esc(R.partTips[k] + note) + '"><div class="rpart-l"><span>' + esc(R.parts[k]) + (k === 'open' && c.open_measured ? ' ' + ic('check', 11) : '') + '</span><span class="num">' + v + '</span></div>' +
-          '<div class="bar-t"><div style="width:' + v + '%;background:' + (k === 'open' && c.open_measured ? 'var(--accent)' : 'var(--viz-1)') + '"></div></div></div>';
+          '<div class="bar-t"><div style="width:' + v + '%;background:' + (k === 'open' && c.open_measured ? 'var(--signal)' : 'var(--series)') + '"></div></div></div>';
       }).join('') + '</div>';
       const probeHtml = c => {
         const e = c.probe || {};
@@ -2864,7 +2884,7 @@
           '<details><summary class="s13 muted" style="cursor:pointer">' + esc(S.dev) + '</summary><p class="s13 muted" style="margin-top:6px">' + esc(S.devText) + '</p>' +
           '<div class="setup-actions">' + (repo ? '<a class="btn sm plain" target="_blank" rel="noopener noreferrer" href="' + repo + '">' + esc(S.autoRuns) + ext + '</a>' : '') +
           '<button class="btn sm plain" ' + click(saveRunList) + '>' + ic('download', 14) + esc(S.autoSave) + '</button></div></details></div>' : '') + '</div>';
-      return '<div class="setup-prog"><span class="s13 muted">' + esc(S.progress(done, steps.length)) + '</span><div class="bar-t" style="flex-grow:1"><div style="width:' + Math.round(done / steps.length * 100) + '%;background:var(--good)"></div></div></div>' +
+      return '<div class="setup-prog"><span class="s13 muted">' + esc(S.progress(done, steps.length)) + '</span><div class="bar-t" style="flex-grow:1"><div style="width:' + Math.round(done / steps.length * 100) + '%;background:var(--fg)"></div></div></div>' +
         (done === steps.length ? '<p class="s14 good" style="margin:0;padding:0 20px 12px">' + esc(S.allDone) + '</p>' : '') +
         '<div class="setup-list">' + steps.map(step).join('') + '</div>' +
         '<div class="nav-group" style="padding:14px 20px 2px">' + esc(S.optional) + '</div><div class="setup-list">' + auto + '</div>';
@@ -2938,7 +2958,7 @@
       if (mode === 'demo') return '<button class="side-cta" ' + click(switchToOwn) + '>' + ic('run', 16) + '<span>' + esc(S.demoCta) + '</span>' + ic('chevron', 14) + '</button>';
       const steps = setupSteps(); const done = steps.filter(x => x.done).length;
       if (done === steps.length) return '<button class="side-hint" ' + click(openSetup) + '>' + ic('settings', 15) + '<span>' + esc(S.settings) + '</span></button>';
-      return '<button class="side-cta" ' + click(openSetup) + '>' + CH.ring(Math.round(done / steps.length * 100), { size: 22, stroke: 3, color: 'var(--good)', unit: '', label: S.progress(done, steps.length) }).replace(/<text[\s\S]*?<\/text>/, '') +
+      return '<button class="side-cta" ' + click(openSetup) + '>' + CH.ring(Math.round(done / steps.length * 100), { size: 22, stroke: 3, color: 'var(--fg)', unit: '', label: S.progress(done, steps.length) }).replace(/<text[\s\S]*?<\/text>/, '') +
         '<span>' + esc(S.nav) + '</span><span class="nav-count">' + done + '/' + steps.length + '</span></button>';
     }
     function openQuestion(id) { set({ drawerQ: id, palette: false, fx: state.drawerQ ? null : 'drawer' }); }

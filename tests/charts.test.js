@@ -75,7 +75,7 @@ describe('radarChart', () => {
     assert.match(svg, />Repair</); assert.match(svg, />Later</);
     assert.match(svg, /data-tt="A &lt;b&gt;"/);
     assert.match(svg, /data-x="1"/);
-    assert.match(svg, /var\(--good\)/);
+    assert.match(svg, /var\(--signal\)/);
   });
   test('dots in the same cell do not share a position', () => {
     const pos = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="10"/g)].map(m => m[1] + ',' + m[2]);

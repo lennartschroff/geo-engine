@@ -39,7 +39,7 @@
 
   // Tiny trend line for a KPI tile. Last point gets a dot.
   function sparkline(values, opts) {
-    const o = Object.assign({ w: 96, h: 28, color: 'var(--viz-1)' }, opts);
+    const o = Object.assign({ w: 96, h: 28, color: 'var(--series)' }, opts);
     if (!values || values.length < 2) return '';
     const lo = Math.min(...values), hi = Math.max(...values);
     const span = hi - lo || 1;
@@ -55,7 +55,7 @@
 
   // Progress ring with the value in the middle. pct 0..100 (null = no data).
   function ring(pct, opts) {
-    const o = Object.assign({ size: 64, stroke: 7, color: 'var(--viz-1)', label: '' }, opts);
+    const o = Object.assign({ size: 64, stroke: 7, color: 'var(--series)', label: '' }, opts);
     const rad = (o.size - o.stroke) / 2;
     const circ = 2 * Math.PI * rad;
     const has = typeof pct === 'number' && isFinite(pct);
@@ -74,7 +74,7 @@
    * markers:{index: letter}, tips:[str] (tooltip per point), alt }.
    */
   function lineChart(data, opts) {
-    const o = Object.assign({ w: 720, h: 240, color: 'var(--viz-1)', unit: '%' }, opts);
+    const o = Object.assign({ w: 720, h: 240, color: 'var(--series)', unit: '%' }, opts);
     const vals = data.values || [];
     if (!vals.length) return '';
     const m = { t: 16, r: 16, b: 28, l: 36 };
@@ -135,7 +135,7 @@
     return '<div class="bars">' + rows.map(r => {
       const has = typeof r.value === 'number';
       return '<div class="bar-row" data-tt="' + esc(r.tip || '') + '"><div class="bar-l"><span>' + esc(r.label) + '</span>' + (r.sub ? '<span class="bar-sub">' + esc(r.sub) + '</span>' : '') + '</div>' +
-        '<div class="bar-t"><div style="width:' + (has ? Math.max(1.5, Math.min(100, r.value)) : 0) + '%;background:' + (r.color || 'var(--viz-1)') + '"></div></div>' +
+        '<div class="bar-t"><div style="width:' + (has ? Math.max(1.5, Math.min(100, r.value)) : 0) + '%;background:' + (r.color || 'var(--series)') + '"></div></div>' +
         '<span class="bar-v">' + (has ? r.value + o.unit : '–') + '</span></div>';
     }).join('') + '</div>';
   }
@@ -150,7 +150,7 @@
 
   // Small histogram of 0-100 scores in fixed 20-point buckets.
   function histogram(scores, opts) {
-    const o = Object.assign({ buckets: 5, h: 72, color: v => (v < 50 ? 'var(--critical)' : 'var(--viz-1)'), tip: (lo, hi, n) => lo + '–' + hi + ': ' + n }, opts);
+    const o = Object.assign({ buckets: 5, h: 72, color: v => (v < 50 ? 'var(--critical)' : 'var(--series)'), tip: (lo, hi, n) => lo + '–' + hi + ': ' + n }, opts);
     const size = 100 / o.buckets;
     const counts = Array.from({ length: o.buckets }, () => 0);
     scores.forEach(v => { counts[Math.min(o.buckets - 1, Math.floor(v / size))]++; });
@@ -207,7 +207,7 @@
         const p = pt(Math.min(r, outer), a);
         svg += '<g class="tradar-d"' + (it.tt ? ' data-tt="' + esc(it.tt) + '"' : '') + (it.attrs ? ' ' + it.attrs : '') + '>' +
           '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="16" fill="transparent"/>' +
-          '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="10" fill="' + (it.tracked ? 'var(--good)' : 'var(--viz-1)') + '" stroke="var(--surface)" stroke-width="2"/>' +
+          '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="10" fill="' + (it.tracked ? 'var(--signal)' : 'var(--series)') + '" stroke="var(--surface)" stroke-width="2"/>' +
           '<text x="' + p[0] + '" y="' + p[1] + '" dy=".35em" text-anchor="middle" class="tradar-n">' + esc(it.n) + '</text></g>';
       });
     });
