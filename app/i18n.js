@@ -170,7 +170,7 @@ window.makeStrings = (b) => {
     impSub: 'How mentions move after each piece you publish. Measured, not claimed.',
     impStatNow: 'Named on key questions',
     impStatDelta: 'Since week 1',
-    impStatCount: 'pieces published',
+    impStatCount: 'Pieces published',
     impChart: 'Weekly mention rate, key questions',
     impPieces: 'What was published',
     impAlt: (a, c) => 'The mention rate went from ' + a + '% in week 1 to ' + c + '% now. Letters A to C mark publications.',

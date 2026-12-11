@@ -470,8 +470,8 @@ label { font-size: 13px; font-weight: 500; }
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 14px; border: 1px solid var(--line);
   border-radius: var(--radius-lg); background: var(--surface-2); font-size: 13px;
 }
-.banner .pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
-.banner .pulse::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--good); opacity: .35; animation: pulse 2s infinite; }
+.banner .pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--fg); }
+.banner .pulse::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--fg); opacity: .35; animation: pulse 2s infinite; }
 @keyframes pulse { 0% { transform: scale(.6); opacity: .5; } 100% { transform: scale(1.6); opacity: 0; } }
 .banner .item { display: inline-flex; align-items: center; gap: 6px; color: var(--fg2); }
 .banner .sep { width: 1px; height: 16px; background: var(--line); }
@@ -803,7 +803,7 @@ mark.m-comp { background: color-mix(in srgb, var(--viz-2) 22%, transparent); }
 .ob-eyebrow { align-self: flex-start; padding: 0; border-radius: 0; background: none; color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .ob-trust { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
 .ob-trust li { display: flex; align-items: center; gap: 6px; }
-.ob-trust svg { color: var(--good); }
+.ob-trust svg { color: var(--fg); }
 .ob-demo { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid var(--line); border-radius: 0; background: var(--surface); box-shadow: var(--shadow-md); }
 .ob-demo-q { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 0; background: var(--soft); }
 .ob-demo-q b { font-size: 15px; font-weight: 400; }
@@ -843,7 +843,7 @@ mark.m-comp { background: color-mix(in srgb, var(--viz-2) 22%, transparent); }
 .ob-nav .btn.ghost:first-child { margin-right: auto; }
 .ob-dev { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .ob-key { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 0; background: var(--surface-2); }
-.ob-key.on { background: color-mix(in srgb, var(--good) 6%, var(--surface)); }
+.ob-key.on { background: var(--surface); border-color: var(--fg); }
 .ob-howto { margin: 0; padding-left: 20px; color: var(--fg2); font-size: 14px; line-height: 1.7; }
 .ob-wait { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px; border-radius: 0; background: var(--surface-2); }
 .ob-wait div { display: flex; flex-direction: column; gap: 2px; }
@@ -931,7 +931,7 @@ button.ins-row:hover { background: var(--hover); }
 .rp-page { max-width: 820px; margin: 0 auto; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 0; padding: 44px 52px; display: flex; flex-direction: column; gap: 26px; }
 .rp-page h1 { font-size: 28px; line-height: 1.2; margin: 4px 0 6px; }
 .rp-page h2 { font-size: 16px; margin: 0 0 10px; }
-.rp-kicker { font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-strong); }
+.rp-kicker { font-size: 12px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .rp-meta, .rp-small { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.5; }
 .rp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .rp-stat { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 0; }
@@ -950,7 +950,8 @@ button.ins-row:hover { background: var(--hover); }
 .rp-page th { text-align: left; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); padding: 6px 8px; }
 .rp-page td { border-bottom: 1px solid var(--line2); padding: 7px 8px; vertical-align: top; }
 .rp-sub { display: block; font-size: 12px; color: var(--muted); }
-.rp-cited, .rp-mentioned { color: var(--good); font-weight: 500; }
+.rp-cited, .rp-mentioned { color: var(--fg); font-weight: 400; }
+.rp-cited { font-weight: 500; }
 .rp-absent { color: var(--warn); }
 @media (max-width: 640px) { .rp-page { padding: 24px 18px; } }
 @media print {
