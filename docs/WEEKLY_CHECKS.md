@@ -70,7 +70,24 @@ downloaded zip as it is (or the `monitoring_export.json` inside it). Each run
 adds to the same history, so the trend, the impact page and the sources list
 grow week by week.
 
-## Website check (free)
+## 8. If a run fails
+
+A run that ends red (empty credit, rejected key, every assistant down) opens
+a GitHub issue labelled `lauf-fehler`, assigned to the owner, so GitHub's
+notification reaches you without anyone opening the Actions tab. It names the
+client, gives a short German explanation with the likely cause (limit 429,
+empty credit, invalid key and which secret to check), the original English
+error and a link to the run. While that issue is open, further failures add a
+comment instead of a new issue; close it once fixed. No keys or answer texts
+are included. A run that stays green with one assistant missing does not
+trigger this (see the summary on the run page).
+
+The text is built by `scripts/report_run_failure.py`; try it without GitHub:
+`python3 scripts/report_run_failure.py --error "429 rate limit" --dry-run`.
+
+The `lauf-fehler` label must exist once: `gh label create lauf-fehler`.
+
+## 9. Website check (free)
 
 If your setup has a website (the app saves it in `target.json`), the weekly
 run also looks at up to 10 pages of it: `scripts/site_audit.py crawl` crawls
