@@ -21,6 +21,9 @@ Also exported (all optional in the schema, so older exports still load):
 - "trend_ci": mention rate per ISO week with a 95% Wilson interval (D3);
 - "trend_engines": the same weekly series per assistant (engine id -> list), for the report;
   "trend" gets the same rates as plain numbers for the existing chart.
+- "site_audit": page scores and findings of the newest free website crawl
+  (scripts/site_audit.py), with "audit_meta" carrying the real page count;
+  without a crawl file both stay as before (0 pages).
 - "radar": Question Radar candidates, topic momentum and hit rate
   (monitoring/radar.py, TASKS.md Epic H), when there is anything on it.
 
@@ -44,6 +47,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from monitoring.mention_detection import detect_mention  # noqa: E402
 from monitoring.run_list import load_run_list  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from site_audit import load_site_audit  # noqa: E402
 
 MAX_ANSWER_CHARS = 6000
 ENGINE_ORDER = ["claude", "gpt", "gemini"]
@@ -334,6 +340,8 @@ def main() -> int:
     ap.add_argument("--db", default=str(ROOT / "monitoring" / "runs.sqlite"))
     ap.add_argument("--out", default=str(ROOT / "monitoring" / "monitoring_export.json"))
     ap.add_argument("--target", help="Folder with brand/competitors/questions.json. Default: the settings' target.")
+    ap.add_argument("--crawl-dir", default=str(ROOT / "data"),
+                    help="Folder with crawl-<date>.json and site-checks-<date>.json from scripts/audit_crawl.py.")
     args = ap.parse_args()
 
     db_path = Path(args.db)
@@ -390,6 +398,9 @@ def main() -> int:
     }
     if radar:
         export["radar"] = radar
+    site = load_site_audit(Path(args.crawl_dir), brand.get("short") or brand.get("name", ""))
+    if site:
+        export["site_audit"], export["audit_meta"] = site
     Path(args.out).write_text(json.dumps(export, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"Exported {len(export['results'])} question(s), {len(export['cited_sources'])} source(s) -> {args.out}")
     print("Load this file in the app: Monitor -> Sources -> 'Load monitoring results'.")
