@@ -1,7 +1,10 @@
 # Conflict agent: after something lands on main, it looks at every open agent
 # pull request (branches claude/...). If one no longer merges cleanly, it
-# explains in plain German what clashes and what it would do. It changes
-# nothing itself; when the owner answers (e.g. "passt"), agent-go.yml does it.
+# merges main into the branch and resolves the conflict itself when both sides
+# can be kept (GitHub starts no checks while a conflict is open), then says in
+# plain German what it did. When a side would be lost, the conflict touches
+# .github/workflows or the right result is unclear, it changes nothing and
+# explains instead; the owner's answer goes to agent-go.yml.
 #
 # Runs on the owner's Claude subscription (CLAUDE_CODE_OAUTH_TOKEN).
 name: "Agent: conflicts"
@@ -62,7 +65,7 @@ jobs:
       matrix:
         pr: ${{ fromJSON(needs.find.outputs.prs) }}
     permissions:
-      contents: read
+      contents: write
       pull-requests: write
       id-token: write
     steps:
@@ -90,18 +93,29 @@ jobs:
             REPO: ${{ github.repository }}
             PR: #${{ matrix.pr }}
 
-            Pull request #${{ matrix.pr }} no longer merges cleanly into main. Find out why:
-            gh pr view ${{ matrix.pr }}, gh pr diff ${{ matrix.pr }}, and git (fetch the PR branch,
-            try `git merge --no-commit origin/main` in a scratch checkout, look at the
-            conflicting parts, then `git merge --abort`). Change nothing and push nothing.
+            Pull request #${{ matrix.pr }} no longer merges cleanly into main, and GitHub runs no
+            checks while it conflicts. Read CLAUDE.md, gh pr view ${{ matrix.pr }} and
+            gh pr diff ${{ matrix.pr }}. Check out the pull request's branch (gh pr checkout
+            ${{ matrix.pr }}) and run `git merge origin/main`.
+
+            Resolve it yourself when both sides can be kept in full: typical cases are two
+            sections added at the same place in a doc (keep both, renumber headings), two
+            entries added to the same list, or independent edits near each other. Keep every
+            feature of both sides; rebuild app/data.js with python3 scripts/build_web_data.py
+            if data changed. Commit the merge (no Co-Authored-By lines) and push to the
+            branch; the pull request's checks then run. Do not run the tests here.
+
+            Do NOT resolve it (git merge --abort, push nothing) when a side would be lost,
+            when the two sides change the same logic in different ways, when a file in
+            .github/workflows conflicts (you may not push those), or when you are unsure.
 
             Then post exactly one comment with gh pr comment ${{ matrix.pr }}, in plain German for
             someone who does not code, at most 8 lines:
-            - "Was ist das Problem?": which change on main clashes with this pull request,
-              in everyday words (which feature, not diff jargon).
-            - "Was ich tun würde": how you would combine both, and whether anything of either
-              side would be lost (say clearly if nothing is lost).
-            - Last line: "Antworte einfach, z. B. mit **passt**, dann löse ich das und lasse alle Tests laufen."
+            - Resolved: "Konflikt mit main gelöst": what clashed, in everyday words, and that
+              nothing of either side was lost; the checks run now. Say only what you really did.
+            - Not resolved: "Was ist das Problem?" and "Was ich tun würde" (whether anything
+              would be lost), last line "Antworte einfach, z. B. mit **passt**, dann löse ich das
+              und lasse alle Tests laufen."
             End the comment with the line <!-- conflict-explained -->
           claude_args: |
-            --allowedTools "Read,Glob,Grep,Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checkout:*),Bash(gh pr comment:*),Bash(python3 scripts/build_web_data.py)"
