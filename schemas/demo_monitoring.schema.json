@@ -154,7 +154,23 @@
         "posts": {
           "type": "integer",
           "minimum": 0
+        },
+        "source": {
+          "type": "string",
+          "enum": ["ai", "crawl"]
+        },
+        "engine": {
+          "type": "string"
         }
+      }
+    },
+    "site_audit": {
+      "type": "object",
+      "required": ["pages", "findings"],
+      "additionalProperties": false,
+      "properties": {
+        "pages": { "type": "array", "items": { "type": "object" } },
+        "findings": { "type": "array", "items": { "type": "object" } }
       }
     },
     "trend_ci": {

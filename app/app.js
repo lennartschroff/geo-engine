@@ -44,6 +44,13 @@
       audit_meta: parsed.audit_meta || (prev ? prev.audit_meta : { date: '', pages: 0, posts: 0 }),
     };
   }
+  // Page scores and findings from the free website crawl (scripts/site_audit.py)
+  // in an export; an export without them leaves the website check as it was.
+  function applySiteAudit(o, parsed) {
+    const sa = parsed.site_audit;
+    if (!sa || !Array.isArray(sa.pages) || !Array.isArray(sa.findings) || !sa.pages.length) return;
+    o.pages = sa.pages; o.audit = sa.findings;
+  }
   const validSetup = x => x && x.brand && Array.isArray(x.brand.aliases) && Array.isArray(x.categories) && Array.isArray(x.questions) && x.questions.length > 0;
   // Ids a real run asked when the export was made: its run list, or the key questions.
   const runListFromSetup = st => Array.isArray(st.run_list) ? st.run_list.slice() : st.questions.filter(q => q.key).map(q => q.id);
@@ -732,6 +739,7 @@
         own = emptyOwnData(parsed.setup.brand, parsed.setup.categories, parsed.setup.questions);
         own.runList = runListFromSetup(parsed.setup);
         own.demo = demoFromExport(parsed, null);
+        applySiteAudit(own, parsed);
         saveOwn(own);
         try { window.localStorage.removeItem('geo-engine:v1:own'); } catch (err) { /* storage unavailable */ }
         boot();
@@ -1481,6 +1489,7 @@
           own.runList = runListFromSetup(parsed.setup);
         }
         own.demo = demoFromExport(parsed, own.demo);
+        applySiteAudit(own, parsed);
         saveOwn(own);
         boot();
         toast(L().ui.setup.toastLoaded);
@@ -2801,7 +2810,7 @@
       const file = {
         _comment: 'Brand setup saved from the GEO Engine app for scheduled checks on GitHub. Put it in the root of your copy of the repository (docs/WEEKLY_CHECKS.md). Holds no API keys.',
         format: 'geo-engine-target/1', saved: new Date().toISOString().slice(0, 10),
-        brand: Object.assign({ name: BRAND.name, short: BRAND.short || BRAND.name, domain: BRAND.domain || '', aliases: BRAND_NAMES }, BRAND.company_type ? { company_type: BRAND.company_type } : {}),
+        brand: Object.assign({ name: BRAND.name, short: BRAND.short || BRAND.name, domain: BRAND.domain || '', aliases: BRAND_NAMES }, BRAND.company_type ? { company_type: BRAND.company_type } : {}, ownWebsite() ? { website: ownWebsite() } : {}),
         categories: (own.categories || []).map(c => Object.assign({ id: c.id, label_en: c.label_en, label_de: c.label_de, keywords: c.keywords || [] },
           c.page ? { page: c.page } : {}, c.competitors && c.competitors.length ? { competitors: c.competitors } : {})),
         competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),

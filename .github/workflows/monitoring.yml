@@ -123,6 +123,8 @@ jobs:
                         --limit 60 --json databaseId -q '.[].databaseId'); do
             if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name "$RESULTS" --dir prev 2>/dev/null; then
               cp prev/runs.sqlite monitoring/runs.sqlite
+              # Last week's website crawl, so it runs at most once a week.
+              mkdir -p data && cp prev/crawl-*.json prev/site-checks-*.json data/ 2>/dev/null || true
               echo "Restored database from run $id"
               exit 0
             fi
@@ -160,6 +162,16 @@ jobs:
           # Failed requests are logged and skipped; never fail the job over them.
           python monitoring/radar.py collect || echo "::warning::Radar collection failed; monitoring results are unaffected."
 
+      - name: Check the website (free, no API)
+        # Only when the setup names a website; at most once a week; a failure
+        # never touches the monitoring results. The crawl files are copied
+        # next to the database so the artifact stays flat (restore reads prev/*).
+        if: always() && (steps.due.outputs.due == 'true' || steps.due.outputs.radar == 'true')
+        continue-on-error: true
+        run: |
+          python scripts/site_audit.py crawl
+          cp data/crawl-*.json data/site-checks-*.json monitoring/ 2>/dev/null || true
+
       - name: Export for the app
         if: always() && (steps.due.outputs.due == 'true' || steps.due.outputs.radar == 'true') && hashFiles('monitoring/runs.sqlite') != ''
         run: python scripts/export_monitoring.py
@@ -172,6 +184,8 @@ jobs:
           path: |
             monitoring/runs.sqlite
             monitoring/monitoring_export.json
+            monitoring/crawl-*.json
+            monitoring/site-checks-*.json
           retention-days: 90
           if-no-files-found: warn
 
