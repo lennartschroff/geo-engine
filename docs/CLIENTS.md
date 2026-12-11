@@ -22,6 +22,25 @@ clients/acme.json
 clients/beispiel-gmbh.json
 ```
 
+### Create a client file
+
+Without the app, one command makes the file, with about 15 starter questions
+from templates (no assistant calls, no cost):
+
+```
+python3 scripts/new_client.py --name "Contoso AI" --website contoso.example \
+    --alias Contoso --competitor Fabrikam --topic "AI agents" --topic "RAG"
+```
+
+It writes `clients/contoso-ai.json` (the name as lower-case letters, digits and
+dashes; `--out` changes the path, `--force` overwrites an existing file) and
+then prints the result of the check below. The questions never contain the
+brand name, mix use case, alternative, constraint and cost questions, and
+follow the language of the website's country code (`--lang en|de|both`
+overrides it). Anything you leave out, such as `--topic`, stays
+`[placeholder]`: fill it in before the first paid run, and rewrite the
+templated questions to match how the client's customers ask.
+
 ### Check a file before the first paid run
 
 ```
