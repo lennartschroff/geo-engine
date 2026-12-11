@@ -48,6 +48,7 @@ on:
 permissions:
   contents: read
   actions: read # to download the previous run's database artifact
+  issues: write # a failed run opens an issue (scripts/report_run_failure.py)
 concurrency:
   group: monitoring
   cancel-in-progress: false
@@ -143,8 +144,8 @@ jobs:
             extra="--questions q1 --variants 0"
             echo "Test run: one question per engine."
           fi
-          python monitoring/run.py --yes $extra
-          code=$?
+          python monitoring/run.py --yes $extra 2>&1 | tee run.log
+          code=${PIPESTATUS[0]}
           if [ "$code" = "2" ]; then
             echo "::warning::Some engines failed this run; results from the others were saved."
             exit 0
@@ -173,3 +174,11 @@ jobs:
             monitoring/monitoring_export.json
           retention-days: 90
           if-no-files-found: warn
+
+      - name: Report a failed run as an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLIENT_NAME: ${{ matrix.client.name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 scripts/report_run_failure.py --log run.log
