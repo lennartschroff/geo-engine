@@ -85,7 +85,7 @@ trigger this (see the summary on the run page).
 The text is built by `scripts/report_run_failure.py`; try it without GitHub:
 `python3 scripts/report_run_failure.py --error "429 rate limit" --dry-run`.
 
-The `lauf-fehler` label must exist once: `gh label create lauf-fehler`.
+The `lauf-fehler` label is created on the first failure if it is missing.
 
 ## 9. Website check (free)
 
