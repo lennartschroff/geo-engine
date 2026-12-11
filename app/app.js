@@ -778,7 +778,8 @@
   const loadFocus = () => lsGet(focusKey());
   function saveFocus(id) { try { if (id) window.localStorage.setItem(focusKey(), id); else window.localStorage.removeItem(focusKey()); } catch (e) { /* storage unavailable */ } }
   // Ids of questions about the brand itself: kept out of the visibility rate.
-  const aboutIdsOf = o => ((o && o.questions) || []).filter(q => q.about_brand).map(q => q.id);
+  // A function declaration, so the alias upgrade at start-up can call it before this line.
+  function aboutIdsOf(o) { return ((o && o.questions) || []).filter(q => q.about_brand).map(q => q.id); }
   // Every competitor a company's answers are searched for: its own list and each product's.
   function competitorsOf(o) {
     const seen = new Set();
