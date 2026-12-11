@@ -34,6 +34,12 @@ NEAR_DUPLICATE = 0.9
 TLD_LANGUAGE = {"de": "de", "at": "de", "ch": "de", "uk": "en", "us": "en", "ie": "en", "au": "en"}
 
 
+def tld_language(domain: str) -> str | None:
+    """'de' or 'en' when the domain's country code tells the main language, else None."""
+    tld = domain.rsplit(".", 1)[-1] if "." in domain else ""
+    return TLD_LANGUAGE.get(tld)
+
+
 def hard_errors(data) -> list[str]:
     """Every problem import_target.parse would stop on, not just the first."""
     if not isinstance(data, dict) or data.get("format") != import_target.FORMAT:
@@ -104,8 +110,7 @@ def warnings(parts: dict) -> list[str]:
                 out.append(f"Questions {a['id']} and {b['id']} have the same text.")
             elif SequenceMatcher(None, na, nb).ratio() >= NEAR_DUPLICATE:
                 out.append(f"Questions {a['id']} and {b['id']} are nearly the same: they count twice.")
-    tld = brand["domain"].rsplit(".", 1)[-1] if "." in brand["domain"] else ""
-    main = TLD_LANGUAGE.get(tld)
+    main = tld_language(brand["domain"])
     langs = {detect_language(q["text"]) for q in questions}
     if main and main not in langs:
         out.append(f"No question in {'German' if main == 'de' else 'English'}, the main language of "
