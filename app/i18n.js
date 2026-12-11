@@ -119,7 +119,7 @@ window.makeStrings = (b) => {
     legendNote: 'Number = rank among the providers named',
 
     // ----- sources -----
-    srcSub: 'Where the assistants get their answers, and where ' + b + ' is still missing. Your target list for guest posts, listings and PR.',
+    srcSub: 'The sources behind the answers. And where ' + b + ' is still missing: your target list for guest posts, listings and PR.',
     srcStatTotal: 'sources cited',
     srcStatYes: 'already mention ' + b,
     srcStatTargets: 'targets without ' + b,
@@ -167,7 +167,7 @@ window.makeStrings = (b) => {
     webNote: 'Demo audit of an invented website. For real data, run scripts/audit_crawl.py, then scripts/score_pages.py against your site.',
 
     // ----- impact -----
-    impSub: 'How mentions move after each piece you publish. See what works.',
+    impSub: 'How mentions move after each piece you publish. Measured, not claimed.',
     impStatNow: 'Named on key questions',
     impStatDelta: 'Since week 1',
     impStatCount: 'pieces published',
@@ -194,8 +194,8 @@ window.makeStrings = (b) => {
     impCiAlt: rows => 'Weekly mention rate with 95% range: ' + rows.map(r => r.week + ' ' + r.rate + '% (' + r.lo + '–' + r.hi + '%)').join(', ') + '.',
 
     // ----- library -----
-    libEmpty: 'No blocks yet. Add your first one below, or paste text from your website and let the app suggest blocks.',
-    libSub: (n, r) => n + ' blocks, ' + r + ' backed by a source and ' + (n - r) + ' still waiting for content. Choose a topic to see what fits it.',
+    libEmpty: 'No blocks yet. Add one below, or paste text from your website and get suggestions.',
+    libSub: (n, r) => n + ' blocks. ' + r + ' with a source, ' + (n - r) + ' still empty.',
     libReady: 'Ready to use · sorted by open questions',
     libRec: c => 'Recommended blocks · ' + c,
     openQs: n => n + ' open questions',
@@ -234,9 +234,9 @@ window.makeStrings = (b) => {
     blockFormHint: 'Stored in this browser only. No account, no server, no API key needed.',
 
     // ----- write: brief -----
-    writeQ: 'What would you like to write?',
+    writeQ: 'What should we write?',
     briefPh: 'e.g. LinkedIn article on evaluating RAG systems',
-    briefHint: 'Leave it empty and you get a suggestion based on the largest gaps.',
+    briefHint: 'Leave empty for a suggestion based on the biggest gaps.',
     kMatch: 'Fits your topic',
     kNo: 'This doesn\'t touch an open gap, so here is a suggestion instead',
     kDefault: 'Suggestion',
@@ -281,12 +281,12 @@ window.makeStrings = (b) => {
       ['On topic', 'Needs at least 60% fit with the question (now {p}%).'],
       ['3 to 7 blocks', 'Enough substance, not padded.'],
     ],
-    verdict: { empty: 'Nothing yet', fill: 'Strong, once the placeholders are filled', good: 'Ready to publish', mid: 'Getting there', low: 'Unlikely to be cited' },
+    verdict: { empty: 'Empty', fill: 'Strong once the placeholders are filled', good: 'Ready to publish', mid: 'Getting there', low: 'Unlikely to be cited' },
     ph: n => n + (n === 1 ? ' block still has' : ' blocks still have') + ' [placeholders] to fill in.',
 
     // ----- write: blocks -> article -----
-    artTitle: 'From blocks to a readable article',
-    artSub: 'Blocks hold the facts. These three steps turn them into text that reads well and that AI assistants can quote, without changing what it says.',
+    artTitle: 'From blocks to article',
+    artSub: 'Blocks hold the facts. Three steps turn them into text people read and assistants quote. Without changing what it says.',
     artStep1: '1 · Raw draft from your blocks',
     artStep1Sub: 'Your blocks in order, word for word and without AI: the material for step 2, not yet an article.',
     artStep2: '2 · Write it as an article',
@@ -310,7 +310,7 @@ window.makeStrings = (b) => {
       plain: 'Plain language: no filler phrases, no three sentences starting the same way',
       dated: 'Contains a year, so readers and assistants can date it',
     },
-    artConfirm: 'I checked the flagged points and the text is correct',
+    artConfirm: 'Flagged points checked, the text is correct',
     artCopyMd: 'Copy article (Markdown)',
     artCopyHtml: 'Copy article (HTML + FAQ schema)',
     artVersion: v => v === 'polished' ? 'Exports the polished version.' : 'Exports the composed version.',
@@ -459,7 +459,7 @@ window.makeStrings = (b) => {
       scoreRing: 'GEO score',
       scopeKey: 'Key', scopeMore: 'More', scopeCustom: 'Yours', toggleOff: 'Switch off',
       chip: { cited: 'Cited', mentioned: 'Named', absent: 'Absent' },
-      polish: { sub: e => e + ' turns the blocks into a flowing article. It may not invent anything: step 3 checks every number, name and quote against your blocks.' + (e === 'Claude' ? ' Written with Claude Opus, about 5–10 cents per article, takes up to 2 minutes.' : ''),
+      polish: { sub: e => e + ' turns the blocks into a flowing article. Inventing is ruled out: step 3 checks every number, name and quote against your blocks.' + (e === 'Claude' ? ' Written with Claude Opus, about 5–10 cents per article, takes up to 2 minutes.' : ''),
         btn: e => 'Write the article with ' + e, again: e => 'Write it again with ' + e, busy: e => e + ' is writing the article…', failed: 'The answer could not be used. Please try again.', edit: 'Edit the text', read: 'Show as article' },
       products: {
         focus: 'Product or topic in focus', all: 'All products and topics', edit: 'Edit products and topics…',
@@ -508,7 +508,7 @@ window.makeStrings = (b) => {
         note: d => 'Example article, written by Claude Opus on ' + d + ' from the blocks above. Every number, name and quote passed the check in step 3; the [placeholders] mark what the blocks do not say.',
       },
       gaps: {
-        title: 'Read by the assistants, without you',
+        title: 'Read by the assistants. Without you.',
         sub: 'Outside sites cited for your questions, in answers that mostly don\'t name you. Getting onto these pages counts most.',
         line: (a, n) => 'cited in ' + a + ' answers · you named in ' + n,
         instead: 'Named instead:',
@@ -541,14 +541,14 @@ window.makeStrings = (b) => {
         failed: 'Couldn\'t read the answer. Try again.',
         done: n => n + (n === 1 ? ' page' : ' pages') + ' checked', statPages: 'pages checked',
         sub: (d, p, e) => e + ' read ' + p + (p === 1 ? ' page' : ' pages') + ' on ' + d + ' and rated how easy they are to quote.',
-        subNone: 'Can AI assistants read and quote your website?',
+        subNone: 'Readable for assistants. Quotable in every answer.',
         note: 'The assistant judges each page against the rules above: an assessment, not a measurement. Structured data (JSON-LD) is only covered by the developer crawler.',
         dev: 'For developers: load crawler results',
         empty: 'No results yet.',
       },
       ob: {
-        welcomeTitle: 'Do AI assistants recommend you?',
-        welcomeText: 'Your customers ask ChatGPT, Claude and Gemini instead of Google. See who gets named, which sources the answers rely on, and what it takes to be cited.',
+        welcomeTitle: 'Your customers ask AI. What does it answer?',
+        welcomeText: 'ChatGPT, Claude and Gemini are replacing search. GEO Engine shows who gets named in the answers, which sources they rely on, and what it takes to be cited.',
         w: {
           eyebrow: 'Visibility in AI answers',
           trust: ['Free with Gemini', 'No sign-up', 'Keys stay in your browser'],
@@ -636,7 +636,7 @@ window.makeStrings = (b) => {
         listTitle: n => 'Questions · ' + n, listSub: 'Untick to leave a question out.',
       },
       setup: {
-        title: 'Get started', sub: 'Three steps to see what ChatGPT, Claude and Gemini say about you.',
+        title: 'Setup', sub: 'Three steps. Then you see what ChatGPT, Claude and Gemini say about you.',
         titleDone: 'Settings', subDone: 'Company, questions and connected assistants.', settings: 'Settings',
         reset: 'Delete this company',
         resetTitle: n => 'Delete ' + n + '?',
@@ -658,13 +658,13 @@ window.makeStrings = (b) => {
         toastSaved: 'run_list.json downloaded', toastLoaded: 'Results loaded',
       },
       radar: {
-        sub: 'The questions your customers will ask AI assistants next. Answer them before anyone else does, and you become the source the assistants quote.',
+        sub: 'Tomorrow\'s questions. Answer them first and you become the source the assistants quote.',
         hz: { now: 'Act now', next: 'Prepare', later: 'Watch' },
         hzShort: { now: 'asked already, few good answers', next: 'growing over the next months', later: 'early signals, may grow' },
         hzDo: {
-          now: 'People already ask this and good answers are rare. Write an answer this week.',
-          next: 'This is growing. Track it and have content ready within the next months.',
-          later: 'An early sign of change. Keep an eye on it and scan again in a month.',
+          now: 'Already asked, good answers are rare. Write one this week.',
+          next: 'Growing. Track it and have content ready in the coming months.',
+          later: 'An early signal. Watch it, scan again in a month.',
         },
         kTracked: 'Tracked', kTrackedSub: n => 'assistants name you for ' + n,
         chartTitle: 'Trend radar', chartSub: 'The closer to the centre, the sooner it matters. Each slice is one of your topics. Click a dot to see the question.',
@@ -735,9 +735,9 @@ window.makeStrings = (b) => {
         emptyText: 'Collects real questions and topic momentum from public sources (free, no keys). Then export and load the results here.',
         emptyCmd: 'python monitoring/radar.py collect\npython scripts/export_monitoring.py',
         emptyLoad: 'Load monitoring_export.json; it carries the radar section.',
-        navTip: n => n + ' questions to act on now',
+        navTip: n => n + ' questions that need action now',
       },
-      overviewSub: 'How Claude, ChatGPT and Gemini talk about ' + b + ' on the questions that matter.',
+      overviewSub: 'How Claude, ChatGPT and Gemini talk about ' + b + '. On the questions that count.',
       gapSplit: (k, m) => k + ' key · ' + m + ' more',
     },
   };
