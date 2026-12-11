@@ -1,0 +1,21 @@
+# A closed issue keeps no status labels: "in-arbeit" and "hängt" describe work
+# in progress, so they go when the issue is closed (usually by a merged pull
+# request). The approval label "agent" stays as a record. No agent, no cost.
+name: "Labels: clean up closed issues"
+
+on:
+  issues:
+    types: [closed]
+
+jobs:
+  cleanup:
+    if: contains(github.event.issue.labels.*.name, 'in-arbeit') || contains(github.event.issue.labels.*.name, 'hängt')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ github.event.issue.number }}
+        run: gh issue edit "$N" --repo "$REPO" --remove-label in-arbeit --remove-label hängt
