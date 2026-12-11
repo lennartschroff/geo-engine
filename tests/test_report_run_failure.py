@@ -18,6 +18,11 @@ URL = "https://github.com/o/r/actions/runs/1"
     ("Every engine failed, nothing was saved: ['claude']", "all engines failed"),
     ("Aborting: estimated $9.00 exceeds the budget", "budget"),
     ("something odd happened", "unknown"),
+    ("429 RESOURCE_EXHAUSTED: You exceeded your current quota, please check your plan and billing details",
+     "rate limit"),
+    ("Error code: 429 - insufficient_quota: You exceeded your current quota", "empty credit"),
+    ("Aborting: estimated $4012.0000 exceeds the budget", "budget"),
+    ("Error code: 4290", "unknown"),
 ])
 def test_cause_text(error, cause):
     assert r.classify(error)[0] == cause

@@ -27,19 +27,24 @@ LABEL = "lauf-fehler"
 ASSIGNEE = "lennartschroff"
 MAX_ERROR = 500
 
-# (name, patterns in the lowercased error, German hint). First match wins.
+RATE_LIMIT_HINT = ("Der Anbieter hat zu viele Anfragen abgelehnt (429). Meist reicht ein neuer Start nach einigen "
+                   "Minuten; bei Gemini Free Tier hilft weniger Fragen pro Lauf oder ein bezahlter Schlüssel.")
+
+# (name, regex patterns searched in the lowercased error, German hint). First match wins.
+# Gemini's free-tier 429 also says "exceeded your current quota ... billing", so
+# RESOURCE_EXHAUSTED is checked before the credit patterns. Status codes match only
+# as whole numbers, so an amount like "$4012" is not read as a 401.
 CAUSES = [
+    ("rate limit", (r"resource_exhausted",), RATE_LIMIT_HINT),
     ("empty credit", ("credit balance", "insufficient_quota", "insufficient quota", "billing",
                        "exceeded your current quota", "payment required"),
      "Das Guthaben beim Anbieter ist leer oder das Limit erreicht. Guthaben aufladen "
      "(Anthropic Console, OpenAI Billing) und den Lauf per Hand neu starten."),
     ("invalid key", ("invalid x-api-key", "invalid api key", "incorrect api key", "api key not valid",
-                     "authentication", "unauthorized", "401", "permission_denied", "403"),
+                     "authentication", "unauthorized", r"\b401\b", "permission_denied", r"\b403\b"),
      "Der API-Schlüssel wird abgelehnt. Unter Settings → Secrets and variables → Actions "
      "ANTHROPIC_API_KEY, OPENAI_API_KEY und GEMINI_API_KEY prüfen und den betroffenen Schlüssel neu eintragen."),
-    ("rate limit", ("429", "rate limit", "rate_limit", "resource_exhausted", "too many requests"),
-     "Der Anbieter hat zu viele Anfragen abgelehnt (429). Meist reicht ein neuer Start nach einigen Minuten; "
-     "bei Gemini Free Tier hilft weniger Fragen pro Lauf oder ein bezahlter Schlüssel."),
+    ("rate limit", (r"\b429\b", "rate limit", "rate_limit", "too many requests"), RATE_LIMIT_HINT),
     ("no key", ("none of the enabled engines has an api key", "no engines left"),
      "Für keinen aktivierten Assistenten ist ein Schlüssel hinterlegt. Mindestens ein Secret "
      "(ANTHROPIC_API_KEY, OPENAI_API_KEY oder GEMINI_API_KEY) eintragen."),
@@ -80,7 +85,7 @@ def error_from_log(path: str) -> str:
 def classify(error: str) -> tuple[str, str]:
     low = error.lower()
     for name, needles, hint in CAUSES:
-        if any(n in low for n in needles):
+        if any(re.search(n, low) for n in needles):
             return name, hint
     return "unknown", UNKNOWN_HINT
 
