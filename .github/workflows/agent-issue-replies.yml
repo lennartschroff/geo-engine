@@ -90,7 +90,14 @@ jobs:
             - A new idea: create a proposal issue (gh issue create --label vorschlag --assignee
               ${{ github.repository_owner }}, body as in .github/workflows/agent-ideas.yml: "Worum
               geht's", "Warum", "Spec", last line "Antworte mit **passt** ...") and link it.
+            - Agreement with a proposal (label "vorschlag"), however it is worded ("super, passt so",
+              "ja gerne, bauen"): approve it with
+              gh issue edit ${{ github.event.issue.number }} --remove-label vorschlag --add-label agent
+              and say that the build agent takes it. Agreement only to part of it: rewrite the body
+              first, then approve.
             - Anything else: respond sensibly and briefly.
+            Say only what you really did. Never write "freigegeben", "erledigt" or similar unless the
+            command for it ran without an error.
             Never put client names, business plans or the owner's private strategy into an issue of a
             public repository; in a public repository talk only about the open core.
 
