@@ -58,6 +58,10 @@ jobs:
               in tests, small single-topic commits, no Co-Authored-By lines.
             - Tests that would fail if the change broke; app/data.js rebuilt if data changed.
             - Bugs: concrete inputs that give a wrong result.
+            - Workflow changes the owner is asked to apply (code blocks for .github/workflows in the
+              pull request body): check them against the current workflow file line by line. Would
+              they break a step, a path the next run reads back, an artifact's layout, permissions or
+              exit codes? Name each problem with the corrected snippet, or say they are fine.
 
             Post exactly one comment with gh pr comment, in German, at most 15 lines:
             1. "Was es macht" (2 sentences),
