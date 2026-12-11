@@ -2555,7 +2555,7 @@
         CORE.RADAR_HORIZONS.map((h, i) => '<div class="hz-step"><span class="hz-dot hz-' + h + '">' + (i + 1) + '</span><div><b>' + esc(R.hz[h]) + ' · ' + by(h).length + '</b><span class="s13 muted">' + esc(R.hzDo[h]) + '</span></div></div>').join('') +
         '<span class="small muted">' + esc(R.howNote) + '</span></div></div>';
 
-      const trendCol = { up: 'var(--good)', flat: 'var(--muted)', down: 'var(--warn)', none: 'var(--muted)' };
+      const trendCol = { up: 'var(--fg)', flat: 'var(--muted)', down: 'var(--warn)', none: 'var(--muted)' };
       const originLabel = o => R.origins[o.split(':')[0]] || o;
       const topicRow = t => {
         const tr = CORE.radarTrend(t.momentum);

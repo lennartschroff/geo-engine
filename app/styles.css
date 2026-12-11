@@ -859,7 +859,7 @@ mark.m-comp { background: color-mix(in srgb, var(--viz-2) 22%, transparent); }
 /* Horizons are ordinal (sooner -> later), so one hue from strong to faint. */
 .hz-dot { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; border: 1.5px solid transparent; flex-shrink: 0; }
 .hz-dot.sm { min-width: 10px; width: 10px; height: 10px; padding: 0; margin-right: 6px; vertical-align: -1px; }
-.hz-now { background: var(--viz-1); color: #fff; }
+.hz-now { background: var(--signal); color: #161616; }
 .hz-next { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
 .hz-later { background: transparent; color: var(--muted); border-color: var(--border-strong, var(--line)); border-style: dashed; }
 .hz-steps { display: flex; flex-direction: column; gap: 12px; margin: 4px 0; }
