@@ -39,7 +39,14 @@ jobs:
           LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
         run: |
           said=$(printf '%s' "$BODY" | tr '[:upper:]' '[:lower:]' | tr -d '.!,' | xargs)
-          approve=false; case "$said" in "passt"|"ja"|"ok"|"okay"|"go"|"go ahead"|"los"|"mach"|"mach das"|"gut"|"nochmal") approve=true ;; esac
+          # A short yes counts too ("Super passt", "ja, passt", "passt danke"): at most
+          # four words, one of them a yes word, no question and no "nicht"/"aber".
+          approve=false
+          if [ "$(printf '%s' "$said" | wc -w)" -le 4 ] && [[ "$BODY" != *"?"* ]] \
+             && ! printf '%s' "$said" | grep -qwE 'nicht|aber|kein|keine|nein|no|not' \
+             && printf '%s' "$said" | grep -qwE 'passt|ja|ok|okay|go|los|mach|gut|super|nochmal|klar|gerne'; then
+            approve=true
+          fi
           reject=false; case "$said" in "nein"|"no"|"weg"|"nicht") reject=true ;; esac
           if [[ ",$LABELS," == *",vorschlag,"* ]]; then
             if $approve; then
