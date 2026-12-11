@@ -63,12 +63,14 @@ def _fake_gh(open_issues):
     return gh, calls
 
 
-def test_new_issue_when_none_open():
+def test_new_issue_when_none_open(monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY_OWNER", "acme-owner")
     gh, calls = _fake_gh([])
     assert r.report("T", "B", gh) == "new issue"
     create = calls[-1]
     assert create[:2] == ["issue", "create"]
-    assert r.LABEL in create and r.ASSIGNEE in create
+    assert r.LABEL in create and "--assignee" in create and "acme-owner" in create
+    assert ["label", "create", r.LABEL] == calls[-2][:3]
 
 
 def test_comment_when_issue_open():

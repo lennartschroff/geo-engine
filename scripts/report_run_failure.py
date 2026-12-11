@@ -24,7 +24,6 @@ import subprocess
 import sys
 
 LABEL = "lauf-fehler"
-ASSIGNEE = "lennartschroff"
 MAX_ERROR = 500
 
 RATE_LIMIT_HINT = ("Der Anbieter hat zu viele Anfragen abgelehnt (429). Meist reicht ein neuer Start nach einigen "
@@ -124,7 +123,14 @@ def report(title: str, body: str, gh=_gh) -> str:
     if number is not None:
         gh(["issue", "comment", str(number), "--body", f"**{title}**\n\n{body}"])
         return f"comment on #{number}"
-    gh(["issue", "create", "--title", title, "--body", body, "--label", LABEL, "--assignee", ASSIGNEE])
+    # A copy of the repository has neither the label nor this owner: create the
+    # label if missing and assign whoever owns the repository the run is in.
+    gh(["label", "create", LABEL, "--color", "d93f0b", "--description", "The weekly run failed", "--force"])
+    args = ["issue", "create", "--title", title, "--body", body, "--label", LABEL]
+    owner = os.environ.get("GITHUB_REPOSITORY_OWNER", "")
+    if owner:
+        args += ["--assignee", owner]
+    gh(args)
     return "new issue"
 
 
