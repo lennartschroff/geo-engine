@@ -86,3 +86,14 @@ The text is built by `scripts/report_run_failure.py`; try it without GitHub:
 `python3 scripts/report_run_failure.py --error "429 rate limit" --dry-run`.
 
 The `lauf-fehler` label must exist once: `gh label create lauf-fehler`.
+
+## 9. Website check (free)
+
+If your setup has a website (the app saves it in `target.json`), the weekly
+run also looks at up to 10 pages of it: `scripts/site_audit.py crawl` crawls
+them at most once a week, without any assistant and without a key. The export
+then carries the page scores and the findings, so **Load results** fills the
+Website page as well, and `audit_meta.pages` shows the real page count. No
+website in the setup means no crawl. A failed crawl only logs a warning; the
+monitoring results are unaffected. Only add a website you own or may audit.
+The crawl files stay out of git (`data/crawl-*.json`).

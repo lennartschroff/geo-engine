@@ -24,6 +24,9 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from site_audit import normalize_website  # noqa: E402
+
 FORMAT = "geo-engine-target/1"
 COMPANY_TYPES = ("startup", "small", "large")
 
@@ -50,6 +53,9 @@ def parse(data: dict) -> dict:
     domain = str(b.get("domain") or "").strip().lower().removeprefix("www.")
     aliases = [a.strip() for a in b.get("aliases") or [] if isinstance(a, str) and a.strip()] or [name]
     brand = {"name": name, "short": str(b.get("short") or name).strip(), "domain": domain, "aliases": aliases}
+    website = normalize_website(b.get("website"))
+    if website:
+        brand["website"] = website  # the weekly run crawls it for free (scripts/site_audit.py)
     if b.get("company_type") in COMPANY_TYPES:
         brand["company_type"] = b["company_type"]
 
