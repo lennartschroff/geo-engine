@@ -382,7 +382,7 @@ window.makeStrings = (b) => {
         colGroup: 'Group', colNamed: 'Company named', colQuestion: 'Question', colComp: 'Named instead', colSource: 'Website', colAnswers: 'Answers',
         colAssistant: 'Assistant', colModel: 'Model', colPeriod: 'Answered', colAnswerCount: 'Answers', colWithSources: 'With sources (web search)',
         noSourcesNote: n => n + (n === 1 ? ' answer' : ' answers') + ' without any source',
-        method: 'Each question went once to each assistant through its official API, with web search where available. Answers vary between runs and can differ from the consumer apps. Single results are a snapshot; the signal is the trend over several weeks.',
+        method: 'Every question went once to every assistant through its official API, with web search where available. Answers vary between runs and can differ from the consumer apps. Single results are a snapshot; the signal is the trend over several weeks.',
       },
       pub: {
         mark: 'Mark as published', url: 'Page URL', urlPh: 'Page URL (optional)', date: 'Published on', save: 'Save', see: 'see Impact',
