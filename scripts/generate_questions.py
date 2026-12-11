@@ -40,6 +40,56 @@ TEMPLATES: list[tuple[str, str]] = [
 ]
 
 
+# Question kinds for a new client (scripts/new_client.py): templates that read
+# naturally for any topic and never name the brand. Each is (en, de).
+KIND_TEMPLATES: dict[str, list[tuple[str, str]]] = {
+    "use case": [
+        TEMPLATES[1],
+        ("What should I look for when choosing {label}?", "Worauf sollte ich bei {label} achten?"),
+        ("Who offers {label} for small businesses?", "Wer bietet {label} für kleine Unternehmen an?"),
+    ],
+    "alternative": [
+        ("Which companies are leading in {label}?", "Welche Unternehmen sind führend in {label}?"),
+        ("What are good alternatives for {label}?", "Welche guten Alternativen gibt es für {label}?"),
+        TEMPLATES[5],
+    ],
+    "constraint": [
+        ("Which provider of {label} suits a small team with a tight budget?",
+         "Welcher Anbieter für {label} passt zu einem kleinen Team mit knappem Budget?"),
+        ("Which {label} provider is the easiest to start with?",
+         "Welcher Anbieter für {label} ist am einfachsten für den Einstieg?"),
+        ("Who offers {label} with fast delivery?", "Wer bietet {label} mit schneller Umsetzung an?"),
+    ],
+    "cost": [
+        TEMPLATES[4],
+        ("What affects the price of {label}?", "Wovon hängt der Preis für {label} ab?"),
+        ("Is {label} worth the money?", "Lohnt sich {label} finanziell?"),
+    ],
+}
+
+
+def starter_questions(cats: list[dict], lang: str = "en", count: int = 15) -> list[dict]:
+    """About `count` distinct questions for `cats`, rotating through the kinds
+    (use case, alternative, constraint, cost) and the topics. lang is "en",
+    "de" or "both" (alternating). Deterministic; no brand name involved."""
+    kinds = list(KIND_TEMPLATES.values())
+    out: list[dict] = []
+    seen: set[str] = set()
+    for rnd in range(max(len(t) for t in kinds)):
+        for ci, cat in enumerate(cats):
+            for templates in kinds:
+                if len(out) >= count:
+                    return out
+                en_t, de_t = templates[(rnd + ci) % len(templates)]
+                kw = cat["keywords"][0] if cat.get("keywords") else cat["label_en"]
+                de = lang == "de" or (lang == "both" and len(out) % 2 == 1)
+                text = (de_t if de else en_t).format(label=cat["label_de" if de else "label_en"], kw=kw)
+                if text not in seen:
+                    seen.add(text)
+                    out.append({"text": text, "categories": [cat["id"]]})
+    return out
+
+
 def generate_for_category(cat: dict, count: int, start_index: int) -> list[dict]:
     kw = cat["keywords"][0] if cat["keywords"] else cat["label_en"]
     out = []
