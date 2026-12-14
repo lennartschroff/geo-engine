@@ -56,6 +56,9 @@ jobs:
               text in English and German (app/i18n.js), app/monitor.js and the Python side
               changed together, writing briefs only changed with an eval, no paid API calls
               in tests, small single-topic commits, no Co-Authored-By lines.
+            - License: LICENSE unchanged; no new license or SPDX headers; GEO Engine never called
+              "open source" or "MIT-licensed" (it is source-available under FSL-1.1-MIT); no code
+              copied in under another license.
             - Tests that would fail if the change broke; app/data.js rebuilt if data changed.
             - Bugs: concrete inputs that give a wrong result.
             - Workflow changes the owner is asked to apply (code blocks for .github/workflows in the
