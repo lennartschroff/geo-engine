@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wie messe ich den Share of Voice in KI-Antworten? · GEO Engine</title>
+  <meta name="description" content="Der Share of Voice in KI-Antworten ist der Anteil deiner Marke an allen Nennungen von dir und einer festen Liste von Wettbewerbern, einmal pro Antwort gezählt, über ein festes Fragen-Set. So misst du ihn, mit Rechenbeispiel.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <link rel="alternate" hreflang="en" href="measure-share-of-voice-in-ai-answers.html">
+  <link rel="stylesheet" href="guide.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Wie messe ich den Share of Voice in KI-Antworten?",
+        "inLanguage": "de",
+        "datePublished": "2026-12-14",
+        "dateModified": "2026-12-14",
+        "publisher": { "@type": "Organization", "name": "GEO Engine", "url": "https://lennartschroff.github.io/geo-engine/" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Was ist der Unterschied zwischen Share of Voice und Erwähnungsquote?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Die Erwähnungsquote ist der Anteil aller Antworten, die deine Marke nennen. Der Share of Voice ist dein Anteil an allen Markennennungen in diesen Antworten, gezählt werden nur deine Marke und die Wettbewerber auf deiner Liste. Eine Marke kann einen hohen Share of Voice und eine niedrige Erwähnungsquote haben, wenn die meisten Antworten gar keine Marke nennen." } },
+          { "@type": "Question", "name": "Wie viele Antworten brauche ich?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Mehr als die meisten erwarten. Bei 15 Antworten pro Assistent lässt eine gemessene Erwähnungsquote von 0 noch einen 95-%-Bereich von 0 bis 20 % offen. Stell jede Frage jede Woche, ergänze umformulierte Fassungen und vergleiche Wochen nur, wenn sich ihre Bereiche nicht überschneiden." } },
+          { "@type": "Question", "name": "Kann ich den Share of Voice kostenlos messen?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Ja. GEO Engine ist Open Source unter der MIT-Lizenz und läuft im Browser. Mit dem kostenlosen API-Schlüssel von Gemini kostet eine Prüfung nichts; Claude und ChatGPT brauchen deinen eigenen API-Schlüssel und kosten ein paar Cent pro Frage." } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+<main>
+  <header><a href="../">GEO Engine</a><nav><a href="measure-share-of-voice-in-ai-answers.html" hreflang="en">English</a></nav></header>
+  <article>
+    <h1>Wie messe ich den Share of Voice in KI-Antworten?</h1>
+    <p class="meta">Aktualisiert am 14. Dezember 2026</p>
+    <p class="answer"><strong>Kurz gesagt:</strong> Der Share of Voice in KI-Antworten ist der Anteil deiner Marke an allen Nennungen von dir und einer festen Liste von Wettbewerbern, wobei jede Marke höchstens einmal pro Antwort zählt. Stell ChatGPT, Claude und Gemini jede Woche dieselben Kundenfragen, zähl, wer in jeder Antwort genannt wird, und berichte das Ergebnis pro Assistent und pro Thema, zusammen mit deiner Erwähnungsquote.</p>
+
+    <h2>Die Formel</h2>
+    <p><strong>Share of Voice = Antworten, die deine Marke nennen ÷ (Antworten, die deine Marke nennen + Antworten, die jeden einzelnen Wettbewerber nennen) × 100.</strong> Eine Antwort, die dich und zwei Wettbewerber nennt, zählt 1 im Zähler und 3 im Nenner. Weil jede Marke nur einmal pro Antwort zählt, wird eine lange Liste, die einen Namen wiederholt, nicht mehrfach gewertet. Marken, die nicht auf deiner Liste stehen, zählen nicht mit; die Zahl hängt also immer von der gewählten Liste ab.</p>
+
+    <h2>So misst du ihn, Schritt für Schritt</h2>
+    <ol>
+      <li><strong>Leg die Fragen fest.</strong> Schreib die Fragen auf, die Kunden stellen, bevor sie einen Anbieter wählen, ohne deinen Markennamen darin. Halte das Set von Woche zu Woche gleich, sonst misst der Verlauf jedes Mal etwas anderes.</li>
+      <li><strong>Leg die Wettbewerber fest.</strong> Notier die Wettbewerber und die Schreibweisen, die die Assistenten verwenden. GEO Engine zeigt außerdem Namen, die in mehreren Antworten vorkommen, aber nicht auf deiner Liste stehen, damit dir kein neuer Wettbewerber entgeht.</li>
+      <li><strong>Frag jeden Assistenten, und zwar mehrmals.</strong> Antworten ändern sich von Mal zu Mal. GEO Engine stellt jede Frage im Wortlaut und in einer umformulierten Fassung, und die wöchentliche Prüfung kann über GitHub Actions laufen, ohne dass jemand die App öffnet.</li>
+      <li><strong>Zähl Namen, keine Impressionen.</strong> Erkenne Markennamen als ganze Wörter, ohne Rücksicht auf Groß- und Kleinschreibung, mit Bindestrich und Leerzeichen gleichwertig, damit „Contoso-AI“ und „Contoso AI“ gleich zählen. Prüf markierte Nennungen in der Antwort selbst: Ein allgemeiner Markenname kann zufällig passen.</li>
+      <li><strong>Berichte pro Assistent und pro Thema.</strong> Eine einzige Mischzahl verdeckt, dass dich ein Assistent nennt und ein anderer nie. GEO Engine zeigt den Share of Voice nach Thema unter „Quellen“ und den Status pro Assistent unter „Fragen“.</li>
+      <li><strong>Berichte die Erwähnungsquote daneben.</strong> Die Erwähnungsquote ist der Anteil aller Antworten, die dich nennen, auch der Antworten ohne jede Marke. Der Share of Voice sagt, wie groß dein Stück ist; die Erwähnungsquote, wie oft überhaupt jemand deinen Namen hört.</li>
+      <li><strong>Lies kleine Stichproben als Bereiche.</strong> GEO Engine zeigt die wöchentliche Erwähnungsquote mit einem 95-%-Wilson-Intervall und wertet eine Änderung erst als eindeutig, wenn sich die Bereiche zweier Wochen nicht überschneiden.</li>
+    </ol>
+
+    <h2>Was die Zahl nicht sagt</h2>
+    <p>Antworten über die Schnittstelle können von den Apps von ChatGPT, Claude oder Gemini abweichen, weil die Apps eigene Einstellungen und Personalisierung nutzen. Der Share of Voice sagt auch nicht, ob ein Assistent dich richtig beschreibt oder deine Website verlinkt. Lies die Antworten und erfasse Zitate (mit Link genannt) getrennt von Erwähnungen (ohne Link genannt).</p>
+
+    <h2>Beispiel: GEO Engine misst sich selbst</h2>
+    <p>GEO Engine beobachtet 15 Kernfragen über sich selbst, auf Englisch und Deutsch, mit sechs anderen Tools auf seiner Wettbewerberliste. Am 14. Dezember 2026 haben Claude, ChatGPT und Gemini 45 Antworten gegeben. 11 davon nannten mindestens ein Tool von der Liste, zusammen 21 Nennungen. GEO Engine wurde in keiner genannt, sein Share of Voice lag also bei 0 %.</p>
+    <p>Das am häufigsten genannte Tool, Otterly, kam in 9 Antworten vor: 9 von 21 Nennungen, ein Share of Voice von 43 %. Seine Erwähnungsquote lag bei 9 von 45 Antworten, also 20 %, weil 34 Antworten keines der Tools auf der Liste nannten. Dieselben Daten ergeben zwei sehr verschiedene Zahlen; deshalb gehören beide in einen Bericht. Bei 15 Antworten pro Assistent in dieser Woche hat GEO Engines Erwähnungsquote von 0 für jeden Assistenten noch einen 95-%-Bereich von 0 bis 20 %.</p>
+
+    <h2>FAQ</h2>
+    <dl class="faq">
+      <dt>Was ist der Unterschied zwischen Share of Voice und Erwähnungsquote?</dt>
+      <dd>Die Erwähnungsquote ist der Anteil aller Antworten, die deine Marke nennen. Der Share of Voice ist dein Anteil an allen Markennennungen in diesen Antworten, gezählt werden nur deine Marke und die Wettbewerber auf deiner Liste. Eine Marke kann einen hohen Share of Voice und eine niedrige Erwähnungsquote haben, wenn die meisten Antworten gar keine Marke nennen.</dd>
+      <dt>Wie viele Antworten brauche ich?</dt>
+      <dd>Mehr als die meisten erwarten. Bei 15 Antworten pro Assistent lässt eine gemessene Erwähnungsquote von 0 noch einen 95-%-Bereich von 0 bis 20 % offen. Stell jede Frage jede Woche, ergänze umformulierte Fassungen und vergleiche Wochen nur, wenn sich ihre Bereiche nicht überschneiden.</dd>
+      <dt>Kann ich den Share of Voice kostenlos messen?</dt>
+      <dd>Ja. GEO Engine ist Open Source unter der MIT-Lizenz und läuft im Browser. Mit dem kostenlosen API-Schlüssel von Gemini kostet eine Prüfung nichts; Claude und ChatGPT brauchen deinen eigenen API-Schlüssel und kosten ein paar Cent pro Frage.</dd>
+    </dl>
+
+    <p>Siehe auch: <a href="pruefen-ob-chatgpt-deine-marke-nennt.html">Wie prüfe ich, ob ChatGPT meine Marke erwähnt?</a></p>
+    <p><a class="cta" href="../">Share of Voice mit GEO Engine messen</a></p>
+  </article>
+</main>
+</body>
+</html>
