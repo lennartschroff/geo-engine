@@ -36,7 +36,7 @@ def clients(root: Path = ROOT, private: bool = False) -> list[dict]:
         return [DEFAULT]
     if not private:
         raise ValueError("clients/ holds client setups, but this repository is not private. Results would be "
-                         "downloadable by anyone: make the repository private first (docs/CLIENTS.md).")
+                         "downloadable by anyone: make the repository private first.")
     out = []
     for f in files:
         name = f.stem.lower()

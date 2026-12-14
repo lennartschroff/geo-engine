@@ -25,8 +25,7 @@
 # clients/acme.json) in a PRIVATE copy of this repository. Each file then gets
 # its own job, its own results database and its own artifact
 # ("monitoring-results-acme"). The budget caps in the settings apply per
-# client. Without a clients/ folder the job runs once, as before
-# (docs/CLIENTS.md).
+# client. Without a clients/ folder the job runs once, as before.
 #
 # Results are NOT committed to the repo (keeps you the sole commit author and
 # keeps the database out of git, per CLAUDE.md). Each run restores the
