@@ -84,8 +84,8 @@ what is built and what is merged ([docs/AGENTS.md](docs/AGENTS.md)):
 
 `main` only takes pull requests with green checks; agents never merge.
 
-This repository is the public core. Further modules for client work live in a private
-repository and can be shown on request.
+This repository is the public core. Further modules live in a private repository and can be
+shown on request.
 
 ## Try it locally
 
