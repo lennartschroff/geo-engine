@@ -10,6 +10,8 @@ The overview. Details and reasoning for each item are in [TASKS.md](TASKS.md).
 - Cost estimate and per-run cap before any real call; dry-run with recorded answers
 - Weekly schedule in GitHub Actions; settings in one file
 - Export into the app; real target `targets/geo-engine` monitors this project
+- Checks straight from the browser with the visitor's own key; weekly checks in Claude, ChatGPT and Gemini with web search
+- Question Radar: questions customers will start asking, sorted into act now, prepare and watch ([docs/QUESTION_RADAR.md](docs/QUESTION_RADAR.md))
 
 **Analysis in the app**
 - Full answers with highlighted brand and competitor names
@@ -21,6 +23,7 @@ The overview. Details and reasoning for each item are in [TASKS.md](TASKS.md).
 - Library import from pasted text, `.txt`, `.md`, `.html` (Word and PDF via a script)
 - Blocks to article: compose, polish in your own AI chat, fact-check before export
 - Markdown and HTML export with FAQPage structured data
+- Answer pages for the project's own key questions on its GitHub Pages site, written with the tool
 
 **Engineering**
 - Tests for Python and JavaScript, JSON schemas, lint, CI, secret scanning
@@ -29,15 +32,8 @@ The overview. Details and reasoning for each item are in [TASKS.md](TASKS.md).
 ## Next
 
 - Check the first real monitoring runs for false matches on the generic name "GEO Engine"
-- Publish answer-first articles about the monitored questions on the project's GitHub Pages site and follow the trend
+- Follow the trend on the key questions that got an answer page
 - Short screen recording for the README
-
-## Exploring (branch `radar`)
-
-- **Question Radar:** spot questions while they are still new and poorly answered, write
-  for them before competitors do, then check with monitoring whether the head start paid
-  off. First signal: the web searches the engines already run while answering. Concept in
-  [docs/QUESTION_RADAR.md](docs/QUESTION_RADAR.md), tasks in Epic H.
 
 ## Maybe later
 
