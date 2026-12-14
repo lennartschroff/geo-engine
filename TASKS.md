@@ -11,11 +11,11 @@ how reversible / how much it touches running behavior.
 
 ## Next session — pick up here
 
-**Done 2026-12-07:** several clients from one private repository (`clients/`, docs/CLIENTS.md);
-the report reads as a monthly client report (since the previous check, what was published with
+**Done 2026-12-07:** several brands from one private copy of the repository (`clients/`);
+the report reads as a monthly report (since the previous check, what was published with
 before / after, next three steps); findings and sources also for results loaded from GitHub.
-Next for the client report:
-- Done the same day: "prepared by" line and client logo (Report → Header, stored in the
+Next for the report:
+- Done the same day: "prepared by" line and logo (Report → Header, stored in the
   browser only); Impact works from results loaded from GitHub.
 - Before / after per published page needs the answers from before the publication date;
   results loaded from GitHub carry only the latest answers, so export older ones too.
@@ -44,7 +44,7 @@ Claude and Gemini, the report, the app and the agents that build it (docs/AGENTS
 through issues; the owner approves and merges.
 1. Startup setup: questions about the startup itself and its category (#12).
 2. Clearer placeholders and flagged statements in the article view (#7).
-3. One summary table across all clients after each weekly run (#8).
+3. One summary table across all brands after each weekly run (#8).
 4. Products, step 2: setup asks for products; overview table (#4).
 
 Later on 2026-12-04 ("next level"), all pushed:
