@@ -44,6 +44,9 @@ review comment that ends with what to reply. Reply in plain words: "merge",
 One outcome per issue; say what is wrong today, what should happen, and how
 to tell it works (a test, an example). Point to files if you know them.
 Agents follow CLAUDE.md; anything that costs API money needs the owner's yes.
+The code is source-available under FSL-1.1-MIT: agents never call it open source
+or MIT-licensed, add no license headers and leave `LICENSE` alone; the review
+checks this.
 
 Agents may not change `.github/workflows`; they put the change in the pull
 request body, and the review checks it. Apply such a change only after that check.

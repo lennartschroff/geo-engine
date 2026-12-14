@@ -31,6 +31,7 @@ If a file `PRO.md` exists, read it first: it holds the plan for that repository 
 - Keep calls cheap: Gemini (free tier) where quality allows, Sonnet over Opus except for the app's writing, capped basic web fetch (`fetch_basic`, `fetch_max_tokens`) instead of the newer fetch tool.
 - Write fixed years ("since 2011"), not relative ones ("for over 10 years").
 - Don't commit crawl output or monitoring databases; they are git-ignored.
+- License: since 2026-12-14 the code is source-available under FSL-1.1-MIT (`LICENSE`); everything up to tag `last-mit` stays MIT. Never call GEO Engine "open source" or "MIT-licensed" in code, docs, the app or answer pages; say "source-available under the Functional Source License (FSL-1.1-MIT); each version becomes MIT two years after release". Add no license or SPDX headers to files, never change `LICENSE`, and copy no code under another license into the repository without asking.
 - Commit in small steps, one topic per commit. The repository owner is the only author: no `Co-Authored-By` lines.
 
 ## Vocabulary

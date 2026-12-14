@@ -2,7 +2,7 @@
 
 **Find out whether ChatGPT, Claude and Gemini mention a brand, which sources they rely on, and what content would get it cited.**
 
-More and more people ask an AI assistant instead of a search engine: *"Which tools can check whether ChatGPT mentions my brand?"* Whoever the answer names wins the lead. GEO Engine is an open-source tool for this kind of **generative engine optimization (GEO)**: it measures how often a brand shows up in AI answers, lists the pages the engines cite, audits the brand's own website, and helps turn verified facts into articles that assistants can quote.
+More and more people ask an AI assistant instead of a search engine: *"Which tools can check whether ChatGPT mentions my brand?"* Whoever the answer names wins the lead. GEO Engine is a source-available tool for this kind of **generative engine optimization (GEO)**: it measures how often a brand shows up in AI answers, lists the pages the engines cite, audits the brand's own website, and helps turn verified facts into articles that assistants can quote.
 
 > **Live demo:** https://lennartschroff.github.io/geo-engine/
 > The demo uses *Contoso AI*, an invented company (Contoso is Microsoft's standard placeholder name). On the first screen you can open the demo or set up your own brand. Setup happens in your browser; nothing is uploaded.
@@ -84,7 +84,7 @@ what is built and what is merged ([docs/AGENTS.md](docs/AGENTS.md)):
 
 `main` only takes pull requests with green checks; agents never merge.
 
-This repository is the open core. Further modules for client work live in a private
+This repository is the public core. Further modules for client work live in a private
 repository and can be shown on request.
 
 ## Try it locally
@@ -202,4 +202,10 @@ The project's API keys only live in `.env` or repository secrets and are read by
 
 ## License
 
-MIT
+GEO Engine is source-available under the Functional Source License (FSL-1.1-MIT); each version becomes MIT two years after release. The full text is in [LICENSE](LICENSE).
+
+**You may** read and study the code, run it locally, use it internally in your own organisation (for example to check your own brand), use it for non-commercial education and research, modify it, and contribute changes back through pull requests.
+
+**You may not** offer it, or something substantially similar built from it, to others as a competing commercial product or service.
+
+**Earlier versions stay MIT.** Everything up to and including the commit tagged [`last-mit`](https://github.com/lennartschroff/geo-engine/tree/last-mit) was released under the MIT license and remains under it permanently. From 2026-12-14 on, new versions are released under FSL-1.1-MIT, and each one turns into MIT two years after its release.

@@ -99,7 +99,7 @@ jobs:
             Say only what you really did. Never write "freigegeben", "erledigt" or similar unless the
             command for it ran without an error.
             Never put client names, business plans or the owner's private strategy into an issue of a
-            public repository; in a public repository talk only about the open core.
+            public repository; in a public repository talk only about the public core.
 
             Post exactly one comment (gh issue comment ${{ github.event.issue.number }}) in plain German,
             at most 10 lines, and end it with a line
