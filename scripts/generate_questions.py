@@ -40,7 +40,7 @@ TEMPLATES: list[tuple[str, str]] = [
 ]
 
 
-# Question kinds for a new client (scripts/new_client.py): templates that read
+# Question kinds for a new client: templates that read
 # naturally for any topic and never name the brand. Each is (en, de).
 KIND_TEMPLATES: dict[str, list[tuple[str, str]]] = {
     "use case": [
