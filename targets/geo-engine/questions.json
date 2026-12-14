@@ -12,7 +12,7 @@
  {
   "id": "q2",
   "nr": 2,
-  "text": "Open-source tools for generative engine optimization",
+  "text": "Free generative engine optimization tools with code on GitHub",
   "categories": [
    "tools",
    "geo-basics"
@@ -127,7 +127,7 @@
  {
   "id": "q13",
   "nr": 13,
-  "text": "Open-Source-Tool, um die Sichtbarkeit einer Marke in KI-Antworten zu messen",
+  "text": "Tool zum Selbst-Hosten, um die Sichtbarkeit einer Marke in KI-Antworten zu messen",
   "categories": [
    "tools",
    "monitoring"
