@@ -39,7 +39,7 @@ Next for the client report:
 - Weekly run for one brand now about $1.85 (Claude 0.75, ChatGPT 1.05, Gemini 0.04), cap $2.50.
 - `tests/test_models.py` keeps the weekly checks on the chosen models and Opus only in WRITE_CFG.
 
-**Plan from 2026-12-07 (start here).** This repository is the open core: monitoring in ChatGPT,
+**Plan from 2026-12-07 (start here).** This repository is the public core: monitoring in ChatGPT,
 Claude and Gemini, the report, the app and the agents that build it (docs/AGENTS.md). Agents work
 through issues; the owner approves and merges.
 1. Startup setup: questions about the startup itself and its category (#12).
