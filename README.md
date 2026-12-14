@@ -7,6 +7,19 @@ More and more people ask an AI assistant instead of a search engine: *"Which too
 > **Live demo:** https://lennartschroff.github.io/geo-engine/
 > The demo uses *Contoso AI*, an invented company (Contoso is Microsoft's standard placeholder name). On the first screen you can open the demo or set up your own brand. Setup happens in your browser; nothing is uploaded.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/overview-dark.png">
+  <img src="docs/img/overview-light.png" alt="Overview of the demo brand Contoso: visibility, links, open gaps and the strongest assistant, plus what stands out in the latest answers">
+</picture>
+
+**At a glance**
+
+- Built since 2026-11-16: plain JavaScript (no framework, no build step) for the app, Python for crawling and monitoring.
+- About 600 Python and JavaScript tests, plus a browser test that clicks through every page in English and German on desktop and phone; all run in CI on every pull request.
+- Monitors itself: every week GitHub Actions asks Claude, ChatGPT and Gemini 15 real key questions about GEO tools and records whether GEO Engine is named.
+- Model choices are measured, not assumed: see [docs/CASE_STUDY.md](docs/CASE_STUDY.md).
+- Built together with Claude agents in GitHub Actions; every change goes through a pull request with green checks ([docs/AGENTS.md](docs/AGENTS.md)).
+
 ## Approach: good reasons, not tricks
 
 AI search condenses what the public web says about a company. So GEO is part of reputation work, not a way to steer machines. GEO Engine doesn't try to game the assistants. It helps make sure they have good reasons to name a company, and it measures honestly whether that works.
@@ -28,6 +41,11 @@ AI search condenses what the public web says about a company. So GEO is part of 
 | **Website** | An audit of the brand's own site: AI crawler access, structured data, question headings, figures, outdated time phrases |
 | **Library** | Reusable content blocks (key statements, definitions, figures, cases, quotes, FAQs). New blocks can be suggested from pasted text or files |
 | **Write** | Pick a gap, assemble blocks into a draft with a live GEO score, turn it into an article and fact-check the polished version |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/questions-dark.png">
+  <img src="docs/img/questions-light.png" alt="Questions page of the demo: each key question with its status in Claude, ChatGPT and Gemini (cited, named or absent) and who is named instead">
+</picture>
 
 ### How the GEO score works
 
@@ -118,7 +136,7 @@ pip install -r requirements-dev.txt   # requirements.txt plus pytest, ruff, json
 ruff check .
 python scripts/validate_data.py       # schemas and cross-file references, incl. targets/
 pytest tests/
-node --test tests/core.test.js tests/charts.test.js tests/monitor.test.js
+node --test tests/core.test.js tests/charts.test.js tests/monitor.test.js tests/i18n.test.js
 ./scripts/check.sh                    # everything CI runs, plus gitleaks if installed
 ```
 
