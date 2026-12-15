@@ -2053,8 +2053,8 @@
         const main = eng ? '<button class="btn"' + (n ? '' : ' disabled') + ' ' + click(() => polishArticle(sel, composed, ids)) + '>' + ic('write', 15) + esc(polished ? P.again(engineName(eng)) : P.btn(engineName(eng))) + '</button>'
           : EXAMPLE && !polished ? '<button class="btn" ' + click(loadExample) + '>' + esc(l.ui.example.btn) + '</button><button class="btn plain" ' + click(openSetup) + '>' + esc(W.connect) + '</button>'
             : '<button class="btn" ' + click(openSetup) + '>' + esc(W.connect) + '</button>';
-        bar = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + main +
-          (n ? '<button class="btn plain" ' + click(() => copyToClipboard(CORE.buildPolishPrompt(composed, state.lang), 'prompt')) + ' data-x="prompt">' + esc(state.copied === 'prompt' ? l.copied : l.artCopyPrompt) + '</button>' : '') + '</div>' +
+        bar = (n || polished ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + main +
+          (n ? '<button class="btn plain" ' + click(() => copyToClipboard(CORE.buildPolishPrompt(composed, state.lang), 'prompt')) + ' data-x="prompt">' + esc(state.copied === 'prompt' ? l.copied : l.artCopyPrompt) + '</button>' : '') + '</div>' : '') +
           '<p class="s13 muted" style="margin:0">' + esc(!n ? W.none : eng ? P.sub(engineName(eng)) : EXAMPLE && !polished ? l.ui.example.text(EXAMPLE.blocks.length) : W.noKey) + '</p>';
       }
       const err = POLISH_AI.error && POLISH_AI.for === sel.id ? '<p class="s13 warn" style="margin:0">' + esc(POLISH_AI.error) + '</p>' : '';
