@@ -517,6 +517,14 @@ every user brings their own API key for anything that costs money, never yours.*
   summary, sections with the most important pages. Copy and download buttons, explain-on-hover
   on where each file goes. Builders in `app/core.js` with unit tests; UI test in `tests/ui/`;
   texts EN+DE in `app/i18n.js`. — *S–M*
+- [ ] **D9.** Show the assistants' own web searches (idea 2026-12-15). Before answering, an
+  assistant runs its own searches; those wordings tell us what a page has to match. `run.py`
+  already collects them for Claude, GPT and grounded Gemini and stores them (`runs.search_queries`),
+  but `export_monitoring.py` drops them, the app never shows them and the browser check
+  (`app/monitor.js`) doesn't read them (Gemini: `groundingMetadata.webSearchQueries`). Do: export
+  per question (deduplicated, counted), show them under "Answers" on Questions, and hand the top
+  ones to the writing brief as phrases to cover (brief change only with `eval_writing.js` before
+  and after). No extra API calls. — *S–M*
 
 ---
 
