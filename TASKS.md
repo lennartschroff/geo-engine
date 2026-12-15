@@ -91,9 +91,9 @@ Open, for the owner (needs GitHub access or a decision):
    about $0.75 for Claude, once credit is topped up); the Monday runs start on their own.
 3. In the app (Questions): mark q1, q4, q9, q11 as published (guides, 2026-12-04) so
    Impact shows before / after. Optional: delete the test brand in the browser.
-4. **E2 GIF** recorded (write studio, score to 75) and downloaded as
-   `geo-engine-write-studio.gif`; move it to `docs/media/write-studio.gif`, then link it
-   in the README.
+4. **E2 GIF:** the recording from the drag-and-drop studio is outdated since Write became
+   one screen (2026-12-15: tick blocks, get the text). Record it again, save it as
+   `docs/media/write.gif` and link it in the README.
 5. **H5 events:** code done; `targets/geo-engine/radar.json` events stay empty until
    there is a sourced event.
 
