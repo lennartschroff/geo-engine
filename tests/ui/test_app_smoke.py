@@ -162,6 +162,23 @@ def test_menu_button_hides_the_sidebar_on_a_wide_screen(browser, base_url):
         ctx.close()
 
 
+def test_website_creates_the_files_for_assistants(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(6).click()  # Website
+        page.get_by_role("button", name="Create it").first.click()
+        out = page.locator(".code-out")
+        out.wait_for()
+        text = out.inner_text()
+        assert text.startswith("<script type=\"application/ld+json\">") or text.startswith("# ")
+        page.locator("#ai-files").get_by_role("button", name="llms.txt").click()
+        page.wait_for_function("document.querySelector('.code-out').innerText.startsWith('# ')")
+        assert "> [placeholder: " in page.locator(".code-out").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
 def test_write_ticks_blocks_and_counts_them(browser, base_url):
     ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
     try:

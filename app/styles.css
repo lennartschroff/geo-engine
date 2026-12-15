@@ -1063,3 +1063,7 @@ details.more > :not(summary) + :not(summary) { margin-top: 16px; }
   .nba-item .t { flex-basis: calc(100% - 40px); }
   .nba-item .t .link { white-space: normal !important; }
 }
+
+/* Generated files (Website → Files for assistants) */
+.code-out { margin: 0; max-height: 360px; overflow: auto; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); font: 12.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ph-mark { background: var(--amber-soft); color: inherit; border-radius: 3px; padding: 0 2px; }

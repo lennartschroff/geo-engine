@@ -298,6 +298,7 @@ window.makeStrings = (b) => {
       gaps: ['Read without you', 'Sites the assistants cite for your questions that don\'t mention ' + b + '. Getting onto them counts most.'],
       today: ['Today\'s answers', 'Who the assistants name now and which sites they read. The text should cover what they already bring up.'],
       kpi: ['Key figure', 'Counted over the key questions of the latest check.'],
+      aiFiles: ['Files for assistants', 'The Organization schema says in machine-readable form who you are. llms.txt lists your most important pages for assistants.'],
       scope: ['Key, more, yours', 'Key questions run in every check. "More" stay off until you need them. "Yours" are the ones you added.'],
       onlyGaps: ['Gaps only', 'Shows only questions where at least one assistant leaves ' + b + ' out.'],
       coverage: ['Coverage', 'How many assistants name ' + b + ' for this question. "Close gap" opens Write for it.'],
@@ -523,6 +524,12 @@ window.makeStrings = (b) => {
         preview: 'Preview: the ticked blocks, unedited. The written text replaces it.', paste: 'Paste a text from a chat',
         stale: 'You changed the ticked blocks since this text was written. Write it again to use them.',
         checks: 'Check before publishing', quotable: (ok, n) => 'Easy to quote: ' + ok + ' of ' + n + ' points met',
+      },
+      files: {
+        title: 'Files for assistants', sub: 'Two small files that help assistants read your site correctly. Built from your setup and blocks; nothing is sent anywhere.',
+        org: 'Organization schema', llms: 'llms.txt', create: 'Create it', copy: 'Copy', download: 'Download',
+        orgWhere: 'Paste into the <head> of your home page. Fill in the [placeholders] first; delete lines you can\'t fill.',
+        llmsWhere: 'Save as llms.txt in the root of your website (yoursite.com/llms.txt). A young convention, not a standard. Fill in the [placeholders] first.',
       },
       example: {
         title: 'An example first',
@@ -1049,6 +1056,7 @@ window.makeStrings = (b) => {
       gaps: ['Gelesen, ohne Sie', 'Seiten, die die Assistenten zu Ihren Fragen zitieren und die ' + b + ' nicht nennen. Dort vorzukommen bringt am meisten.'],
       today: ['Antworten heute', 'Wen die Assistenten jetzt nennen und welche Seiten sie lesen. Der Text sollte abdecken, was sie schon ansprechen.'],
       kpi: ['Kennzahl', 'Gezählt über die Kernfragen der letzten Prüfung.'],
+      aiFiles: ['Dateien für Assistenten', 'Das Organisations-Schema sagt maschinenlesbar, wer Sie sind. llms.txt nennt Assistenten Ihre wichtigsten Seiten.'],
       scope: ['Kern, weitere, eigene', 'Kernfragen laufen bei jeder Prüfung. „Weitere“ bleiben aus, bis sie gebraucht werden. „Eigene“ sind die selbst hinzugefügten.'],
       onlyGaps: ['Nur Lücken', 'Zeigt nur Fragen, bei denen mindestens ein Assistent ' + b + ' nicht nennt.'],
       coverage: ['Abdeckung', 'Wie viele Assistenten ' + b + ' bei dieser Frage nennen. „Lücke schließen“ öffnet dafür Schreiben.'],
@@ -1273,6 +1281,12 @@ window.makeStrings = (b) => {
         preview: 'Vorschau: die angekreuzten Bausteine, unbearbeitet. Der geschriebene Text ersetzt sie.', paste: 'Text aus einem Chat einfügen',
         stale: 'Die Auswahl hat sich geändert, seit dieser Text entstand. Neu schreiben, um sie zu nutzen.',
         checks: 'Vor dem Veröffentlichen prüfen', quotable: (ok, n) => 'Gut zitierbar: ' + ok + ' von ' + n + ' Punkten erfüllt',
+      },
+      files: {
+        title: 'Dateien für Assistenten', sub: 'Zwei kleine Dateien, mit denen Assistenten Ihre Website richtig lesen. Erstellt aus Einrichtung und Bausteinen; es wird nichts gesendet.',
+        org: 'Organisations-Schema', llms: 'llms.txt', create: 'Erstellen', copy: 'Kopieren', download: 'Herunterladen',
+        orgWhere: 'In den <head> der Startseite einfügen. Vorher die [Platzhalter] füllen; Zeilen ohne Angabe löschen.',
+        llmsWhere: 'Als llms.txt im Hauptverzeichnis der Website speichern (ihre-website.de/llms.txt). Eine junge Konvention, kein Standard. Vorher die [Platzhalter] füllen.',
       },
       example: {
         title: 'Erst ein Beispiel',

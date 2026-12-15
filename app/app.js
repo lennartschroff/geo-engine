@@ -307,7 +307,11 @@
     let st = null; try { st = JSON.parse(lsGet(OWN_STATE_KEY) || 'null'); } catch (e) { st = null; }
     const file = { kind: 'geo-engine-backup', version: 1, saved: new Date().toISOString(), company: own, state: st };
     const name = 'geo-engine-' + (CORE.slugify(own.brand.short || own.brand.name) || 'company') + '-' + new Date().toISOString().slice(0, 10) + '.json';
-    const url = URL.createObjectURL(new Blob([JSON.stringify(file) + '\n'], { type: 'application/json' }));
+    downloadFile(name, JSON.stringify(file) + '\n', 'application/json');
+  }
+  // Saves text as a file in the visitor's downloads; nothing is uploaded.
+  function downloadFile(name, text, type) {
+    const url = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
     const a = document.createElement('a'); a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -912,7 +916,7 @@
       libCat: 'all', libType: 'all', allBlocks: false, selectedQ: DEFAULT_Q,
       newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
-      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, polishedFrom: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, claims: {}, noteOpen: null, products: null,
+      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, polishedFrom: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, aiFile: null, claims: {}, noteOpen: null, products: null,
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false,
       // Redesign: overlays, filters, sorting. Not persisted.
@@ -1621,15 +1625,46 @@
       reader.readAsText(file);
     }
 
+    // ---------- Files for assistants (TASKS.md D8) ----------
+    // Organization JSON-LD and llms.txt, built from the setup, the products
+    // and the library without an assistant call; unknowns stay placeholders.
+    function siteFacts() {
+      const about = (own && own.about) || {};
+      const base = about.website || BRAND.domain || '';
+      const pages = (D.pages || []).slice().sort((a, b) => b.score - a.score)
+        .map(g => ({ title: g[state.lang] || g.en || g.path, url: g.url || (base && g.path ? base.replace(/\/+$/, '') + g.path : '') }));
+      const products = CATS.filter(c => CAT_BY_ID[c.id] && CAT_BY_ID[c.id].page).map(c => ({ title: catLabel(c.id), url: CAT_BY_ID[c.id].page }));
+      return { name: BRAND.name || BRAND.short, url: base, description: about.offer ? (BRAND.short || BRAND.name) + ': ' + about.offer : '',
+        where: about.where || BRAND.city || '', topics: CATS.map(c => catLabel(c.id)), products, pages };
+    }
+    const PH_ONLY = /\[(placeholder|platzhalter)[^\]\n]*\]/gi;
+    function aiFilesPanel() {
+      const F = L().ui.files; const open = state.aiFile;
+      const text = open === 'org' ? CORE.buildOrgJsonLd(siteFacts(), state.lang) : open === 'llms' ? CORE.buildLlmsTxt(siteFacts(), state.lang) : '';
+      const btn = (k, label) => '<button class="btn sm' + (open === k ? '' : ' plain') + '" aria-pressed="' + (open === k) + '" ' + click(() => set({ aiFile: open === k ? null : k })) + '>' + esc(label) + '</button>';
+      return '<div class="panel" id="ai-files"><div class="panel-h"><div><h2 data-x="aiFiles">' + esc(F.title) + '</h2><span class="sub">' + esc(F.sub) + '</span></div></div>' +
+        '<div class="panel-b" style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:8px;flex-wrap:wrap">' + btn('org', F.org) + btn('llms', F.llms) + '</div>' +
+        (open ? '<p class="s13 muted" style="margin:0">' + esc(open === 'org' ? F.orgWhere : F.llmsWhere) + '</p>' +
+          '<pre class="code-out">' + esc(text).replace(PH_ONLY, m => '<mark class="ph-mark">' + m + '</mark>') + '</pre>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" ' + click(() => copyToClipboard(text, 'file')) + '>' + esc(state.copied === 'file' ? L().copied : F.copy) + '</button>' +
+          '<button class="btn sm plain" ' + click(() => downloadFile(open === 'org' ? 'organization-schema.html' : 'llms.txt', text)) + '>' + esc(F.download) + '</button></div>' : '') +
+        '</div></div>';
+    }
+    function openAiFile(k) {
+      set({ aiFile: k });
+      const el = document.getElementById('ai-files'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     function viewWebsite() {
       const l = L(); const A = D.audit; const P = D.pages; const meta = D.demo.audit_meta;
       const prioCol = { high: ['var(--warn-soft)', 'var(--warn)'], mid: ['var(--amber-soft)', 'var(--amber)'], low: ['var(--soft)', 'var(--muted)'] };
       const order = { high: 0, mid: 1, low: 2 };
+      const AI_FILE_FOR = { 'f-llms': 'llms', 'f-org-schema': 'org' };
       const rows = A.slice().sort((a, b) => (!!state.auditDone[a.id] - !!state.auditDone[b.id]) || (order[a.priority] - order[b.priority])).map(a => {
         const done = !!state.auditDone[a.id]; const t = a[state.lang];
         return '<div class="row agrid" style="opacity:' + (done ? .55 : 1) + '">' +
           '<input type="checkbox"' + (done ? ' checked' : '') + ' aria-label="' + esc(l.doneAria + t[0]) + '" style="margin-top:3px" ' + attr('change', () => { const m = Object.assign({}, state.auditDone); m[a.id] = !done; set({ auditDone: m }); if (!done) toast(L().ui.toastSaved); }) + '>' +
-          '<div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="font-weight:550;text-decoration:' + (done ? 'line-through' : 'none') + '">' + esc(t[0]) + '</span><span class="s13" style="color:var(--fg2)">' + esc(t[1]) + '</span><span class="s13"><b style="font-weight:600">' + esc(l.todo) + ' </b>' + esc(t[2]) + '</span></div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span style="font-weight:550;text-decoration:' + (done ? 'line-through' : 'none') + '">' + esc(t[0]) + '</span><span class="s13" style="color:var(--fg2)">' + esc(t[1]) + '</span><span class="s13"><b style="font-weight:600">' + esc(l.todo) + ' </b>' + esc(t[2]) + '</span>' +
+          (AI_FILE_FOR[a.id] && !done ? '<button class="btn sm plain" style="align-self:flex-start" ' + click(() => openAiFile(AI_FILE_FOR[a.id])) + '>' + esc(l.ui.files.create) + '</button>' : '') + '</div>' +
           '<div class="small" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><span class="badge" style="background:' + prioCol[a.priority][0] + ';color:' + prioCol[a.priority][1] + '">' + esc(l.prio[a.priority]) + '</span><span class="muted">' + esc(l.effort[a.effort]) + '</span></div></div>';
       }).join('');
       const pages = P.slice().sort((a, b) => a.score - b.score).map(g => {
@@ -1655,7 +1690,7 @@
       const devLoad = IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(W.dev) + '</summary>' + ownHint('python scripts/audit_crawl.py --base https://yoursite.com\npython scripts/audit_findings.py\npython scripts/score_pages.py', l.webHint) + loadPageScoresCard('web-audit-file') + '</details>' : '';
       const emptyOwn = '<div class="empty">' + esc(W.empty) + '</div>';
       if (mode === 'own' && !P.length && !A.length) {
-        return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' + siteCard() + devLoad + '</section>';
+        return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' + siteCard() + aiFilesPanel() + devLoad + '</section>';
       }
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' +
         (mode === 'own' ? siteCard() : '') +
@@ -1664,6 +1699,7 @@
         '<div class="panel"><div class="panel-h"><h2 data-x="webActions">' + esc(l.webActions) + '</h2></div>' + (rows ? '<div>' + rows + '</div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
         '<div class="panel"><div class="panel-h"><div><h2 data-x="webPages">' + esc(l.webPages) + '</h2><span class="sub">' + esc(l.webPagesSub) + '</span></div></div>' +
         (pages ? '<div class="scroll"><div style="min-width:760px">' + pages + '</div></div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
+        aiFilesPanel() +
         '<span class="small muted">' + esc(mode === 'own' ? (meta.source === 'ai' ? W.note : '') : l.webNote) + '</span>' + (mode === 'own' ? devLoad : '') + '</section>';
     }
 
@@ -2767,11 +2803,7 @@
         saved: new Date().toISOString().slice(0, 10),
         questions: qs.map(q => Object.assign({ id: q.id, text: q.text, categories: q.tags }, q.custom ? { custom: true } : {}))
       };
-      const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + '\n'], { type: 'application/json' }));
-      const a = document.createElement('a');
-      a.href = url; a.download = 'run_list.json';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadFile('run_list.json', JSON.stringify(file, null, 2) + '\n', 'application/json');
       own.runList = qs.map(q => q.id);
       saveOwn(own);
       render();
@@ -2792,11 +2824,7 @@
           c.page ? { page: c.page } : {}, c.competitors && c.competitors.length ? { competitors: c.competitors } : {})),
         competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),
       };
-      const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + '\n'], { type: 'application/json' }));
-      const a = document.createElement('a');
-      a.href = url; a.download = 'target.json';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadFile('target.json', JSON.stringify(file, null, 2) + '\n', 'application/json');
       toast(L().ui.setup.toastTarget);
     }
     function setupSteps() {
