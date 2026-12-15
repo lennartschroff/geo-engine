@@ -903,10 +903,10 @@
     const saved = load();
     const state = Object.assign({
       lang: 'en', tab: 'overview', scope: 'key', onlyGaps: false, srcFilter: 'all',
-      libCat: 'all', libType: 'all', writeStep: 1, allBlocks: false, selectedQ: DEFAULT_Q,
-      brief: '', newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
+      libCat: 'all', libType: 'all', allBlocks: false, selectedQ: DEFAULT_Q,
+      newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
-      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, claims: {}, noteOpen: null, products: null,
+      importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, polishedFrom: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, claims: {}, noteOpen: null, products: null,
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false,
       // Redesign: overlays, filters, sorting. Not persisted.
@@ -914,7 +914,6 @@
       qSearch: '', qTopic: 'all', qPersona: 'all', qSort: 'default', qDir: 1, srcSearch: '', srcSort: 'cites', libSearch: '',
       fx: 'page', keyDraft: {}, keyMsg: {}
     }, saved, init || {});
-    let drag = null;
 
     function load() {
       try {
@@ -928,7 +927,7 @@
           customBlocks: Array.isArray(v.customBlocks) ? v.customBlocks : [], drafts: v.drafts || {}, auditDone: v.auditDone || {},
           // Unreviewed suggestions survive a reload, so review work isn't lost.
           importCands: Array.isArray(v.importCands) ? v.importCands : [], importSource: typeof v.importSource === 'string' ? v.importSource : '',
-          polished: v.polished && typeof v.polished === 'object' ? v.polished : {}, factConfirm: v.factConfirm && typeof v.factConfirm === 'object' ? v.factConfirm : {},
+          polished: v.polished && typeof v.polished === 'object' ? v.polished : {}, polishedFrom: v.polishedFrom && typeof v.polishedFrom === 'object' ? v.polishedFrom : {}, factConfirm: v.factConfirm && typeof v.factConfirm === 'object' ? v.factConfirm : {},
           radarHidden: v.radarHidden && typeof v.radarHidden === 'object' ? v.radarHidden : {}, radarTracked: v.radarTracked && typeof v.radarTracked === 'object' ? v.radarTracked : {},
           rewrites: v.rewrites && typeof v.rewrites === 'object' ? v.rewrites : {},
           claims: v.claims && typeof v.claims === 'object' ? v.claims : {}
@@ -938,7 +937,7 @@
     function persist() {
       try {
         window.localStorage.setItem('geo-engine:lang', state.lang);
-        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, importCands: state.importCands, importSource: state.importSource, polished: state.polished, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites, claims: state.claims }));
+        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, importCands: state.importCands, importSource: state.importSource, polished: state.polished, polishedFrom: state.polishedFrom, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites, claims: state.claims }));
       } catch (e) { /* storage unavailable – state stays in memory */ }
     }
     // fx names the one element that should play its entrance animation on
@@ -946,7 +945,7 @@
     // so later re-renders don't replay the animation.
     function set(patch) {
       // A new page (or the next writing step) starts at its top, not where the last one was scrolled to.
-      const nav = (patch.tab && patch.tab !== state.tab) || (patch.writeStep && patch.writeStep !== state.writeStep);
+      const nav = patch.tab && patch.tab !== state.tab;
       if (patch.tab && patch.tab !== state.tab) Object.assign(patch, { fx: 'page', navOpen: false, drawerQ: null, qSel: -1 });
       Object.assign(state, patch); persist(); render();
       if (nav) window.scrollTo(0, 0);
@@ -1000,22 +999,9 @@
 
     const scoreDraft = CORE.scoreDraft;
 
-    function openDraft(qid) { set({ tab: 'write', writeStep: 2, selectedQ: qid, allBlocks: false }); }
+    function openDraft(qid) { set({ tab: 'write', selectedQ: qid, allBlocks: false }); }
     function getDraft() { return (state.drafts[state.selectedQ] || []).slice(); }
     function setDraft(list) { const d = Object.assign({}, state.drafts); d[state.selectedQ] = list; set({ drafts: d }); }
-    function dropAt(idx) {
-      if (!drag) return;
-      const list = getDraft();
-      if (drag.kind === 'lib') {
-        if (list.indexOf(drag.id) === -1) list.splice(idx, 0, drag.id);
-      } else {
-        const moved = list.splice(drag.index, 1)[0];
-        if (drag.index < idx) idx--;
-        list.splice(idx, 0, moved);
-      }
-      drag = null;
-      setDraft(list);
-    }
 
     // ---------- Render helpers ----------
     const tabBtn = (label, on_, fn) => '<button class="tab' + (on_ ? ' on' : '') + '"' + (on_ ? ' aria-current="page"' : '') + ' ' + click(fn) + '>' + esc(label) + '</button>';
@@ -1171,11 +1157,11 @@
 
       const top = ctx.ranked[0];
       const callout = top ? '<div class="callout"><div style="display:flex;flex-direction:column;gap:2px"><span class="s13 muted">' + esc(l.recToday) + '</span><span style="font-size:16px;font-weight:600">' + esc(l.teaser(catLabel(top.c.id), top.st.gapQs.length)) + '</span></div>' +
-        '<button class="btn" ' + click(() => set({ tab: 'write', writeStep: 1, brief: '' })) + '>' + ic('write', 15) + esc(l.writeCta.replace(/\s*→$/, '')) + '</button></div>' : '';
+        '<button class="btn" ' + click(() => set({ tab: 'write' })) + '>' + ic('write', 15) + esc(l.writeCta.replace(/\s*→$/, '')) + '</button></div>' : '';
 
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.overview) + ' · ' + esc(BRAND.short) + '</h1><p>' + esc(l.ui.overviewSub) + '</p></div>' +
         '<div class="actions">' + (INS ? '<button class="btn plain" ' + click(() => set({ report: true })) + '>' + ic('download', 15) + esc(l.ui.report.open) + '</button>' : '') +
-        '<button class="btn" ' + click(() => set({ tab: 'write', writeStep: 1, brief: '' })) + '>' + ic('write', 15) + esc(l.ui.actWrite) + '</button></div></div>' +
+        '<button class="btn" ' + click(() => set({ tab: 'write' })) + '>' + ic('write', 15) + esc(l.ui.actWrite) + '</button></div></div>' +
         banner + standsOut() + kpis + productTable() + insights() +
         '<div class="grid g-main">' + trend + engines + '</div>' +
         '<div class="grid g-main">' + nba + topics + '</div>' +
@@ -1862,40 +1848,9 @@
       const d = Object.assign({}, state.drafts); d[E.question] = E.blocks.slice();
       const m = Object.assign({}, state.polished); m[E.question] = E.polished[state.lang];
       const f = Object.assign({}, state.factConfirm); delete f[E.question];
-      set({ tab: 'write', writeStep: 2, selectedQ: E.question, allBlocks: false, drafts: d, polished: m, factConfirm: f });
-      setTimeout(() => { const a = document.querySelector('.art-read') || document.querySelector('.article'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+      const pf = Object.assign({}, state.polishedFrom); pf[E.question] = draftKey(E.blocks);
+      set({ tab: 'write', selectedQ: E.question, allBlocks: false, drafts: d, polished: m, factConfirm: f, polishedFrom: pf });
     }
-    function exampleCard() {
-      if (!EXAMPLE) return '';
-      const X = L().ui.example; const q = QUESTIONS.find(x => x.id === EXAMPLE.question);
-      return '<div class="panel ai-draft"><div class="panel-b" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
-        '<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:2px"><b>' + esc(X.title) + '</b><span class="s13 muted">' + esc(X.text(q ? q.text : '', EXAMPLE.blocks.length)) + '</span></div>' +
-        '<button class="btn plain" ' + click(loadExample) + '>' + ic('write', 15) + esc(X.btn) + '</button></div></div>';
-    }
-    function viewWriteBrief(ctx) {
-      const l = L();
-      const ranked = ctx.ranked;
-      const briefText = ' ' + state.brief.toLowerCase().trim() + ' ';
-      let mode_ = 'default', pick = ranked[0];
-      if (state.brief.trim()) {
-        const scored = CATS.map(c => ({ c, hits: c.kw.filter(k => kwHit(briefText, k)).length, st: catStats(c.id) })).filter(x => x.hits > 0)
-          .sort((a, b) => (b.hits - a.hits) || (b.st.weight - a.st.weight));
-        if (scored.length) { mode_ = 'match'; pick = scored[0]; } else { mode_ = 'nomatch'; }
-      }
-      const st = pick.st;
-      const reason = mode === 'own' && !FULL_ANSWERS ? l.reasonNoRuns : st.gapQs.length === 0 ? l.reasonNone : l.reason(st.gapQs.length, st.keyGaps, st.absent, st.answers, mode_ === 'default');
-      const firstQ = st.gapQs[0] || st.qs[0];
-      const qs = st.gapQs.slice(0, 4).map(q => '<button class="recq" ' + click(() => openDraft(q.id)) + '><span>' + esc(q.text) + '</span><span class="small warn" style="white-space:nowrap">' + esc(l.missingShort(absentCount(q), answeredCount(q))) + ' →</span></button>').join('');
-      return '<section class="brief">' + exampleCard() + '<div style="display:flex;flex-direction:column;gap:14px"><label for="brief">' + esc(l.writeQ) + '</label>' +
-        '<input id="brief" type="text" maxlength="200" value="' + esc(state.brief) + '" placeholder="' + esc(l.briefPh) + '" ' + attr('input', e => set({ brief: e.target.value })) + '>' +
-        '<span class="s13 muted">' + esc(l.briefHint) + '</span></div>' +
-        '<div class="card"><div style="display:flex;flex-direction:column;gap:4px"><span class="s13" style="color:' + (mode_ === 'nomatch' ? C.warn : C.muted) + '">' + esc(mode_ === 'match' ? l.kMatch : mode_ === 'nomatch' ? l.kNo : l.kDefault) + '</span><span style="font-size:24px;font-weight:500">' + esc(catLabel(pick.c.id)) + '</span></div>' +
-        '<div style="display:flex;flex-direction:column;gap:4px"><span class="s13" style="font-weight:600">' + esc(l.why) + '</span><span>' + esc(reason) + '</span></div>' +
-        (qs ? '<div style="display:flex;flex-direction:column"><span class="s13" style="font-weight:600;margin-bottom:6px">' + esc(l.closesGaps) + '</span>' + qs + '</div>' : '') +
-        '<span class="s14" style="color:var(--fg2)">' + esc(l.inventory(st.blocks.length, st.missing.map(m => l.types[m]))) + '</span>' +
-        '<button class="btn" style="align-self:flex-start" ' + click(() => openDraft(firstQ ? firstQ.id : state.selectedQ)) + '>' + esc(l.startDraft) + '</button></div></section>';
-    }
-
     // What the assistants answer to this question today (TASKS.md I5): who
     // they name, which sources they read, so the draft closes the real gap.
     function todayAnswers(q) {
@@ -1915,7 +1870,7 @@
           (src.length ? '<span class="s13 muted">' + esc(W.sources(src.join(', '))) + '</span>' : '') +
           '<span class="s13 muted today-ex">' + esc(String(plain).replace(/\s+/g, ' ').slice(0, 260)) + '…</span></div>';
       };
-      return '<details class="panel today"' + (rows.some(r => !r.mentioned) ? ' open' : '') + '><summary class="panel-h" style="cursor:pointer"><div><h2>' + esc(W.title) + '</h2><span class="sub">' + esc(W.sub(BRAND.short)) + '</span></div></summary>' +
+      return '<details class="panel today"><summary class="panel-h" style="cursor:pointer"><div><h2>' + esc(W.title) + '</h2><span class="sub">' + esc(W.sub(BRAND.short)) + '</span></div></summary>' +
         '<div class="panel-b" style="display:flex;flex-direction:column;gap:12px">' + rows.map(item).join('') + '</div></details>';
     }
 
@@ -1994,60 +1949,40 @@
         '</div></div>';
     }
 
-    function viewStudio() {
-      const l = L();
-      const sel = allQ().find(q => q.id === state.selectedQ) || QUESTIONS[0];
-      const ids = state.drafts[sel.id] || [];
+    // ---------- Write: tick blocks, get a text ----------
+    // One screen: the question on top, blocks to tick on the left, the text
+    // on the right. The ticked blocks are the only facts the text may use.
+    const draftKey = ids => ids.slice().sort().join(',');
+    function writeQuestions(ctx, sel) {
+      const gaps = ctx.gapQs;
+      const list = gaps.concat(allQ().filter(q => isActive(q) && gaps.indexOf(q) === -1));
+      return list.indexOf(sel) === -1 ? [sel].concat(list) : list;
+    }
+    // Before the first tick: one fitting block per type, best fit first, at least 3.
+    function defaultPick(ranked) {
+      const fit = ranked.filter(o => o.r > 0), pick = [], types = {};
+      fit.forEach(o => { if (pick.length < 6 && !types[o.b.type]) { types[o.b.type] = 1; pick.push(o.b.id); } });
+      fit.forEach(o => { if (pick.length < 3 && pick.indexOf(o.b.id) === -1) pick.push(o.b.id); });
+      return pick;
+    }
+    function viewWrite(ctx) {
+      const l = L(), W = l.ui.w;
+      const sel = allQ().find(q => q.id === state.selectedQ) || ctx.gapQs[0] || QUESTIONS[0];
+      if (state.selectedQ !== sel.id) state.selectedQ = sel.id;
       const blocksNow = allBlocksList();
-      const draftBlocks = ids.map(id => blocksNow.find(b => b.id === id)).filter(Boolean);
-      const n = draftBlocks.length;
-
-      // Relevance is BM25 (see app/core.js) against the question's literal
-      // text, not just whether block and question share a topic tag -- this
-      // is the same kind of ranking a retrieval step in a real RAG pipeline
-      // would do: which passage's actual wording best matches the query.
-      // Both language variants of each block are concatenated into one
-      // "document" so a German question can still match an English-authored
-      // block (and vice versa) without needing translation.
+      // Relevance is BM25 (app/core.js) against the question's wording; both
+      // languages of a block count, so a German question finds English blocks.
       const relevanceMap = {};
-      CORE.rankByRelevance(sel.text, blocksNow.map(b => ({ id: b.id, text: b.en + ' ' + b.de })))
-        .forEach(r => { relevanceMap[r.id] = r.relevance; });
+      CORE.rankByRelevance(sel.text, blocksNow.map(b => ({ id: b.id, text: b.en + ' ' + b.de }))).forEach(r => { relevanceMap[r.id] = r.relevance; });
       const rel = b => relevanceMap[b.id] || 0;
-
-      // Block ranking, fully rule-based (no AI, nothing to guess at):
-      //   1. Blocks of a type the draft is still missing for the GEO score
-      //      (figure/case/quote/faq -- exactly what scoreDraft() checks via
-      //      has(type)) are surfaced first, since adding one directly raises
-      //      the score.
-      //   2. Within that, blocks are ranked by topic match: the fraction of
-      //      the target question's own tags that the block shares with it.
-      const neededTypes = ['figure', 'case', 'quote', 'faq'].filter(t => !draftBlocks.some(b => b.type === t));
-      const sugg = blocksNow.map(b => ({ b, r: rel(b), fillsGap: neededTypes.indexOf(b.type) !== -1 }))
-        .filter(o => state.allBlocks || o.r > 0)
-        .sort((x, y) => (y.fillsGap - x.fillsGap) || (y.r - x.r))
-        .map(o => {
-          const b = o.b; const used = ids.indexOf(b.id) !== -1;
-          const relText = o.r > 0 ? l.rel(Math.round(o.r * 100)) : l.relLow;
-          return '<div class="sugg' + (used ? ' used' : '') + '" draggable="true" ' + attr('dragstart', e => { drag = { kind: 'lib', id: b.id }; try { e.dataTransfer.setData('text/plain', b.id); e.dataTransfer.effectAllowed = 'copyMove'; } catch (err) { /* ignore */ } }) + ' ' + attr('dragend', clearDrag) + '>' +
-            '<div class="small" style="display:flex;justify-content:space-between;gap:8px"><span class="mono" style="color:' + TYPE_FG[b.type] + '">' + esc(l.types[b.type]) + '</span><span class="muted">' + esc(o.fillsGap && !used ? l.closesScoreGap + ' · ' + relText : relText) + '</span></div>' +
-            (b.placeholder ? placeholderBadge() : '') +
-            '<span class="s14">' + esc(blockText(b)) + '</span>' +
-            '<button class="link s13" style="align-self:flex-start;color:' + (used ? C.muted : C.accent) + '" aria-label="' + esc(used ? l.inDraft : l.ariaAdd) + '" ' + click(() => { if (!used) setDraft(getDraft().concat([b.id])); }) + '>' + esc(used ? l.inDraft : l.add) + '</button></div>';
-        }).join('');
-
-      const slotEvents = i => attr('dragover', (e, el) => { e.preventDefault(); markOver(el); }) + ' ' + attr('dragleave', (e, el) => el.classList.remove('over')) + ' ' + attr('drop', e => { e.preventDefault(); dropAt(i); });
-      const draft = draftBlocks.map((b, i) =>
-        '<div class="slot" ' + slotEvents(i) + '><div class="dblock" draggable="' + (state.editBlock === b.id ? 'false' : 'true') + '" ' + attr('dragstart', e => { drag = { kind: 'draft', index: i }; try { e.dataTransfer.setData('text/plain', b.id); e.dataTransfer.effectAllowed = 'move'; } catch (err) { /* ignore */ } }) + ' ' + attr('dragend', clearDrag) + '>' +
-        '<div><span class="mono small" style="color:' + TYPE_FG[b.type] + '">' + String(i + 1).padStart(2, '0') + ' · ' + esc(l.types[b.type]) + '</span>' +
-        (state.editBlock === b.id
-          ? '<label for="eb-' + esc(b.id) + '" class="sr">' + esc(l.ui.editBlock) + '</label><textarea id="eb-' + esc(b.id) + '" class="eb-text" rows="4" maxlength="700">' + esc(blockText(b)) + '</textarea>' +
-            '<span style="display:flex;gap:6px;margin-top:6px"><button class="btn sm" ' + click(() => saveBlockText(b.id)) + '>' + esc(l.ui.saveBlock) + '</button><button class="btn sm plain" ' + click(() => set({ editBlock: null })) + '>' + esc(l.ui.cancel) + '</button></span>'
-          : '<span>' + (b.placeholder ? markPlaceholders(blockText(b)) : esc(blockText(b))) + '</span>') + '</div>' +
-        '<div style="display:flex;gap:2px;align-items:flex-start">' +
-        (isCustomBlock(b.id) && state.editBlock !== b.id ? '<button class="icon" aria-label="' + esc(l.ui.editBlock) + '" data-tt="' + esc(l.ui.editBlock) + '" ' + click(() => set({ editBlock: b.id })) + '>' + ic('write', 13) + '</button>' : '') +
-        '<button class="icon" aria-label="' + esc(l.up) + '" ' + click(() => { if (i === 0) return; const x = getDraft(); x.splice(i - 1, 0, x.splice(i, 1)[0]); setDraft(x); }) + '>↑</button>' +
-        '<button class="icon" aria-label="' + esc(l.down) + '" ' + click(() => { const x = getDraft(); if (i >= x.length - 1) return; x.splice(i + 1, 0, x.splice(i, 1)[0]); setDraft(x); }) + '>↓</button>' +
-        '<button class="icon" style="font-size:16px" aria-label="' + esc(l.remove) + '" ' + click(() => { const x = getDraft(); x.splice(i, 1); setDraft(x); }) + '>×</button></div></div></div>').join('');
+      const ranked = blocksNow.map(b => ({ b, r: rel(b) })).sort((x, y) => y.r - x.r);
+      const ids = state.drafts[sel.id] || defaultPick(ranked);
+      const picked = ranked.filter(o => ids.indexOf(o.b.id) !== -1).map(o => o.b);
+      // Lead with a statement or definition, as the score and the article expect.
+      const lead = picked.filter(b => b.type === 'statement' || b.type === 'definition');
+      const draftBlocks = lead.concat(picked.filter(b => lead.indexOf(b) === -1));
+      const n = draftBlocks.length;
+      const toggle = id => { const now = ids.slice(); const i = now.indexOf(id); if (i === -1) now.push(id); else now.splice(i, 1); setDraft(now); };
 
       const sc = scoreDraft(draftBlocks, rel);
       const scoreColor = n === 0 ? C.faint : sc.score >= 70 ? C.accent : sc.score >= 40 ? C.amber : C.warn;
@@ -2055,28 +1990,105 @@
       const verdict = n === 0 ? l.verdict.empty : sc.score >= 70 ? (phOpen ? l.verdict.fill : l.verdict.good) : sc.score >= 40 ? l.verdict.mid : l.verdict.low;
       const crit = l.crit.map((c, i) => '<div class="crit"><span style="color:' + (sc.met[i] ? C.accent : C.faint) + '">' + (sc.met[i] ? '✓' : '○') + '</span><div><span style="color:' + (sc.met[i] ? C.fg : C.muted) + '">' + esc(c[0]) + '</span>' +
         (!sc.met[i] && n > 0 ? '<span class="small muted">' + esc(c[1].replace('{p}', Math.round(sc.avgRel * 100))) + '</span>' : '') + '</div></div>').join('');
-      const ph = draftBlocks.filter(b => b.placeholder).length;
-      const statusLine = ENGINES.map(e => e.name + ' ' + l.dot[status(sel, e.id).k]).join(' · ');
+      const score = '<details class="wscore" data-x="geoScore"><summary>' + CH.ring(n === 0 ? null : sc.score, { size: 44, stroke: 5, color: scoreColor, unit: '', label: l.ui.scoreRing + ' ' + sc.score + '/100' }) +
+        '<span><b style="color:' + scoreColor + '">' + esc(verdict) + '</b><span class="s13 muted" style="display:block">' + esc(W.scoreSub) + '</span></span></summary><div class="wscore-b">' + crit + '</div></details>';
 
-      return '<section><div class="head"><button class="link" style="align-self:flex-start" ' + click(() => set({ writeStep: 1 })) + '>' + esc(l.changeTopic) + '</button>' +
-        '<span class="s13 muted">' + esc(l.targetQ) + '</span><h1 style="font-size:26px">' + esc(sel.text) + '</h1><span class="s13 muted">' + esc(statusLine) + '</span></div>' +
-        todayAnswers(sel) + (n === 0 ? aiDraftCard(sel) : '') +
-        '<div class="studio"><div class="col-lib"><div class="listhead" style="min-height:0;padding-bottom:10px"><h2 style="font-size:15px">' + esc(l.matchingBlocks) + '</h2><button class="link s13" ' + click(() => set({ allBlocks: !state.allBlocks })) + '>' + esc(state.allBlocks ? l.onlyMatching : l.showAll) + '</button></div><div class="libscroll">' + (sugg || '<div class="muted s13" style="padding:16px 0">' + esc(l.noRows) + '</div>') + '</div></div>' +
-        '<div class="col-draft"><div class="listhead" style="min-height:0;padding-bottom:10px"><h2 style="font-size:15px">' + esc(l.draftTitle) + '</h2><span class="s13 muted">' + esc(l.blocksN(n)) + '</span></div>' +
-        '<div style="display:flex;flex-direction:column;padding-top:8px">' + draft +
-        '<div class="dropzone" style="min-height:' + (n === 0 ? 240 : 56) + 'px" ' + attr('dragover', (e, el) => { e.preventDefault(); markOver(el); }) + ' ' + attr('dragleave', (e, el) => el.classList.remove('over')) + ' ' + attr('drop', e => { e.preventDefault(); dropAt(n); }) + '>' + esc(n === 0 ? l.dropEmpty : l.dropHere) + '</div>' +
-        (n ? '<div class="actions-row" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button class="btn sm plain" ' + click(() => copyDraft(draftBlocks)) + '>' + esc(state.copied === 'text' ? l.copied : l.copy) + '</button>' +
-          '<button class="btn sm plain" ' + click(() => copyMarkdown(draftBlocks, sel.text)) + '>' + esc(state.copied === 'markdown' ? l.copied : l.copyMd) + '</button>' +
-          '<button class="btn sm plain" ' + click(() => copyHtml(draftBlocks, sel.text)) + '>' + esc(state.copied === 'html' ? l.copied : l.copyHtml) + '</button>' +
-          publishBox(sel) +
-          '</div>' : '') +
-        '</div></div>' +
-        '<div class="col-score"><div style="padding-bottom:10px;border-bottom:1px solid var(--line)"><h2 style="font-size:15px">' + esc(l.scoreTitle) + '</h2></div>' +
-        '<div style="display:flex;align-items:center;gap:14px">' + CH.ring(n === 0 ? null : sc.score, { size: 84, stroke: 9, color: scoreColor, unit: '', label: l.ui.scoreRing + ' ' + sc.score + '/100' }) + '<span class="muted s13">/ 100</span></div>' +
-        '<span style="font-weight:500;color:' + scoreColor + '">' + esc(verdict) + '</span><div style="display:flex;flex-direction:column;gap:10px">' + crit + '</div>' +
-        (ph ? '<span class="s13 warn">' + esc(l.ph(ph)) + '</span>' : '') + '</div></div>' +
-        (n ? articlePanel(sel, draftBlocks) : '') + '</section>';
+      const shown = ranked.filter(o => state.allBlocks || o.r > 0 || ids.indexOf(o.b.id) !== -1);
+      const list = shown.map(o => {
+        const b = o.b, on = ids.indexOf(b.id) !== -1, cid = 'wb-' + b.id;
+        if (state.editBlock === b.id) return '<div class="wblock on"><label for="eb-' + esc(b.id) + '" class="sr">' + esc(l.ui.editBlock) + '</label><textarea id="eb-' + esc(b.id) + '" class="eb-text" rows="4" maxlength="700">' + esc(blockText(b)) + '</textarea>' +
+          '<span style="display:flex;gap:6px"><button class="btn sm" ' + click(() => saveBlockText(b.id)) + '>' + esc(l.ui.saveBlock) + '</button><button class="btn sm plain" ' + click(() => set({ editBlock: null })) + '>' + esc(l.ui.cancel) + '</button></span></div>';
+        return '<div class="wblock' + (on ? ' on' : '') + '"><input type="checkbox" id="' + esc(cid) + '"' + (on ? ' checked' : '') + ' ' + attr('change', () => toggle(b.id)) + '>' +
+          '<label for="' + esc(cid) + '"><span class="small" style="display:flex;justify-content:space-between;gap:8px"><span class="mono" style="color:' + TYPE_FG[b.type] + '" data-x="type.' + b.type + '">' + esc(l.types[b.type]) + '</span><span class="muted" data-x="fit">' + esc(o.r > 0 ? l.rel(Math.round(o.r * 100)) : l.relLow) + '</span></span>' +
+          '<span class="s14">' + (b.placeholder ? markPlaceholders(blockText(b)) : esc(blockText(b))) + '</span></label>' +
+          (isCustomBlock(b.id) ? '<button class="icon" aria-label="' + esc(l.ui.editBlock) + '" data-tt="' + esc(l.ui.editBlock) + '" ' + click(() => set({ editBlock: b.id })) + '>' + ic('write', 13) + '</button>' : '') + '</div>';
+      }).join('');
+
+      const left = '<div class="wcol"><div class="wcol-h"><h2>' + esc(W.pick) + '</h2><span class="s13 muted">' + esc(W.picked(n)) + '</span></div>' + score +
+        (mode === 'own' && !ranked.some(o => o.r > 0) ? aiDraftCard(sel) : '') +
+        '<div class="wlist">' + (list || '<p class="s13 muted">' + esc(W.noFit) + '</p>') + '</div>' +
+        '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link s13" ' + click(() => set({ allBlocks: !state.allBlocks })) + '>' + esc(state.allBlocks ? l.onlyMatching : l.showAll) + '</button>' +
+        '<button class="link s13" ' + click(() => set({ tab: 'library' })) + '>' + esc(W.addBlock) + '</button></div></div>';
+
+      const opts = writeQuestions(ctx, sel).map(q => '<option value="' + esc(q.id) + '"' + (q.id === sel.id ? ' selected' : '') + '>' + esc(q.text + (isGap(q) ? ' · ' + l.missingShort(absentCount(q), answeredCount(q)) : '')) + '</option>').join('');
+      const statusLine = ENGINES.map(e => e.name + ' ' + l.dot[status(sel, e.id).k]).join(' · ');
+      return '<section class="wpage"><div class="head"><label for="wq" class="s13 muted">' + esc(W.question) + '</label>' +
+        '<select id="wq" class="wq" ' + attr('change', e => set({ selectedQ: e.target.value, editBlock: null, noteOpen: null })) + '>' + opts + '</select>' +
+        '<span class="s13 muted" data-x="status">' + esc(statusLine) + '</span></div>' + todayAnswers(sel) +
+        '<div class="wgrid">' + left + writeText(sel, draftBlocks, ids) + '</div></section>';
+    }
+    // Right side: one button writes the text; then read, fix, check, copy.
+    function writeText(sel, draftBlocks, ids) {
+      const l = L(), W = l.ui.w, P = l.ui.polish;
+      const n = draftBlocks.length;
+      const items = draftItems(draftBlocks);
+      const composed = n ? CORE.composeArticle(items, sel.text, state.lang) : '';
+      const polished = (state.polished[sel.id] || '').trim();
+      const editing = !!state.polishEdit[sel.id];
+      const eng = polishEngine();
+      const busy = POLISH_AI.busy && POLISH_AI.for === sel.id;
+      const from = state.polishedFrom[sel.id];
+      const stale = polished && from && from !== draftKey(ids);
+      const setEdit = on => { const m = Object.assign({}, state.polishEdit); if (on) m[sel.id] = true; else delete m[sel.id]; set({ polishEdit: m, noteOpen: null }); };
+      const isExample = EXAMPLE && sel.id === EXAMPLE.question && polished && polished === EXAMPLE.polished[state.lang].trim();
+
+      let bar;
+      if (busy) bar = '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s14">' + esc(P.busy(engineName(POLISH_AI.busy))) + '</span></div>';
+      else {
+        const main = eng ? '<button class="btn"' + (n ? '' : ' disabled') + ' ' + click(() => polishArticle(sel, composed, ids)) + '>' + ic('write', 15) + esc(polished ? P.again(engineName(eng)) : P.btn(engineName(eng))) + '</button>'
+          : EXAMPLE && !polished ? '<button class="btn" ' + click(loadExample) + '>' + esc(l.ui.example.btn) + '</button><button class="btn plain" ' + click(openSetup) + '>' + esc(W.connect) + '</button>'
+            : '<button class="btn" ' + click(openSetup) + '>' + esc(W.connect) + '</button>';
+        bar = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + main +
+          (n ? '<button class="btn plain" ' + click(() => copyToClipboard(CORE.buildPolishPrompt(composed, state.lang), 'prompt')) + ' data-x="prompt">' + esc(state.copied === 'prompt' ? l.copied : l.artCopyPrompt) + '</button>' : '') + '</div>' +
+          '<p class="s13 muted" style="margin:0">' + esc(!n ? W.none : eng ? P.sub(engineName(eng)) : EXAMPLE && !polished ? l.ui.example.text(EXAMPLE.blocks.length) : W.noKey) + '</p>';
+      }
+      const err = POLISH_AI.error && POLISH_AI.for === sel.id ? '<p class="s13 warn" style="margin:0">' + esc(POLISH_AI.error) + '</p>' : '';
+
+      let body;
+      if (editing) body = '<label for="polished-' + esc(sel.id) + '" class="s13" style="font-weight:500">' + esc(l.artPasteLabel) + '</label>' +
+        '<textarea id="polished-' + esc(sel.id) + '" rows="18" placeholder="' + esc(l.artPastePh) + '" ' + attr('input', e => {
+          const m = Object.assign({}, state.polished); m[sel.id] = e.target.value; const f = Object.assign({}, state.factConfirm); delete f[sel.id];
+          state.polished = m; state.factConfirm = f; persist();
+        }) + '>' + esc(state.polished[sel.id] || '') + '</textarea>' +
+        '<div><button class="btn sm" ' + click(() => setEdit(false)) + '>' + esc(P.read) + '</button></div>';
+      else if (polished) {
+        const html = CORE.mdToHtml(polished), claims = claimsFor(sel.id, polished);
+        body = (stale ? '<p class="s13 warn" role="status" style="margin:0">' + esc(W.stale) + '</p>' : '') +
+          (isExample ? '<p class="s13 muted" style="margin:0">' + esc(l.ui.example.note(EXAMPLE.date)) + '</p>' : '') +
+          placeholderHint(html) + '<div class="preview art-read">' + markNotes(html, sel.id, claims) + '</div>' + noteBox(sel.id, html, claims) +
+          '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link s13" ' + click(() => setEdit(true)) + '>' + esc(P.edit) + '</button>' +
+          '<button class="link s13" ' + click(() => { const m = Object.assign({}, state.polished); delete m[sel.id]; set({ polished: m }); }) + '>' + esc(l.artClear) + '</button></div>';
+      } else body = n ? '<span class="s13 muted">' + esc(W.preview) + '</span><div class="preview">' + markPlaceholdersHtml(CORE.mdToHtml(composed)) + '</div>' +
+          (!eng ? '<div><button class="link s13" ' + click(() => setEdit(true)) + '>' + esc(W.paste) + '</button></div>' : '') : '';
+
+      return '<div class="wcol wtext"><div class="wcol-h"><h2>' + esc(W.text) + '</h2></div>' + bar + err + body +
+        (polished && !editing ? checksPanel(sel, composed, polished, items) : '') + '</div>';
+    }
+    // Under a written text: does it keep to the blocks, and is it easy to quote?
+    function checksPanel(sel, composed, polished, items) {
+      const l = L();
+      const facts = CORE.checkFacts(composed, polished, BRAND_NAMES.concat(COMPETITORS), [String(new Date().getFullYear())]);
+      const dropped = CORE.blockCoverage(items, polished).filter(c => c.dropped);
+      const clean = facts.ok && !dropped.length;
+      const confirmed = !!state.factConfirm[sel.id];
+      const flag = (label, list, fmt) => list.length ? '<div class="flags"><span class="s13" style="font-weight:500">' + esc(label) + '</span><ul>' + list.map(x => '<li>' + fmt(x) + '</li>').join('') + '</ul></div>' : '';
+      const kind = x => esc(l.artKinds[x.kind] + ': ') + '<span class="mono">' + esc(x.value) + '</span>';
+      const quot = CORE.citabilityChecks(polished, state.lang);
+      const checks = quot.map(c => '<div class="crit"><span style="color:' + (c.ok ? C.accent : C.warn) + '">' + (c.ok ? '✓' : '!') + '</span><div><span>' + esc(l.artChecks[c.id]) + '</span>' +
+        (c.items && c.items.length ? '<span class="small muted">' + esc(c.items.slice(0, 2).map(t => t.length > 90 ? t.slice(0, 90) + '…' : t).join(' / ')) + '</span>' : '') + '</div></div>').join('');
+      const factBlock = clean ? '<p class="s14" style="margin:0;color:' + C.accent + '">✓ ' + esc(l.artFactsOk) + '</p>'
+        : '<div role="status" class="factwarn"><span class="s14" style="font-weight:500;color:' + C.warn + '">' + esc(l.artFactsBad) + '</span>' +
+          flag(l.artMissing, facts.missing, kind) + flag(l.artAdded, facts.added, kind) +
+          flag(l.artDropped, dropped, x => esc(x.text.length > 120 ? x.text.slice(0, 120) + '…' : x.text)) +
+          '<label class="s14" style="display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer"><input type="checkbox" id="factconfirm-' + esc(sel.id) + '"' + (confirmed ? ' checked' : '') + ' ' +
+          attr('change', () => { const m = Object.assign({}, state.factConfirm); m[sel.id] = !confirmed; set({ factConfirm: m }); }) + '><span>' + esc(l.artConfirm) + '</span></label></div>';
+      const canExport = clean || confirmed;
+      return '<div class="wchecks"><h3 data-x="factCheck">' + esc(l.ui.w.checks) + '</h3>' + factBlock + claimBlock(sel, composed, polished) +
+        '<details><summary class="s13">' + esc(l.ui.w.quotable(quot.filter(c => c.ok).length, quot.length)) + '</summary><div style="display:flex;flex-direction:column;gap:10px;padding-top:10px">' + checks + '</div></details>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn sm" ' + (canExport ? '' : 'disabled ') + click(() => copyToClipboard(polished, 'artmd')) + '>' + esc(state.copied === 'artmd' ? l.copied : l.artCopyMd) + '</button>' +
+        '<button class="btn sm plain" ' + (canExport ? '' : 'disabled ') + click(() => copyToClipboard(CORE.articleToHtml(polished, state.lang), 'arthtml')) + '>' + esc(state.copied === 'arthtml' ? l.copied : l.artCopyHtml) + '</button>' +
+        publishBox(sel) + '</div></div>';
     }
 
     // ---------- Blocks -> readable article (compose, polish elsewhere, check) ----------
@@ -2090,7 +2102,7 @@
     // ignored "no FAQ section"; Opus with thinking kept to the material.
     // Thinking is always on for Opus 5.5, so it needs room for it.
     const WRITE_CFG = { claude: { model: 'claude-opus-5-5', thinking: 'adaptive', max_tokens: 16000 } };
-    async function polishArticle(sel, composed) {
+    async function polishArticle(sel, composed, ids) {
       const id = polishEngine();
       if (!id || POLISH_AI.busy) return;
       const token = ++POLISH_AI.token;
@@ -2106,7 +2118,9 @@
       if (!text.trim() || text.trim().length < 80) { POLISH_AI.error = err ? runErrorText(id, err) : L().ui.polish.failed; render(); return; }
       const m = Object.assign({}, state.polished); m[sel.id] = text;
       const f = Object.assign({}, state.factConfirm); delete f[sel.id];
-      set({ polished: m, factConfirm: f });
+      const pf = Object.assign({}, state.polishedFrom); pf[sel.id] = draftKey(ids || []);
+      const pe = Object.assign({}, state.polishEdit); delete pe[sel.id];
+      set({ polished: m, factConfirm: f, polishedFrom: pf, polishEdit: pe });
       checkClaims(sel.id, composed, text);
     }
     // Second look at a written article: sentences about the company that the
@@ -2175,71 +2189,11 @@
         '<ul>' + list.map(c => '<li><span>' + esc(c.sentence) + '</span><span class="small muted" style="display:block">' + esc(c.why) + '</span></li>').join('') + '</ul>' +
         '<span class="s13 muted">' + esc(X.hint) + '</span>' + run + '</div>';
     }
-    function articlePanel(sel, draftBlocks) {
-      const l = L();
-      const items = draftItems(draftBlocks);
-      const composed = CORE.composeArticle(items, sel.text, state.lang);
-      const polished = (state.polished[sel.id] || '').trim();
-      const current = polished || composed;
-      const known = BRAND_NAMES.concat(COMPETITORS);
-      const facts = polished ? CORE.checkFacts(composed, polished, known, [String(new Date().getFullYear())]) : null;
-      const dropped = polished ? CORE.blockCoverage(items, polished).filter(c => c.dropped) : [];
-      const clean = !facts || (facts.ok && !dropped.length);
-      const confirmed = !!state.factConfirm[sel.id];
-      const canExport = clean || confirmed;
-      const flag = (label, list, fmt) => list.length ? '<div class="flags"><span class="s13" style="font-weight:500">' + esc(label) + '</span><ul>' + list.map(x => '<li>' + fmt(x) + '</li>').join('') + '</ul></div>' : '';
-      const kind = x => esc(l.artKinds[x.kind] + ': ') + '<span class="mono">' + esc(x.value) + '</span>';
-      const checks = CORE.citabilityChecks(current, state.lang).map(c => '<div class="crit"><span style="color:' + (c.ok ? C.accent : C.warn) + '">' + (c.ok ? '✓' : '!') + '</span><div><span>' + esc(l.artChecks[c.id]) + '</span>' +
-        (c.items && c.items.length ? '<span class="small muted">' + esc(c.items.slice(0, 2).map(t => t.length > 90 ? t.slice(0, 90) + '…' : t).join(' / ')) + '</span>' : '') + '</div></div>').join('');
-      const factBlock = !facts ? '<p class="s13 muted">' + esc(l.artStep3Empty) + '</p>'
-        : clean ? '<p class="s14" style="color:' + C.accent + '">✓ ' + esc(l.artFactsOk) + '</p>'
-          : '<div role="status" class="factwarn"><span class="s14" style="font-weight:500;color:' + C.warn + '">' + esc(l.artFactsBad) + '</span>' +
-            flag(l.artMissing, facts.missing, kind) + flag(l.artAdded, facts.added, kind) +
-            flag(l.artDropped, dropped, x => esc(x.text.length > 120 ? x.text.slice(0, 120) + '…' : x.text)) +
-            '<label class="s14" style="display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer"><input type="checkbox" id="factconfirm-' + esc(sel.id) + '"' + (confirmed ? ' checked' : '') + ' ' +
-            attr('change', () => { const m = Object.assign({}, state.factConfirm); m[sel.id] = !confirmed; set({ factConfirm: m }); }) + '><span>' + esc(l.artConfirm) + '</span></label></div>';
-      return '<div class="article"><div class="head"><h2>' + esc(l.artTitle) + '</h2><p class="s14 muted" style="margin:0">' + esc(l.artSub) + '</p></div>' +
-        '<div class="artstep"><h3>' + esc(l.artStep1) + '</h3><p class="s13 muted">' + esc(l.artStep1Sub) + '</p>'+ placeholderHint(CORE.mdToHtml(composed)) + '<div class="preview">' + markPlaceholdersHtml(CORE.mdToHtml(composed)) + '</div></div>' +
-        '<div class="artstep"><h3>' + esc(l.artStep2) + '</h3><p class="s13 muted">' + esc(polishEngine() ? l.ui.polish.sub(engineName(polishEngine())) : l.artStep2Sub) + '</p>' +
-        (POLISH_AI.busy && POLISH_AI.for === sel.id
-          ? '<div class="check-h"><span class="spinner" aria-hidden="true"></span><span class="s14">' + esc(l.ui.polish.busy(engineName(POLISH_AI.busy))) + '</span></div>'
-          : '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-            (polishEngine() ? '<button class="btn sm" ' + click(() => polishArticle(sel, composed)) + '>' + ic('write', 14) + esc(polished ? l.ui.polish.again(engineName(polishEngine())) : l.ui.polish.btn(engineName(polishEngine()))) + '</button>' : '') +
-            '<button class="btn sm' + (polishEngine() ? ' plain' : '') + '" ' + click(() => copyToClipboard(CORE.buildPolishPrompt(composed, state.lang), 'prompt')) + '>' + esc(state.copied === 'prompt' ? l.copied : l.artCopyPrompt) + '</button>' +
-            (EXAMPLE && !polishEngine() && !polished ? '<button class="btn sm plain" ' + click(loadExample) + '>' + esc(l.ui.example.btn) + '</button>' : '') + '</div>') +
-        (EXAMPLE && sel.id === EXAMPLE.question && polished && polished === EXAMPLE.polished[state.lang].trim() ? '<p class="s13 muted" style="margin:0">' + esc(l.ui.example.note(EXAMPLE.date)) + '</p>' : '') +
-        (POLISH_AI.error && POLISH_AI.for === sel.id ? '<p class="s13 warn" style="margin:0">' + esc(POLISH_AI.error) + '</p>' : '') +
-        // A written article reads as an article; the text field opens on "Edit".
-        (polished && !state.polishEdit[sel.id]
-          ? placeholderHint(CORE.mdToHtml(polished)) + '<div class="preview art-read">' + markNotes(CORE.mdToHtml(polished), sel.id, claimsFor(sel.id, polished)) + '</div>' + noteBox(sel.id, CORE.mdToHtml(polished), claimsFor(sel.id, polished)) +
-            '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link s13" ' + click(() => { const m = Object.assign({}, state.polishEdit); m[sel.id] = true; set({ polishEdit: m }); }) + '>' + esc(l.ui.polish.edit) + '</button>'
-          : '<label for="polished-' + esc(sel.id) + '" class="s13" style="font-weight:500">' + esc(l.artPasteLabel) + '</label>' +
-            '<textarea id="polished-' + esc(sel.id) + '" rows="' + (polished ? 16 : 8) + '" placeholder="' + esc(l.artPastePh) + '" ' + attr('input', e => {
-              const m = Object.assign({}, state.polished); m[sel.id] = e.target.value; const f = Object.assign({}, state.factConfirm); delete f[sel.id]; set({ polished: m, factConfirm: f });
-            }) + '>' + esc(state.polished[sel.id] || '') + '</textarea>' +
-            '<div style="display:flex;gap:14px;flex-wrap:wrap">' + (polished ? '<button class="link s13" ' + click(() => { const m = Object.assign({}, state.polishEdit); delete m[sel.id]; set({ polishEdit: m }); }) + '>' + esc(l.ui.polish.read) + '</button>' : '')) +
-        (polished ? '<button class="link s13" ' + click(() => { const m = Object.assign({}, state.polished); delete m[sel.id]; set({ polished: m }); }) + '>' + esc(l.artClear) + '</button>' : '') + '</div></div>' +
-        '<div class="artstep"><h3>' + esc(l.artStep3) + '</h3><p class="s13 muted note-legend">' + esc(l.ui.note.legend) + '</p>' + factBlock + (polished ? claimBlock(sel, composed, polished) : '') + '<div style="display:flex;flex-direction:column;gap:10px">' + checks + '</div>' +
-        '<span class="s13 muted">' + esc(l.artVersion(polished ? 'polished' : 'composed')) + '</span>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-        '<button class="btn sm" ' + (canExport ? '' : 'disabled ') + click(() => copyToClipboard(current, 'artmd')) + '>' + esc(state.copied === 'artmd' ? l.copied : l.artCopyMd) + '</button>' +
-        '<button class="btn sm plain" ' + (canExport ? '' : 'disabled ') + click(() => copyToClipboard(CORE.articleToHtml(current, state.lang), 'arthtml')) + '>' + esc(state.copied === 'arthtml' ? l.copied : l.artCopyHtml) + '</button>' +
-        '</div></div></div>';
-    }
-
-    function markOver(el) {
-      root.querySelectorAll('.over').forEach(x => { if (x !== el) x.classList.remove('over'); });
-      el.classList.add('over');
-    }
-    function clearDrag() { drag = null; root.querySelectorAll('.over').forEach(x => x.classList.remove('over')); }
     function draftItems(blocks) { return blocks.map(b => ({ type: b.type, text: blockText(b) })); }
     function copyToClipboard(text, kind) {
       const done = () => { set({ copied: kind }); toast(L().ui.toastCopied); setTimeout(() => set({ copied: null }), 1500); };
       try { navigator.clipboard.writeText(text).then(done, () => {}); } catch (e) { /* clipboard unavailable */ }
     }
-    function copyDraft(blocks) { copyToClipboard(blocks.map(blockText).join('\n\n'), 'text'); }
-    function copyMarkdown(blocks, title) { copyToClipboard(CORE.toMarkdown(draftItems(blocks), title), 'markdown'); }
-    function copyHtml(blocks, title) { copyToClipboard(CORE.toHtml(draftItems(blocks), title), 'html'); }
 
     // ---------- Focus preservation (see render) ----------
     const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]';
@@ -3125,7 +3079,7 @@
       const actions = [
         { icon: isDark() ? 'sun' : 'moon', label: isDark() ? l.ui.actLight : l.ui.actDark, hint: 'T', run: () => { set({ palette: false }); themeClick(); } },
         { icon: 'globe2', label: l.ui.actLang, hint: state.lang === 'en' ? 'DE' : 'EN', run: () => set({ lang: state.lang === 'en' ? 'de' : 'en', palette: false }) },
-        { icon: 'write', label: l.ui.actWrite, run: () => set({ tab: 'write', writeStep: 1, brief: '', palette: false }) },
+        { icon: 'write', label: l.ui.actWrite, run: () => set({ tab: 'write', palette: false }) },
         mode === 'demo' ? { icon: 'swap', label: l.ui.actOwn, run: () => { state.palette = false; switchToOwn(); } } : { icon: 'swap', label: l.ui.actDemo, run: () => { state.palette = false; switchToDemo(); } },
         mode === 'own' ? { icon: 'library', label: l.ui.actSetup, run: () => { state.palette = false; switchToOwn(); } } : null,
         mode === 'own' ? { icon: 'run', label: l.ui.setup.title, run: openSetup } : null,
@@ -3252,7 +3206,7 @@
       const isFreshOwn = mode === 'own' && !HAS_RUNS && Object.keys(D.demo.results || {}).length === 0;
       const views = {
         overview: isFreshOwn ? viewGettingStarted : viewOverview, questions: viewQuestions, radar: viewRadar, runs: viewRuns, sources: viewSources, website: viewWebsite, impact: viewImpact, library: viewLibrary,
-        write: c => state.writeStep === 1 ? viewWriteBrief(c) : viewStudio(c)
+        write: viewWrite
       };
       document.documentElement.lang = state.lang;
       const fx = state.fx;

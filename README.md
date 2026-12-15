@@ -193,7 +193,7 @@ python3 monitoring/radar.py              # show candidates; `probe --top 5` meas
 
 **In the app (simplest):** *Monitor → Runs*, paste a key for Gemini (free), Claude or ChatGPT, click *Check now*. Answers, status, sources and trend show up in the app and stay in that browser.
 
-**From finding to text:** the Overview lists what stands out (groups that never get you named, answers that read your site but name someone else, competitors you are missing). *Write an answer* opens the studio with what the assistants answer today and can write a first draft as citable blocks; facts the assistant can't know are left as placeholders to fill in. *Report* prints everything as a PDF to hand over. Several companies can sit side by side (Settings), each saved as a backup file if needed.
+**From finding to text:** the Overview lists what stands out (groups that never get you named, answers that read your site but name someone else, competitors you are missing). *Write an answer* opens one screen: tick the blocks the text may use, and the connected assistant writes the text next to them, checked against those blocks; facts it can't know are left as placeholders to fill in. *Report* prints everything as a PDF to hand over. Several companies can sit side by side (Settings), each saved as a backup file if needed.
 
 **Radar (looking ahead):** *Monitor → Radar → Scan now* asks the connected assistant for a horizon scan: questions customers will start asking, sorted into *act now*, *prepare* and *watch* on a trend radar, each with its driver of change and a sign that it is starting. *Track* adds one to your checks. See [docs/QUESTION_RADAR.md](docs/QUESTION_RADAR.md).
 
