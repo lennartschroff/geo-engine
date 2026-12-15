@@ -28,3 +28,17 @@ test('text functions return text', () => {
     assert.equal(typeof S[l].missingShort(1, 2), 'string');
   });
 });
+
+test('every explain-mode key used in the app has a text', () => {
+  const S = window.makeStrings('Acme');
+  const code = require('fs').readFileSync(require('path').join(__dirname, '../app/app.js'), 'utf8');
+  const keys = new Set([...code.matchAll(/data-x="([\w.]+)"/g)].map(m => m[1]));
+  ['overview', 'questions', 'radar', 'runs', 'sources', 'impact', 'website', 'write', 'library'].forEach(t => keys.add('tab.' + t));
+  ['cited', 'mentioned', 'absent', 'notrun', 'inactive'].forEach(k => keys.add('st.' + k));
+  ['statement', 'definition', 'figure', 'case', 'quote', 'faq'].forEach(t => keys.add('type.' + t));
+  ['now', 'next', 'later'].forEach(h => keys.add('hz.' + h));
+  ['en', 'de'].forEach(l => {
+    const missing = [...keys].filter(k => !Array.isArray(S[l].x[k]) || S[l].x[k].length !== 2);
+    assert.deepEqual(missing, [], l);
+  });
+});
