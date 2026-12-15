@@ -2953,6 +2953,16 @@
         '<option value="+">+ ' + esc(C.add) + '</option></select>';
     }
     function themeClick() { const t = toggleTheme(); render(); toast(L().ui.toastTheme(t)); }
+    // The menu button opens the sidebar as a drawer on small screens and
+    // hides or shows it on wide ones (remembered), so it always does something.
+    let navHidden = false;
+    try { navHidden = window.localStorage.getItem('geo-engine:nav-hidden') === '1'; } catch (e) { /* storage unavailable */ }
+    function toggleNav() {
+      if (window.matchMedia('(max-width: 999px)').matches) { set({ navOpen: !state.navOpen }); return; }
+      navHidden = !navHidden;
+      try { window.localStorage.setItem('geo-engine:nav-hidden', navHidden ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+      render();
+    }
     function openPalette() { set({ palette: true, palQuery: '', palSel: 0, help: false, navOpen: false, fx: 'palette' }); }
     function sideSetup() {
       const S = L().ui.setup;
@@ -3270,17 +3280,17 @@
         '<div class="side-foot">' + sideSetup() + companySwitch() + modeSwitch +
         '<button class="side-hint" ' + click(() => set({ help: true, fx: 'help' })) + '>' + ic('keyboard', 15) + '<span>' + esc(l.ui.shortcuts) + '</span><span class="kbd" style="margin-left:auto">?</span></button></div></aside>';
       const topbar = '<header class="topbar">' +
-        '<button class="icon-btn menu-btn" aria-label="' + esc(l.ui.menu) + '" aria-controls="sidenav" aria-expanded="' + state.navOpen + '" ' + click(() => set({ navOpen: !state.navOpen })) + '>' + ic('menu', 18) + '</button>' +
+        '<button class="icon-btn menu-btn" aria-label="' + esc(l.ui.menu) + '" aria-controls="sidenav" aria-expanded="' + (window.matchMedia('(max-width: 999px)').matches ? state.navOpen : !navHidden) + '" ' + click(toggleNav) + '>' + ic('menu', 18) + '</button>' +
         '<div class="crumbs">' + (curGroup ? '<span class="crumb-group">' + esc(l.groups[curGroup]) + '</span><span class="crumb-group">' + ic('chevron', 13) + '</span>' : '') + '<b>' + esc(l.tabs[state.tab]) + '</b></div>' +
         '<div class="right">' + (navigator.onLine === false ? '<span class="offline-pill" data-tt="' + esc(l.ui.offlineTip) + '">' + esc(l.ui.offline) + '</span>' : '') + focusSwitch() + langSwitch +
         '<button class="icon-btn" aria-label="' + esc(themeLabel) + '" data-tt="' + esc(themeLabel + ' (T)') + '" ' + click(themeClick) + '>' + ic(isDark() ? 'sun' : 'moon', 17) + '</button>' +
         '<button class="icon-btn" aria-label="' + esc(l.ui.search) + '" data-tt="' + esc(l.ui.search + ' (' + MOD + 'K)') + '" ' + click(openPalette) + '>' + ic('search', 17) + '</button></div></header>';
       root.innerHTML =
         '<a class="skip" href="#main">' + esc(state.lang === 'de' ? 'Zum Inhalt springen' : 'Skip to content') + '</a>' +
-        '<div class="shell' + (state.navOpen ? ' nav-open' : '') + '">' + sidebar +
+        '<div class="shell' + (state.navOpen ? ' nav-open' : '') + (navHidden ? ' nav-hidden' : '') + '">' + sidebar +
         '<div class="content">' + topbar +
         '<main id="main" tabindex="-1"><div' + (fx === 'page' ? ' class="page-in"' : '') + '>' + focusBar() + withH1(views[state.tab](ctx), l.tabs[state.tab]) + '</div></main></div></div>' +
-        (state.navOpen ? '<div class="scrim" style="z-index:64" ' + click(() => set({ navOpen: false })) + '></div>' : '') +
+        (state.navOpen ? '<div class="scrim nav-scrim" ' + click(() => set({ navOpen: false })) + '></div>' : '') +
         overlays(fx);
 
       // A freshly opened overlay takes focus; otherwise keep it where it was.

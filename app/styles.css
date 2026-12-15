@@ -219,7 +219,6 @@ button, .bar-t > div, .track > div, .dropzone, .nav-item, .row, .pal-item, .heat
 .crumbs b { color: var(--fg); font-weight: 500; }
 .crumbs svg { color: var(--graphic); }
 .topbar .right { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-.menu-btn { display: none; }
 .icon-btn {
   display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent;
   border-radius: var(--radius); background: none; color: var(--muted);
@@ -491,6 +490,12 @@ label { font-size: 13px; font-weight: 500; }
 /* 9. Overlays -------------------------------------------------------------- */
 .scrim { position: fixed; inset: 0; z-index: 60; background: var(--scrim); }
 .scrim.enter { animation: fade .18s ease; }
+.nav-scrim { z-index: 64; }
+@media (min-width: 1000px) {
+  .nav-scrim { display: none; }
+  .shell.nav-hidden { grid-template-columns: minmax(0, 1fr); }
+  .shell.nav-hidden .side { display: none; }
+}
 @keyframes fade { from { opacity: 0; } }
 .drawer {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; display: flex; flex-direction: column; width: min(560px, 100vw);
@@ -710,7 +715,6 @@ mark.m-comp { background: color-mix(in srgb, var(--viz-2) 22%, transparent); }
     transition: transform .25s var(--ease); box-shadow: var(--shadow-lg);
   }
   .shell.nav-open .side { transform: none; }
-  .menu-btn { display: inline-grid; }
   .topbar { padding: 0 16px; }
   main { padding: 20px 16px 64px; }
 }
