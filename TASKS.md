@@ -525,6 +525,13 @@ every user brings their own API key for anything that costs money, never yours.*
   per question (deduplicated, counted), show them under "Answers" on Questions, and hand the top
   ones to the writing brief as phrases to cover (brief change only with `eval_writing.js` before
   and after). No extra API calls. — *S–M*
+- [ ] **D10.** Tone of each mention (idea 2026-12-15). Today a mention counts the same whether the
+  answer recommends the brand or warns against it. Classify each answer that names the brand (and
+  each competitor) as positive / neutral / mixed / negative, with the sentence it rests on as proof.
+  Cheapest path: one batched call per weekly run with the cheapest model that measurably works
+  (Gemini Flash-Lite first), only for answers with a mention. Measure first: hand-label about 30
+  answers, compare, and show the cost estimate before switching it on. Show on Questions and in
+  the report; mirror in `app/monitor.js`. — *M*
 
 ---
 
