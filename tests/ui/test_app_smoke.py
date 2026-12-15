@@ -168,7 +168,9 @@ def test_write_ticks_blocks_and_counts_them(browser, base_url):
         page.locator(".nav-item").nth(7).click()  # Write
         ticked = page.locator(".wblock input:checked").count()
         assert ticked >= 1
-        page.locator(".wblock input:checked").first.uncheck()
+        box = page.locator(".wblock input:checked").first.get_attribute("id")
+        page.locator(f"[id='{box}']").click()  # by id: after the re-render, :checked would match the next box
+        page.wait_for_function(f"!document.getElementById({json.dumps(box)}).checked")
         assert page.locator(".wblock input:checked").count() == ticked - 1
         assert f"{ticked - 1} ticked" in page.locator(".wcol-h").first.inner_text()
         assert not errors, "\n".join(errors)
