@@ -508,7 +508,7 @@ every user brings their own API key for anything that costs money, never yours.*
   topic, edit, accept/reject); accepted blocks keep their source file name. Word/PDF via
   `scripts/extract_text.py` (.docx stdlib; .pdf needs optional `pypdf`, not installed
   here -- PDF path is tested against a mocked pypdf only).
-- [ ] **D8.** llms.txt and Organization JSON-LD generator (idea 2026-12-15). The audit already
+- [x] **D8.** llms.txt and Organization JSON-LD generator (idea 2026-12-15). The audit already
   flags a missing `llms.txt` and missing Organization schema (`audit_findings.py`), but the app
   only says what is wrong. Next to those findings on Website: "Create it" builds a ready-to-paste
   file from what the app already knows (brand profile, key questions, library blocks, page URLs),
