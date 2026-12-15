@@ -543,6 +543,13 @@ every user brings their own API key for anything that costs money, never yours.*
   the proof that our work moved something. In the app: "Save as baseline" and a comparison view on
   Website; on the developer path `audit_crawl.py --compare baseline.json`. Later, optional: the same
   comparison as a GitHub Action that comments on a pull request. — *M*
+- [ ] **D13.** Test research-backed writing rules (idea 2026-12-15). Wu et al., "What Generative
+  Search Engines Like and How to Optimize Web Content Cooperatively" (ICLR 2026,
+  arXiv:2510.11438) extract per-engine content preferences by comparing cited and uncited documents.
+  Read the paper's rules, pick those our brief doesn't cover yet, and try them as a brief variant
+  with `node scripts/eval_writing.js` (cheap default, about $0.10 a run); keep only what measurably
+  helps without hurting facts. Cite the paper, copy no code or rule text without checking its
+  license first. Later, optional: derive our own rules from our cited vs. uncited sources. — *M*
 
 ---
 
