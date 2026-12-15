@@ -902,7 +902,6 @@
     // ---------- Helpers ----------
     const overlaps = CORE.overlaps;
     const pct = CORE.pct;
-    const kwHit = CORE.kwHit;
     const DEFAULT_Q = (QUESTIONS[0] && QUESTIONS[0].id) || 'q1';
     const DEFAULT_CAT = (CATS[0] && CATS[0].id) || 'general';
 
@@ -1002,17 +1001,13 @@
     function catStats(catId) {
       const qs = allQ().filter(q => isCounted(q) && q.tags.indexOf(catId) !== -1);
       const gapQs = qs.filter(isGap).sort((a, b) => (b.key - a.key) || (absentCount(b) - absentCount(a)));
-      let answers = 0, absent = 0, hits = 0, weight = 0;
+      let answers = 0, hits = 0;
       qs.forEach(q => ENGINES.forEach(e => {
         const k = status(q, e.id).k;
         if (k === 'absent' || isHit(k)) answers++;
-        if (k === 'absent') absent++;
         if (isHit(k)) hits++;
       }));
-      gapQs.forEach(q => { weight += absentCount(q) * (q.key ? 2 : 1); });
-      const blocks = allBlocksList().filter(b => b.tags.indexOf(catId) !== -1);
-      const missing = TYPES.filter(t => !blocks.some(b => b.type === t));
-      return { qs, gapQs, answers, absent, hits, weight, blocks, missing, keyGaps: gapQs.filter(q => q.key).length };
+      return { qs, gapQs, answers, hits };
     }
 
     const scoreDraft = CORE.scoreDraft;
@@ -3205,8 +3200,7 @@
       const ctx = {
         // Only engines that answered count (one never asked isn't "absent").
         kpis, nowPct: pct(totalHits, keyQs.length * Math.max(1, ENGINES.filter(e => keyQs.some(q => q.r && q.r[e.id][0] !== 'notrun')).length)),
-        gapQs: activeQs.filter(isGap), fullGapCount: activeQs.filter(isFullGap).length,
-        ranked: CATS.map(c => ({ c, st: catStats(c.id) })).sort((a, b) => b.st.weight - a.st.weight)
+        gapQs: activeQs.filter(isGap), fullGapCount: activeQs.filter(isFullGap).length
       };
 
       // No answers yet (website results or blocks don't count): the checklist,
