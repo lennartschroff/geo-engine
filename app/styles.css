@@ -694,6 +694,7 @@ mark.m-comp { background: color-mix(in srgb, var(--viz-2) 22%, transparent); }
   .g-main { grid-template-columns: minmax(0, 1fr); }
   .wgrid { grid-template-columns: minmax(0, 1fr); }
   .wtext { position: static; max-height: none; }
+  .wlist { max-height: none; }
 }
 @media (max-width: 999px) {
   .shell { display: block; }
@@ -1058,3 +1059,14 @@ details.more > summary > svg { color: var(--muted); transition: transform .15s e
 details.more[open] > summary > svg { transform: rotate(180deg); }
 details.more[open] > summary { margin-bottom: 16px; }
 details.more > :not(summary) + :not(summary) { margin-top: 16px; }
+
+/* Phones: the top bar keeps menu, focus, language, explain and search; the
+   page name is in the menu and the theme in search (T). */
+@media (max-width: 560px) {
+  .topbar { gap: 6px; padding: 0 10px; }
+  .topbar .crumbs, .topbar .theme-btn { display: none; }
+  .topbar .focus-sw select { max-width: 112px; }
+  .nba-item { flex-wrap: wrap; }
+  .nba-item .t { flex-basis: calc(100% - 40px); }
+  .nba-item .t .link { white-space: normal !important; }
+}

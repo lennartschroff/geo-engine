@@ -3262,7 +3262,7 @@
         '<div class="crumbs">' + (curGroup ? '<span class="crumb-group">' + esc(l.groups[curGroup]) + '</span><span class="crumb-group">' + ic('chevron', 13) + '</span>' : '') + '<b data-x="tab.' + state.tab + '">' + esc(l.tabs[state.tab]) + '</b></div>' +
         '<div class="right">' + (navigator.onLine === false ? '<span class="offline-pill" data-tt="' + esc(l.ui.offlineTip) + '">' + esc(l.ui.offline) + '</span>' : '') + focusSwitch() + langSwitch +
         '<button class="icon-btn explain-btn' + (EXPLAIN.on ? ' on' : '') + '" aria-pressed="' + EXPLAIN.on + '" aria-label="' + esc(l.explainLabel) + '" data-x="explain" data-tt="' + esc(l.explainLabel + ' (E)') + '" ' + click(toggleExplain) + '>' + ic('help', 17) + '</button>' +
-        '<button class="icon-btn" data-x="theme" aria-label="' + esc(themeLabel) + '" data-tt="' + esc(themeLabel + ' (T)') + '" ' + click(themeClick) + '>' + ic(isDark() ? 'sun' : 'moon', 17) + '</button>' +
+        '<button class="icon-btn theme-btn" data-x="theme" aria-label="' + esc(themeLabel) + '" data-tt="' + esc(themeLabel + ' (T)') + '" ' + click(themeClick) + '>' + ic(isDark() ? 'sun' : 'moon', 17) + '</button>' +
         '<button class="icon-btn" data-x="search" aria-label="' + esc(l.ui.search) + '" data-tt="' + esc(l.ui.search + ' (' + MOD + 'K)') + '" ' + click(openPalette) + '>' + ic('search', 17) + '</button></div></header>';
       root.innerHTML =
         '<a class="skip" href="#main">' + esc(state.lang === 'de' ? 'Zum Inhalt springen' : 'Skip to content') + '</a>' +
