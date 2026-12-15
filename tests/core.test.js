@@ -752,3 +752,45 @@ describe('methodFacts', () => {
     assert.deepEqual(CORE.methodFacts(undefined, []), []);
   });
 });
+
+describe('files for assistants', () => {
+  test('Organization JSON-LD uses known facts and marks the rest as placeholders', () => {
+    const html = CORE.buildOrgJsonLd({ name: 'Acme GmbH', url: 'acme.example/', description: 'Acme repairs roofs in Ulm.', where: 'Ulm', topics: ['Roofs'] }, 'en');
+    const json = JSON.parse(html.replace(/^<script[^>]*>\n/, '').replace(/\n<\/script>$/, ''));
+    assert.equal(json['@type'], 'Organization');
+    assert.equal(json.url, 'https://acme.example');
+    assert.equal(json.address.addressLocality, 'Ulm');
+    assert.deepEqual(json.knowsAbout, ['Roofs']);
+    assert.match(json.logo, /^\[placeholder: logo URL/);
+    assert.match(json.sameAs[0], /^\[placeholder/);
+  });
+  test('Organization JSON-LD invents nothing when nothing is known', () => {
+    const html = CORE.buildOrgJsonLd({}, 'de');
+    const json = JSON.parse(html.replace(/^<script[^>]*>\n/, '').replace(/\n<\/script>$/, ''));
+    ['name', 'url', 'logo', 'description'].forEach(k => assert.match(json[k], /^\[Platzhalter: /));
+    assert.equal(json.description, '[Platzhalter: ein Satz: was die Firma macht und für wen]');
+    assert.equal(json.address, undefined);
+    assert.ok(!html.includes('</script>\n') && html.endsWith('</script>'));
+  });
+  test('a closing script tag in a value cannot end the JSON-LD early', () => {
+    const html = CORE.buildOrgJsonLd({ name: 'x</script><b>' }, 'en');
+    assert.equal(html.match(/<\/script>/g).length, 1);
+  });
+  test('llms.txt: title, summary, products and pages without duplicates', () => {
+    const txt = CORE.buildLlmsTxt({ name: 'Acme', url: 'acme.example', description: 'Roofs in Ulm.',
+      products: [{ title: 'Roof repair', url: 'acme.example/repair' }],
+      pages: [{ title: 'Repair', url: 'https://acme.example/repair' }, { title: 'About [us]', url: 'acme.example/about', note: 'who we are' }] }, 'en');
+    assert.equal(txt.split('\n')[0], '# Acme');
+    assert.equal(txt.split('\n')[2], '> Roofs in Ulm.');
+    assert.match(txt, /## Products and topics\n\n- \[Roof repair\]\(https:\/\/acme\.example\/repair\)/);
+    assert.equal((txt.match(/acme\.example\/repair/g) || []).length, 1);
+    assert.match(txt, /- \[About us\]\(https:\/\/acme\.example\/about\): who we are/);
+    const withSlash = CORE.buildLlmsTxt({ name: 'Acme', pages: [{ title: 'Blog', url: 'acme.example/en/' }] }, 'en');
+    assert.match(withSlash, /\(https:\/\/acme\.example\/en\/\)/);
+  });
+  test('llms.txt without pages leaves a placeholder line', () => {
+    const txt = CORE.buildLlmsTxt({ name: 'Acme', url: 'acme.example' }, 'de');
+    assert.match(txt, /## Wichtige Seiten\n\n- \[Platzhalter: Seitentitel, URL\]/);
+    assert.match(txt, /> \[Platzhalter: /);
+  });
+});

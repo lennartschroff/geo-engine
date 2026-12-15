@@ -880,6 +880,56 @@
     }).sort((a, b) => rank(a.engine) - rank(b.engine) || a.engine.localeCompare(b.engine));
   }
 
+  // ---------- Files for assistants: Organization JSON-LD and llms.txt ----------
+  // Built only from what the app knows about the company; whatever it doesn't
+  // know becomes a [placeholder] to fill in, never a guess.
+  const PH_TEXT = {
+    en: { name: 'company name', url: 'website', logo: 'logo URL', logoAt: u => 'logo URL, e.g. ' + u + '/logo.png', desc: 'one sentence: what the company does and for whom', profile: 'LinkedIn or other profile URL', page: 'page title, URL' },
+    de: { name: 'Firmenname', url: 'Website', logo: 'Logo-URL', logoAt: u => 'Logo-URL, z. B. ' + u + '/logo.png', desc: 'ein Satz: was die Firma macht und für wen', profile: 'LinkedIn- oder anderes Profil (URL)', page: 'Seitentitel, URL' },
+  };
+  const placeholders = lang => {
+    const t = PH_TEXT[lang === 'de' ? 'de' : 'en']; const w = lang === 'de' ? 'Platzhalter' : 'placeholder';
+    const ph = x => '[' + w + ': ' + x + ']';
+    return Object.assign(k => ph(t[k]), { logoAt: u => ph(t.logoAt(u)) });
+  };
+  const pageUrl = d => { const s = String(d || '').trim(); return !s ? '' : /^https?:\/\//i.test(s) ? s : 'https://' + s; };
+  const siteUrl = d => { const s = String(d || '').trim().replace(/\/+$/, ''); return !s ? '' : /^https?:\/\//i.test(s) ? s : 'https://' + s; };
+  function buildOrgJsonLd(o, lang) {
+    const ph = placeholders(lang);
+    const url = siteUrl(o.url);
+    const org = {
+      '@context': 'https://schema.org', '@type': 'Organization',
+      name: o.name || ph('name'),
+      url: url || ph('url'),
+      logo: url ? ph.logoAt(url) : ph('logo'),
+      description: o.description || ph('desc'),
+    };
+    if (o.where) org.address = { '@type': 'PostalAddress', addressLocality: o.where };
+    if (o.topics && o.topics.length) org.knowsAbout = o.topics.slice(0, 12);
+    org.sameAs = (o.profiles && o.profiles.length) ? o.profiles.slice() : [ph('profile')];
+    return '<script type="application/ld+json">\n' + JSON.stringify(org, null, 2).replace(/</g, '\\u003c') + '\n</script>';
+  }
+  // llms.txt as proposed on llmstxt.org: title, a one-line summary in a quote,
+  // then sections of links. A convention, not a standard.
+  function buildLlmsTxt(o, lang) {
+    const ph = placeholders(lang);
+    const H = lang === 'de' ? { products: 'Produkte und Themen', pages: 'Wichtige Seiten' } : { products: 'Products and topics', pages: 'Key pages' };
+    const url = siteUrl(o.url);
+    const clean = t => String(t || '').replace(/[[\]\n]/g, ' ').replace(/\s+/g, ' ').trim();
+    const link = (title, href, note) => '- [' + clean(title) + '](' + href + ')' + (note ? ': ' + clean(note) : '');
+    const seen = new Set();
+    // Duplicates are found without the trailing slash; links keep the URL as given.
+    const uniq = list => (list || []).filter(x => x && x.url && !seen.has(siteUrl(x.url)) && seen.add(siteUrl(x.url)));
+    const products = uniq(o.products);
+    const pages = uniq(o.pages).slice(0, 10);
+    const out = ['# ' + (clean(o.name) || ph('name')), '', '> ' + (clean(o.description) || ph('desc'))];
+    if (products.length) out.push('', '## ' + H.products, '', ...products.map(p => link(p.title, pageUrl(p.url), p.note)));
+    out.push('', '## ' + H.pages, '');
+    if (pages.length) out.push(...pages.map(p => link(p.title, pageUrl(p.url), p.note)));
+    else out.push('- ' + ph('page'));
+    return out.join('\n') + '\n';
+  }
+
   /** Direction of a topic: momentum 0..1 (0.5 = steady), null = no data. */
   const radarTrend = m => m == null ? 'none' : m >= 0.6 ? 'up' : m <= 0.4 ? 'down' : 'flat';
 
@@ -889,6 +939,6 @@
     composeArticle, buildPolishPrompt, buildEditPrompt, editFindings, cleanPolished, buildClaimPrompt, parseClaims, readZipText, styleIssues, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
     parseResult, pct, overlaps, kwHit, scoreDraft, splitFaqText, toFaqJsonLd, toMarkdown, toHtml, htmlEscape,
     QUESTION_TEMPLATES, generateForCategory, generateQuestions, slugify,
-    tokenize, buildCorpusStats, idf, bm25Score, rankByRelevance,
+    tokenize, buildCorpusStats, idf, bm25Score, rankByRelevance, buildOrgJsonLd, buildLlmsTxt,
   };
 });
