@@ -366,8 +366,7 @@
   const ENGINE_LIST = [{ id: 'claude', name: 'Claude' }, { id: 'gpt', name: 'ChatGPT' }, { id: 'gemini', name: 'Gemini' }];
   const KEY_LINKS = { claude: 'https://console.anthropic.com/settings/keys', gemini: 'https://aistudio.google.com/apikey', gpt: 'https://platform.openai.com/api-keys' };
   const DEFAULT_CFG = { claude: { model: 'claude-sonnet-5', max_searches: 1 }, gemini: { model: 'gemini-3.5-flash-lite', grounding: false }, gpt: { model: 'gpt-6.2-sol', reasoning_effort: 'low' } };
-  const MON_INFO = (window.GEO_DATA && window.GEO_DATA.monitoring) || null;
-  const engineCfgOf = id => Object.assign({}, DEFAULT_CFG[id], (MON_INFO && MON_INFO.engines.find(e => e.id === id)) || {});
+  const engineCfgOf = id => Object.assign({}, DEFAULT_CFG[id], (MON && MON.engines.find(e => e.id === id)) || {});
   const uiLang = () => { try { return window.localStorage.getItem('geo-engine:lang') === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } };
   // Prove a key works with one tiny request before storing it.
   async function testKey(id, key) {
@@ -673,7 +672,7 @@
         '<button class="link s13" style="align-self:flex-start" ' + click(() => { OB.products.push({ name: '', page: '' }); renderOnboarding(); const el = document.getElementById('ob-prod-n-' + (OB.products.length - 1)); if (el) el.focus(); }) + '>+ ' + esc(T.prodAdd) + '</button></div>' + err +
         (OB.edit ? '<p class="small" style="color:var(--amber);margin:0">' + esc(T.editNote) + '</p>' : '') +
         nav(T.next, () => obGo(2)) +
-        (IS_LOCAL && !OB.edit ? '<div class="ob-dev">' + (MON_INFO && MON_INFO.target ? '<button class="link s13" ' + click(() => { OB = null; useTarget(); }) + '>' + esc(T.devTarget) + '</button>' : '') +
+        (IS_LOCAL && !OB.edit ? '<div class="ob-dev">' + (MON && MON.target ? '<button class="link s13" ' + click(() => { OB = null; useTarget(); }) + '>' + esc(T.devTarget) + '</button>' : '') +
           '<label for="ob-export" class="link s13" style="cursor:pointer">' + esc(T.devExport) + '</label><input id="ob-export" type="file" accept="application/json,.json" class="sr" ' + attr('change', loadExportSetup) + '></div>' : '') + '</div>';
     } else if (OB.step === 2) {
       const con = connectedIds();
@@ -2242,9 +2241,7 @@
     const withH1 = (html, title) => html.indexOf('<h1') === -1 ? '<h1 class="sr">' + esc(title) + '</h1>' + html : html;
 
     // ---------- Checking: ask the assistants from this browser ----------
-    const KEY_LINKS = { claude: 'https://console.anthropic.com/settings/keys', gemini: 'https://aistudio.google.com/apikey', gpt: 'https://platform.openai.com/api-keys' };
-    const DEFAULT_CFG = { claude: { model: 'claude-sonnet-5', max_searches: 1 }, gemini: { model: 'gemini-3.5-flash-lite', grounding: false }, gpt: { model: 'gpt-6.2-sol', reasoning_effort: 'low' } };
-    const engineCfg = id => Object.assign({}, DEFAULT_CFG[id], (MON && MON.engines.find(e => e.id === id)) || {});
+    const engineCfg = engineCfgOf;
     const engineName = id => (ENGINES.find(e => e.id === id) || { name: id }).name;
     const connected = () => ENGINES.filter(e => KEYS[e.id]);
     const ownCompetitors = () => (own && (own.competitors || (own.demo && own.demo.competitors))) || [];
