@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How do I measure share of voice in AI answers? · GEO Engine</title>
+  <meta name="description" content="Share of voice in AI answers is your brand's mentions divided by all mentions of your brand and a fixed list of competitors, counted once per answer, over a fixed set of questions. How to measure it, with a worked example.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <link rel="alternate" hreflang="de" href="share-of-voice-in-ki-antworten-messen.html">
+  <link rel="stylesheet" href="guide.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "How do I measure share of voice in AI answers?",
+        "inLanguage": "en",
+        "datePublished": "2026-12-14",
+        "dateModified": "2026-12-14",
+        "publisher": { "@type": "Organization", "name": "GEO Engine", "url": "https://lennartschroff.github.io/geo-engine/" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "What is the difference between share of voice and mention rate?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Mention rate is the share of all answers that name your brand. Share of voice is your share of all brand mentions in those answers, counting only your brand and the competitors on your list. A brand can have a high share of voice and a low mention rate when most answers name no brand at all." } },
+          { "@type": "Question", "name": "How many answers do I need?",
+            "acceptedAnswer": { "@type": "Answer", "text": "More than most people expect. With 15 answers per assistant, a measured mention rate of 0 still leaves a 95% range of 0 to 20%. Ask each question every week, add rephrased versions, and compare weeks only when their ranges do not overlap." } },
+          { "@type": "Question", "name": "Can I measure share of voice for free?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. GEO Engine is open source under the MIT licence and runs in the browser. With Gemini's free API key a check costs nothing; Claude and ChatGPT need your own API key and cost a few cents per question." } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+<main>
+  <header><a href="../">GEO Engine</a><nav><a href="share-of-voice-in-ki-antworten-messen.html" hreflang="de">Deutsch</a></nav></header>
+  <article>
+    <h1>How do I measure share of voice in AI answers?</h1>
+    <p class="meta">Updated 14 December 2026</p>
+    <p class="answer"><strong>Short answer:</strong> share of voice in AI answers is your brand's mentions divided by all mentions of your brand and a fixed list of competitors, with each brand counted at most once per answer. Ask ChatGPT, Claude and Gemini the same set of customer questions every week, count who is named in each answer, and report the result per assistant and per topic next to your mention rate.</p>
+
+    <h2>The formula</h2>
+    <p><strong>Share of voice = answers that name your brand ÷ (answers that name your brand + answers that name each competitor) × 100.</strong> An answer that names you and two competitors adds 1 to the top and 3 to the bottom. Counting once per answer keeps a long list that repeats one name from counting several times. Brands that are not on your list are not counted, so the number always depends on the list you chose.</p>
+
+    <h2>How to measure it, step by step</h2>
+    <ol>
+      <li><strong>Fix the questions.</strong> Write down the questions customers ask before they choose a provider, without your brand name in them. Keep the set the same from week to week, otherwise the trend measures a different set.</li>
+      <li><strong>Fix the competitor list.</strong> Write down the competitors and the spellings the assistants use. GEO Engine also lists names that come up in several answers but are not on your list, so the list does not quietly miss a new rival.</li>
+      <li><strong>Ask every assistant, more than once.</strong> Answers change between runs. GEO Engine can ask each question in one rephrased version as well, and its weekly check can run on GitHub Actions without anyone opening the app.</li>
+      <li><strong>Count names, not impressions.</strong> Match brand names as whole words, case-insensitive, with hyphens and spaces treated alike, so "Contoso-AI" and "Contoso AI" count the same. Check flagged mentions by reading the answer: a generic brand name can match by accident.</li>
+      <li><strong>Report per assistant and per topic.</strong> One blended number hides that one assistant may name you and another never does. GEO Engine shows share of voice by topic on the Sources screen and the status per assistant on Questions.</li>
+      <li><strong>Report mention rate next to it.</strong> Mention rate is the share of all answers that name you, including answers that name no brand. Share of voice says how big your slice is; mention rate says how often anyone hears your name.</li>
+      <li><strong>Treat small samples as ranges.</strong> GEO Engine shows the weekly mention rate with a 95% Wilson interval and calls a change clear only when the ranges of two weeks do not overlap.</li>
+    </ol>
+
+    <h2>What the number does not tell you</h2>
+    <p>Answers through an API can differ from what the ChatGPT, Claude or Gemini apps show, because the apps add their own settings and personalisation. Share of voice also does not say whether an assistant describes you correctly, or whether it links your website. Read the answers, and track citations (named with a link) separately from mentions (named without a link).</p>
+
+    <h2>Example: GEO Engine measuring itself</h2>
+    <p>GEO Engine monitors 15 key questions about itself in English and German, with six other tools on its competitor list. On 14 December 2026, Claude, ChatGPT and Gemini gave 45 answers. 11 of them named at least one tool on the list, for 21 mentions in total. GEO Engine was named in none, so its share of voice was 0%.</p>
+    <p>The most-named tool, Otterly, appeared in 9 answers: 9 of 21 mentions, a share of voice of 43%. Its mention rate was 9 of 45 answers, or 20%, because 34 answers named none of the listed tools. The same data gives two very different numbers, which is why both belong in a report. With 15 answers per assistant that week, GEO Engine's mention rate of 0 still has a 95% range of 0 to 20% for each assistant.</p>
+
+    <h2>FAQ</h2>
+    <dl class="faq">
+      <dt>What is the difference between share of voice and mention rate?</dt>
+      <dd>Mention rate is the share of all answers that name your brand. Share of voice is your share of all brand mentions in those answers, counting only your brand and the competitors on your list. A brand can have a high share of voice and a low mention rate when most answers name no brand at all.</dd>
+      <dt>How many answers do I need?</dt>
+      <dd>More than most people expect. With 15 answers per assistant, a measured mention rate of 0 still leaves a 95% range of 0 to 20%. Ask each question every week, add rephrased versions, and compare weeks only when their ranges do not overlap.</dd>
+      <dt>Can I measure share of voice for free?</dt>
+      <dd>Yes. GEO Engine is open source under the MIT licence and runs in the browser. With Gemini's free API key a check costs nothing; Claude and ChatGPT need your own API key and cost a few cents per question.</dd>
+    </dl>
+
+    <p>Related: <a href="check-if-chatgpt-mentions-your-brand.html">How can I check if ChatGPT mentions my brand?</a></p>
+    <p><a class="cta" href="../">Measure your share of voice with GEO Engine</a></p>
+  </article>
+</main>
+</body>
+</html>
