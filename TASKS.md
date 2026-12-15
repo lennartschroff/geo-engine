@@ -532,6 +532,11 @@ every user brings their own API key for anything that costs money, never yours.*
   (Gemini Flash-Lite first), only for answers with a mention. Measure first: hand-label about 30
   answers, compare, and show the cost estimate before switching it on. Show on Questions and in
   the report; mirror in `app/monitor.js`. — *M*
+- [ ] **D11.** Warn when two weeks aren't comparable (idea 2026-12-15). A trend misleads when the
+  key questions changed in between, an assistant failed or was switched off, or the model changed.
+  The export records per week which questions, assistants and models were used; Impact and the
+  report then say so next to the chart ("3 key questions changed since week 49") and compare only
+  the overlapping questions by default. — *S*
 
 ---
 
