@@ -1017,7 +1017,7 @@
 
     // ---------- Render helpers ----------
     const tabBtn = (label, on_, fn) => '<button class="tab' + (on_ ? ' on' : '') + '"' + (on_ ? ' aria-current="page"' : '') + ' ' + click(fn) + '>' + esc(label) + '</button>';
-    const stat = (n, l, color, big) => '<div class="stat"><span class="n' + (big ? ' big' : '') + '"' + (color ? ' style="color:' + color + '"' : '') + '>' + esc(n) + '</span><span class="l">' + esc(l) + '</span></div>';
+    const stat = (n, l, color, big, x) => '<div class="stat"' + (x ? ' data-x="' + x + '"' : '') + '><span class="n' + (big ? ' big' : '') + '"' + (color ? ' style="color:' + color + '"' : '') + '>' + esc(n) + '</span><span class="l">' + esc(l) + '</span></div>';
     const track = (w, color) => '<div class="track"><div style="width:' + Math.max(0, Math.min(100, w)) + '%;' + (color ? 'background:' + color : '') + '"></div></div>';
     // Shown instead of a bare "no rows" message when you're set up with your own
     // brand but haven't run the local step that fills this tab yet — points at
@@ -1356,10 +1356,10 @@
             '<span class="num s13' + (p.named ? '' : ' warn') + '" style="white-space:nowrap">' + esc(U.insOf(p.named, p.asked)) + '</span></button>';
         }).join('') + '</div></div>' : '';
       const S = INS.site;
-      const site = S.cited && S.questions.length ? '<div class="panel"><div class="panel-h"><div><h2>' + esc(U.insSiteTitle) + '</h2><span class="sub">' + esc(U.insSiteSub) + '</span></div></div>' +
+      const site = S.cited && S.questions.length ? '<div class="panel"><div class="panel-h"><div><h2 data-x="site">' + esc(U.insSiteTitle) + '</h2><span class="sub">' + esc(U.insSiteSub) + '</span></div></div>' +
         '<div class="panel-b" style="display:flex;flex-direction:column;gap:10px"><p class="s14" style="margin:0">' + esc(U.insSiteText(BRAND.domain, S.cited, S.named, BRAND.short)) + '</p>' +
         '<div style="display:flex;flex-direction:column;gap:2px">' + S.questions.slice(0, 4).map(id => { const q = allQ().find(x => x.id === id); return q ? '<button class="link s13" style="text-align:left" ' + click(() => openQuestion(id)) + '>' + esc(q.text) + '</button>' : ''; }).join('') + '</div></div></div>' : '';
-      const missed = mode === 'own' && INS.missed.length ? '<div class="panel"><div class="panel-h"><div><h2>' + esc(U.insMissedTitle) + '</h2><span class="sub">' + esc(U.insMissedSub) + '</span></div></div><div>' +
+      const missed = mode === 'own' && INS.missed.length ? '<div class="panel"><div class="panel-h"><div><h2 data-x="missed">' + esc(U.insMissedTitle) + '</h2><span class="sub">' + esc(U.insMissedSub) + '</span></div></div><div>' +
         INS.missed.slice(0, 5).map(c => '<div class="row ins-row" style="cursor:default"><span class="ins-name"><b>' + esc(c.name) + '</b><span class="small muted">' + esc(U.insMissedIn(c.answers)) + '</span></span><span></span>' +
           '<button class="btn sm plain" ' + click(() => addCompetitor(c.name)) + '>+ ' + esc(U.insAdd) + '</button></div>').join('') + '</div></div>' : '';
       if (!persona && !site && !missed) return '';
@@ -1419,14 +1419,14 @@
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.questions) + '</h1><p>' + esc(l.questionsSub(QUESTIONS.filter(q => q.key).length)) + '</p></div></div>' +
         '<div class="toolbar">' +
         '<div class="search">' + ic('search', 15) + '<label for="q-filter" class="sr">' + esc(l.ui.filterQ) + '</label><input id="q-filter" data-filter type="search" placeholder="' + esc(l.ui.filterQ) + '" value="' + esc(state.qSearch) + '" ' + attr('input', e => set({ qSearch: e.target.value, qSel: -1 })) + '></div>' +
-        '<div class="seg" role="group" aria-label="Scope">' + scopes + '</div>' +
+        '<div class="seg" role="group" aria-label="Scope" data-x="scope">' + scopes + '</div>' +
         '<label for="q-topic" class="sr">' + esc(l.topicLabel) + '</label><select id="q-topic" ' + attr('change', e => set({ qTopic: e.target.value, qSel: -1 })) + '>' + topicOpts + '</select>' +
         (PERSONAS.length ? '<label for="q-persona" class="sr">' + esc(l.ui.personaLabel) + '</label><select id="q-persona" ' + attr('change', e => set({ qPersona: e.target.value, qSel: -1 })) + '>' +
           '<option value="all">' + esc(l.ui.allPersonas) + '</option>' + PERSONAS.map(p => '<option value="' + esc(p.id) + '"' + (state.qPersona === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select>' : '') +
-        '<button class="toggle' + (state.onlyGaps ? ' on' : '') + '" aria-pressed="' + state.onlyGaps + '" ' + click(() => set({ onlyGaps: !state.onlyGaps, qSel: -1 })) + '>' + esc(l.onlyGaps) + '</button>' +
+        '<button class="toggle' + (state.onlyGaps ? ' on' : '') + '" data-x="onlyGaps" aria-pressed="' + state.onlyGaps + '" ' + click(() => set({ onlyGaps: !state.onlyGaps, qSel: -1 })) + '>' + esc(l.onlyGaps) + '</button>' +
         '<span class="count-note">' + esc(l.ui.shown(rows.length, scoped.length)) + '</span></div>' +
         '<div class="table-wrap"><div class="scroll"><div style="min-width:820px">' +
-        '<div class="qgrid h thead"><span></span>' + sortBtn('text', l.ui.colQuestion) + ENGINES.map(e => sortBtn(e.id, e.name)).join('') + '<span style="text-align:right">' + sortBtn('cov', l.ui.colCoverage) + '</span></div>' +
+        '<div class="qgrid h thead"><span></span>' + sortBtn('text', l.ui.colQuestion) + ENGINES.map(e => sortBtn(e.id, e.name)).join('') + '<span style="text-align:right" data-x="coverage">' + sortBtn('cov', l.ui.colCoverage) + '</span></div>' +
         (rows.length ? body : empty) + '</div></div></div>' +
         '<div class="legend">' +
         ['cited', 'mentioned', 'absent'].map(k => '<span>' + chip({ k }, true) + esc(l.dot[k]) + '</span>').join('') +
@@ -1538,8 +1538,8 @@
       const kindRows = Object.keys(byKind).sort((a, b) => byKind[b] - byKind[a]).map(k => ({ label: l.kinds[k] || k, value: pct(byKind[k], totalCites), tip: (l.kinds[k] || k) + ': ' + byKind[k] }));
       const yes = S.filter(c => c.present === true).length, no = S.filter(c => c.present === false).length;
       const panels = S.length ? '<div class="grid g-main">' +
-        '<div class="panel"><div class="panel-h"><h2>' + esc(l.ui.srcKinds) + '</h2><span class="sub">' + esc(l.colCites) + '</span></div><div class="panel-b" style="padding-top:6px;padding-bottom:6px">' + CH.barList(kindRows) + '</div></div>' +
-        '<div class="panel"><div class="panel-h"><h2>' + esc(l.ui.srcPresence) + '</h2></div><div class="panel-b" style="display:flex;align-items:center;gap:20px">' +
+        '<div class="panel"><div class="panel-h"><h2 data-x="srcKinds">' + esc(l.ui.srcKinds) + '</h2><span class="sub">' + esc(l.colCites) + '</span></div><div class="panel-b" style="padding-top:6px;padding-bottom:6px">' + CH.barList(kindRows) + '</div></div>' +
+        '<div class="panel"><div class="panel-h"><h2 data-x="srcPresence">' + esc(l.ui.srcPresence) + '</h2></div><div class="panel-b" style="display:flex;align-items:center;gap:20px">' +
         CH.ring(pct(yes, S.length), { size: 96, stroke: 10, label: l.ui.srcPresence }) +
         '<div style="display:flex;flex-direction:column;gap:8px;font-size:13px">' +
         '<span style="display:flex;gap:8px;align-items:center"><span class="swatch" style="background:var(--st-cited)"></span>' + esc(l.srcStatYes) + ' <b class="num">' + yes + '</b></span>' +
@@ -1547,7 +1547,7 @@
         '<button class="btn sm outline" style="align-self:flex-start;margin-top:4px" ' + click(() => set({ srcFilter: 'targets' })) + '>' + esc(l.srcOnlyTargets) + ic('arrow', 14) + '</button></div></div></div></div>' : '';
       const empty = '<div class="empty">' + ic('search', 22) + '<b>' + esc(l.ui.noMatch) + '</b><button class="btn sm plain" ' + click(() => set({ srcSearch: '', srcFilter: 'all' })) + '>' + esc(l.ui.clear) + '</button></div>';
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.sources) + '</h1><p>' + esc(l.srcSub) + '</p></div></div>' +
-        '<div class="kpis">' + stat(S.length, l.srcStatTotal) + stat(yes, l.srcStatYes, 'var(--accent)') + stat(no, l.srcStatTargets, 'var(--warn)') + '</div>' +
+        '<div class="kpis">' + stat(S.length, l.srcStatTotal, '', false, 'srcTotal') + stat(yes, l.srcStatYes, 'var(--accent)', false, 'srcYes') + stat(no, l.srcStatTargets, 'var(--warn)', false, 'srcTargets') + '</div>' +
         panels + gapsPanel() +
         (S.length ? '<div class="toolbar"><div class="search">' + ic('search', 15) + '<label for="src-filter" class="sr">' + esc(l.ui.filterSrc) + '</label><input id="src-filter" data-filter type="search" placeholder="' + esc(l.ui.filterSrc) + '" value="' + esc(state.srcSearch) + '" ' + attr('input', e => set({ srcSearch: e.target.value })) + '></div>' +
           '<div class="seg" role="group">' + [['all', l.srcAll, S.length], ['targets', l.srcOnlyTargets, no]].map(f => '<button class="' + (state.srcFilter === f[0] ? 'on' : '') + '" aria-pressed="' + (state.srcFilter === f[0]) + '" ' + click(() => set({ srcFilter: f[0] })) + '>' + esc(f[1]) + '<span class="c">' + f[2] + '</span></button>').join('') + '</div>' +
@@ -1643,9 +1643,9 @@
       const avg = P.length ? Math.round(P.reduce((x, g) => x + g.score, 0) / P.length) : 0;
       const doneN = A.filter(a => state.auditDone[a.id]).length;
       const panels = (P.length || A.length) ? '<div class="grid g-2">' +
-        (P.length ? '<div class="panel"><div class="panel-h"><h2>' + esc(l.ui.webDist) + '</h2><span class="sub">' + esc(l.webStatAvg) + ': ' + avg + '</span></div><div class="panel-b">' +
+        (P.length ? '<div class="panel"><div class="panel-h"><h2 data-x="webDist">' + esc(l.ui.webDist) + '</h2><span class="sub">' + esc(l.webStatAvg) + ': ' + avg + '</span></div><div class="panel-b">' +
           CH.histogram(P.map(g => g.score), { h: 110, tip: (lo, hi, n) => l.ui.webDistTip(lo, hi, n) }) + '</div></div>' : '') +
-        (A.length ? '<div class="panel"><div class="panel-h"><h2>' + esc(l.ui.webProgress) + '</h2></div><div class="panel-b" style="display:flex;align-items:center;gap:20px">' +
+        (A.length ? '<div class="panel"><div class="panel-h"><h2 data-x="webProgress">' + esc(l.ui.webProgress) + '</h2></div><div class="panel-b" style="display:flex;align-items:center;gap:20px">' +
           CH.ring(pct(doneN, A.length), { size: 96, stroke: 10, color: 'var(--fg)', label: l.ui.webProgress }) +
           '<div style="display:flex;flex-direction:column;gap:6px;font-size:13px"><span><b class="num">' + doneN + '</b> / ' + A.length + ' ' + esc(l.webStatDone) + '</span>' +
           ['high', 'mid', 'low'].map(pr => { const n = A.filter(a => a.priority === pr && !state.auditDone[a.id]).length; return n ? '<span style="display:flex;align-items:center;gap:8px"><span class="badge" style="background:' + prioCol[pr][0] + ';color:' + prioCol[pr][1] + '">' + esc(l.prio[pr]) + '</span><span class="num">' + n + '</span></span>' : ''; }).join('') +
@@ -1661,8 +1661,8 @@
         (mode === 'own' ? siteCard() : '') +
         '<div class="kpis">' + stat(Math.max(meta.pages + meta.posts, P.length), meta.source === 'ai' ? l.ui.site.statPages : l.webStatPages) + stat(A.filter(a => a.priority === 'high' && !state.auditDone[a.id]).length, l.webStatHigh, 'var(--warn)') + stat(avg, l.webStatAvg) + stat(doneN + '/' + A.length, l.webStatDone) + '</div>' +
         panels +
-        '<div class="panel"><div class="panel-h"><h2>' + esc(l.webActions) + '</h2></div>' + (rows ? '<div>' + rows + '</div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
-        '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.webPages) + '</h2><span class="sub">' + esc(l.webPagesSub) + '</span></div></div>' +
+        '<div class="panel"><div class="panel-h"><h2 data-x="webActions">' + esc(l.webActions) + '</h2></div>' + (rows ? '<div>' + rows + '</div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
+        '<div class="panel"><div class="panel-h"><div><h2 data-x="webPages">' + esc(l.webPages) + '</h2><span class="sub">' + esc(l.webPagesSub) + '</span></div></div>' +
         (pages ? '<div class="scroll"><div style="min-width:760px">' + pages + '</div></div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
         '<span class="small muted">' + esc(mode === 'own' ? (meta.source === 'ai' ? W.note : '') : l.webNote) + '</span>' + (mode === 'own' ? devLoad : '') + '</section>';
     }
@@ -1706,11 +1706,11 @@
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatNow) + '</div><div class="mid"><span class="n">' + ctx.nowPct + '%</span>' + CH.sparkline(trend, { w: 104, h: 34 }) + '</div></div>' +
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatDelta) + '</div><div class="mid"><span class="n ' + (totalDelta >= 0 ? '' : 'warn') + '">' + esc(l.pp(totalDelta)) + '</span></div></div>' +
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatCount) + '</div><div class="mid"><span class="n">' + pieces.length + '</span><span style="display:flex;gap:4px">' + pieces.map(p => '<span class="mark">' + p.mark + '</span>').join('') + '</span></div></div></div>' +
-        '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.impChart) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div></div><div class="panel-b">' +
+        '<div class="panel"><div class="panel-h"><div><h2 data-x="impChart">' + esc(l.impChart) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div></div><div class="panel-b">' +
         (noise ? '<p class="s13 muted" style="margin:0 0 8px">' + esc(l.impNoise) + '</p>' : '') +
         CH.lineChart({ values: trend, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(trend[0], ctx.nowPct) }, { w: 1080, h: 300 }) +
         (Object.keys(T.markers).length ? '<div class="legend" style="margin-top:6px"><span>' + esc(l.ui.trendMarkers) + '</span></div>' : '') + '</div></div>' +
-        '<div class="panel"><div class="panel-h"><h2>' + esc(l.impPieces) + '</h2></div><div class="scroll"><div style="min-width:760px">' +
+        '<div class="panel"><div class="panel-h"><h2 data-x="impPieces">' + esc(l.impPieces) + '</h2></div><div class="scroll"><div style="min-width:760px">' +
         (rows || (mode === 'own' ? '<div class="panel-b s14" style="display:flex;flex-direction:column;gap:6px"><b>' + esc(l.ui.pub.emptyTitle) + '</b><span class="muted">' + esc(l.ui.pub.emptyText) + '</span></div>' : '<div class="empty">' + esc(l.noRows) + '</div>')) + '</div></div></div>' +
         '<span class="small muted">' + esc(mode === 'own' ? l.impNoteOwn : l.impNote) + '</span></section>';
     }
@@ -1755,10 +1755,10 @@
         '<span class="count-note">' + esc(l.ui.shown(filtered.length, blocksNow.length)) + '</span></div>' +
         '<div class="tabs-row">' + catTabs + '</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + typePills + '</div></div>' +
         (needsContent.length ? '<div class="panel"><div class="panel-h"><h2 class="warn">' + esc(l.libNeedsContent) + ' <span class="nav-count warn" style="margin-left:6px">' + needsContent.length + '</span></h2></div>' + needsContent.map(libraryRow).join('') + '</div>' : '') +
-        '<div class="panel"><div class="panel-h"><h2>' + esc(state.libCat === 'all' ? l.libReady : l.libRec(catLabel(state.libCat))) + '</h2></div>' +
+        '<div class="panel"><div class="panel-h"><h2 data-x="libList">' + esc(state.libCat === 'all' ? l.libReady : l.libRec(catLabel(state.libCat))) + '</h2></div>' +
         (ready.length ? ready.map(libraryRow).join('') : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>' +
         '<div class="grid g-2" style="align-items:start">' +
-        '<div class="card"><div class="listhead" style="min-height:0"><h2>' + esc(l.addBlockTitle) + '</h2></div>' +
+        '<div class="card"><div class="listhead" style="min-height:0"><h2 data-x="addBlock">' + esc(l.addBlockTitle) + '</h2></div>' +
         '<label for="newblocktype" class="sr">' + esc(l.blockTypeLabel) + '</label><select id="newblocktype" ' + attr('change', e => { state.newBlockType = e.target.value; }) + '>' + typeOpts + '</select>' +
         '<label for="newblocktext" class="sr">' + esc(l.blockTextLabel) + '</label><textarea id="newblocktext" rows="2" style="min-height:44px;padding:10px 14px;border:1px solid var(--input);border-radius:6px;font:inherit;resize:vertical" placeholder="' + esc(l.blockTextPh) + '" ' + attr('input', e => { state.newBlockText = e.target.value; }) + '>' + esc(state.newBlockText) + '</textarea>' +
         '<div style="display:flex;flex-direction:column;gap:6px"><span class="s13 muted">' + esc(l.blockCatLabel) + '</span><div style="display:flex;flex-wrap:wrap;gap:6px">' + catPills + '</div></div>' +
@@ -1828,7 +1828,7 @@
           '<label for="imp-text-' + c.id + '" class="sr">' + esc(l.importTextAria(n + 1)) + '</label><textarea id="imp-text-' + c.id + '" rows="2" ' + attr('input', e => updateCand(c.id, { text: e.target.value }, false)) + '>' + esc(c.text) + '</textarea></div>';
       }).join('');
       const ready = state.importCands.filter(c => c.categories.length).map(c => c.id);
-      return '<div class="card"><div class="listhead" style="min-height:0"><h2>' + esc(l.importTitle) + '</h2></div>' +
+      return '<div class="card"><div class="listhead" style="min-height:0"><h2 data-x="import">' + esc(l.importTitle) + '</h2></div>' +
         '<label for="importtext" class="sr">' + esc(l.importTextLabel) + '</label><textarea id="importtext" rows="4" placeholder="' + esc(l.importPh) + '" ' + attr('input', e => { state.importText = e.target.value; state.importSource = ''; }) + '>' + esc(state.importText) + '</textarea>' +
         '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">' +
         '<button class="btn" ' + click(suggestBlocks) + '>' + esc(l.importSuggest) + '</button>' +
@@ -2014,7 +2014,7 @@
           (isCustomBlock(b.id) ? '<button class="icon" aria-label="' + esc(l.ui.editBlock) + '" data-tt="' + esc(l.ui.editBlock) + '" ' + click(() => set({ editBlock: b.id })) + '>' + ic('write', 13) + '</button>' : '') + '</div>';
       }).join('');
 
-      const left = '<div class="wcol"><div class="wcol-h"><h2>' + esc(W.pick) + '</h2><span class="s13 muted">' + esc(W.picked(n)) + '</span></div>' + score +
+      const left = '<div class="wcol"><div class="wcol-h"><h2 data-x="wpick">' + esc(W.pick) + '</h2><span class="s13 muted">' + esc(W.picked(n)) + '</span></div>' + score +
         (mode === 'own' && !ranked.some(o => o.r > 0) ? aiDraftCard(sel) : '') +
         '<div class="wlist">' + (list || '<p class="s13 muted">' + esc(W.noFit) + '</p>') + '</div>' +
         '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link s13" ' + click(() => set({ allBlocks: !state.allBlocks })) + '>' + esc(state.allBlocks ? l.onlyMatching : l.showAll) + '</button>' +
@@ -2071,7 +2071,7 @@
       } else body = n ? '<span class="s13 muted">' + esc(W.preview) + '</span><div class="preview">' + markPlaceholdersHtml(CORE.mdToHtml(composed)) + '</div>' +
           (!eng ? '<div><button class="link s13" ' + click(() => setEdit(true)) + '>' + esc(W.paste) + '</button></div>' : '') : '';
 
-      return '<div class="wcol wtext"><div class="wcol-h"><h2>' + esc(W.text) + '</h2></div>' + bar + err + body +
+      return '<div class="wcol wtext"><div class="wcol-h"><h2 data-x="wtext">' + esc(W.text) + '</h2></div>' + bar + err + body +
         (polished && !editing ? checksPanel(sel, composed, polished, items) : '') + '</div>';
     }
     // Under a written text: does it keep to the blocks, and is it easy to quote?
@@ -2501,7 +2501,7 @@
       const namedFor = trackedQs.filter(q => RES[q.id] && /(^| )[cm]/.test(RES[q.id].r)).length;
       const H = RD.hits || { flagged: Object.keys(own && own.radarSeen || {}).length || all.length, tracked: trackedQs.length, mentioned_after: namedFor };
 
-      const tile = (h, label, value, sub) => '<div class="kpi-tile"><div class="top"><span>' + (h ? '<span class="hz-dot sm hz-' + h + '"></span>' : '') + esc(label) + '</span></div><div class="mid"><span class="n">' + value + '</span></div><span class="l">' + esc(sub) + '</span></div>';
+      const tile = (h, label, value, sub) => '<div class="kpi-tile"' + (h ? ' data-x="hz.' + h + '"' : '') + '><div class="top"><span>' + (h ? '<span class="hz-dot sm hz-' + h + '"></span>' : '') + esc(label) + '</span></div><div class="mid"><span class="n">' + value + '</span></div><span class="l">' + esc(sub) + '</span></div>';
       const kpis = '<div class="kpis">' + CORE.RADAR_HORIZONS.map(h => tile(h, R.hz[h], by(h).length, R.hzShort[h])).join('') +
         tile('', R.kTracked, H.tracked, R.kTrackedSub(H.mentioned_after)) + '</div>';
 
@@ -2510,7 +2510,7 @@
       all.forEach(c => { const k = c.category && CAT_BY_ID[c.category] ? c.category : '_'; if (!secIds.includes(k)) secIds.push(k); });
       const items = all.map(c => ({ ring: CORE.RADAR_HORIZONS.indexOf(CORE.radarHorizon(c)), sector: secIds.indexOf(c.category && CAT_BY_ID[c.category] ? c.category : '_'), n: num[c.id],
         tracked: !!radarTrackedQ(c), tt: num[c.id] + '. ' + c.query + ' · ' + R.hz[CORE.radarHorizon(c)], attrs: click(() => jumpToRadar(c.id)) }));
-      const chart = '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.chartTitle) + '</h2><span class="sub">' + esc(R.chartSub) + '</span></div></div>' +
+      const chart = '<div class="panel"><div class="panel-h"><div><h2 data-x="radarChart">' + esc(R.chartTitle) + '</h2><span class="sub">' + esc(R.chartSub) + '</span></div></div>' +
         '<div class="panel-b tradar-wrap">' + CH.radarChart(items, secIds.map(k => k === '_' ? R.otherTopic : catLabel(k)), { alt: R.chartAlt(all.length) }) +
         '<div class="legend s13">' + CORE.RADAR_HORIZONS.map(h => '<span><span class="hz-dot sm hz-' + h + '"></span>' + esc(R.ringKey[h]) + '</span>').join('') + '</div><div class="legend s13"><span><span class="swatch" style="border-radius:50%;background:var(--series)"></span>' + esc(R.legNew) + '</span><span><span class="swatch" style="border-radius:50%;background:var(--signal)"></span>' + esc(R.legTracked) + '</span></div></div></div>';
 
@@ -2528,8 +2528,8 @@
           '<span class="small" style="color:' + trendCol[tr] + '">' + esc(R.trend[tr]) + (t.growth != null ? ' · ' + esc(R.growth(t.growth)) : '') + '</span></div>' +
           (t.series && t.series.length > 1 ? CH.sparkline(t.series, { w: 84, h: 26, color: tr === 'down' ? 'var(--warn)' : 'var(--series)' }) : '<span></span>') + '</div>';
       };
-      const trendsPanel = topics.length ? '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.topicsTitle) + '</h2><span class="sub">' + esc(isAi ? R.topicsSubAi : R.topicsSub) + '</span></div></div><div>' + topics.map(topicRow).join('') + '</div></div>' : '';
-      const hits = '<div class="panel"><div class="panel-h"><h2>' + esc(R.hitsTitle) + '</h2></div><div class="panel-b" style="display:flex;flex-direction:column;gap:8px;font-size:13px">' +
+      const trendsPanel = topics.length ? '<div class="panel"><div class="panel-h"><div><h2 data-x="radarTopics">' + esc(R.topicsTitle) + '</h2><span class="sub">' + esc(isAi ? R.topicsSubAi : R.topicsSub) + '</span></div></div><div>' + topics.map(topicRow).join('') + '</div></div>' : '';
+      const hits = '<div class="panel"><div class="panel-h"><h2 data-x="radarHits">' + esc(R.hitsTitle) + '</h2></div><div class="panel-b" style="display:flex;flex-direction:column;gap:8px;font-size:13px">' +
         (RD.hits ? [[R.hFlagged, H.flagged], [R.hCheckable, H.checkable], [R.hSeenAgain, H.seen_again], [R.hTracked, H.tracked], [R.hNamed, H.mentioned_after]]
           : [[R.hFlaggedAi, H.flagged], [R.hTracked, H.tracked], [R.hNamed, H.mentioned_after]]).map(x =>
           '<span style="display:flex;justify-content:space-between;gap:12px"><span class="muted">' + esc(x[0]) + '</span><b class="num" style="font-weight:600">' + x[1] + '</b></span>').join('') +
