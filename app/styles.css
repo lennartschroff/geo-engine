@@ -564,6 +564,12 @@ label { font-size: 13px; font-weight: 500; }
   opacity: 0; transform: translateY(2px); transition: opacity .1s ease, transform .1s ease;
 }
 .tt.show { opacity: 1; transform: none; }
+.tt.wide { max-width: 320px; padding: 9px 12px; }
+.tt b { display: block; margin-bottom: 2px; font-weight: 500; }
+/* Explain mode: whatever explains itself shows a dotted underline on hover */
+.explain [data-x]:not(button):not(label), .explain [data-xt] { cursor: help; }
+.explain [data-x]:hover, .explain [data-xt]:hover { outline: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; }
+.explain-btn.on { border-color: var(--line); background: var(--accent-soft); color: var(--accent); }
 
 /* 10. Views ---------------------------------------------------------------- */
 /* Overview (legacy pieces kept for other views) */

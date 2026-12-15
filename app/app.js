@@ -121,6 +121,7 @@
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.1-2.4 3.4"/><circle cx="12" cy="17" r=".7" fill="currentColor"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".7" fill="currentColor"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     sort: '<path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4"/>',
@@ -160,23 +161,34 @@
   tt.setAttribute('role', 'tooltip');
   document.body.appendChild(tt);
   let ttFor = null;
+  // Explain mode: anything with data-x (a key into the strings' x) or
+  // data-xt (literal text) explains itself on hover, on top of data-tt.
+  // boot() fills in how keys turn into text for the current language.
+  const EXPLAIN = { on: false, text: () => null };
+  const TIP_SEL = () => EXPLAIN.on ? '[data-x], [data-xt], [data-tt]' : '[data-tt]';
   function showTip(el) {
-    const text = el.getAttribute('data-tt');
-    if (!text) return;
+    const tip = el.getAttribute('data-tt');
+    const x = EXPLAIN.on ? (el.hasAttribute('data-x') ? EXPLAIN.text(el.getAttribute('data-x')) : el.hasAttribute('data-xt') ? ['', el.getAttribute('data-xt')] : null) : null;
+    if (!tip && !x) return;
     ttFor = el;
-    tt.textContent = text;
+    tt.textContent = '';
+    if (x) {
+      if (x[0]) { const h = document.createElement('b'); h.textContent = x[0]; tt.appendChild(h); }
+      tt.appendChild(document.createTextNode(x[1] + (tip && tip !== x[1] ? '\n' + tip : '')));
+    } else tt.textContent = tip;
+    tt.classList.toggle('wide', !!x);
     tt.classList.add('show');
     const r = el.getBoundingClientRect();
     const w = tt.offsetWidth, h = tt.offsetHeight;
-    let x = r.left + r.width / 2 - w / 2;
+    let x0 = r.left + r.width / 2 - w / 2;
     let y = r.top - h - 8;
     if (y < 8) y = r.bottom + 8;
-    x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
-    tt.style.left = Math.round(x) + 'px';
+    x0 = Math.max(8, Math.min(window.innerWidth - w - 8, x0));
+    tt.style.left = Math.round(x0) + 'px';
     tt.style.top = Math.round(y) + 'px';
   }
   function hideTip() { ttFor = null; tt.classList.remove('show'); }
-  document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('[data-tt]'); if (el && el !== ttFor) showTip(el); else if (!el && ttFor) hideTip(); });
+  document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest(TIP_SEL()); if (el && el !== ttFor) showTip(el); else if (!el && ttFor) hideTip(); });
   document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-tt]'); if (el) showTip(el); else hideTip(); });
   document.addEventListener('scroll', hideTip, true);
 
@@ -953,6 +965,17 @@
 
     // ---------- Domain logic ----------
     const L = () => STR[state.lang];
+    // Explain mode is on by default in the demo, where people look around;
+    // a choice made with the toggle is remembered for both modes.
+    const EXPLAIN_KEY = 'geo-engine:explain';
+    try { const v = window.localStorage.getItem(EXPLAIN_KEY); EXPLAIN.on = v === null ? mode === 'demo' : v === '1'; } catch (e) { EXPLAIN.on = mode === 'demo'; }
+    EXPLAIN.text = k => (L().x || {})[k] || null;
+    function toggleExplain() {
+      EXPLAIN.on = !EXPLAIN.on;
+      try { window.localStorage.setItem(EXPLAIN_KEY, EXPLAIN.on ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+      render();
+      toast(L().explainToast(EXPLAIN.on));
+    }
     // Topic labels come from categories.json (label_en/label_de).
     const CAT_BY_ID = Object.fromEntries(D.categories.map(c => [c.id, c]));
     const catLabel = id => { const c = CAT_BY_ID[id]; return (c && (state.lang === 'de' ? c.label_de : c.label_en)) || id; };
@@ -1106,7 +1129,7 @@
         '<span class="item">' + esc(l.ui.bannerGaps(ctx.gapQs.length)) + '</span>' +
         (ctx.fullGapCount ? '<span class="sep"></span><span class="item warn">' + esc(l.ui.bannerKeyFull(keyQs.filter(isFullGap).length)) + '</span>' : '') + '</div>';
 
-      const tile = (label, tip, value, sub, side) => '<div class="kpi-tile"><div class="top"><span>' + esc(label) + ' ' + infoTip(tip) + '</span></div>' +
+      const tile = (label, tip, value, sub, side) => '<div class="kpi-tile" data-xt="' + esc(tip) + '"><div class="top"><span>' + esc(label) + ' ' + infoTip(tip) + '</span></div>' +
         '<div class="mid"><span class="n">' + value + '</span>' + (side || '') + '</div><span class="l">' + sub + '</span></div>';
       const kpis = '<div class="kpis">' +
         tile(l.ui.kpiVis, l.ui.kpiVisTip, ctx.nowPct + '<span style="font-size:18px;color:var(--muted)">%</span>', deltaBadge(delta, l, noise) + ' <span>' + esc(l.ui.vsPrev) + '</span>', CH.sparkline(vals, { w: 104, h: 34 })) +
@@ -1118,12 +1141,12 @@
           : tile(l.ui.kpiBest, l.ui.kpiVisTip, '<span class="muted">–</span>', esc(l.ui.kpiBestNone))) +
         '</div>';
 
-      const trend = '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.ui.trendTitle) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div>' +
+      const trend = '<div class="panel"><div class="panel-h"><div><h2 data-x="trend">' + esc(l.ui.trendTitle) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div>' +
         '<button class="link" ' + click(() => set({ tab: 'impact' })) + '>' + esc(l.tabs.impact) + ic('arrow', 14) + '</button></div>' +
         '<div class="panel-b">' + CH.lineChart({ values: vals, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(vals[0], ctx.nowPct) }, { w: 660, h: 260 }) +
         (Object.keys(T.markers).length ? '<div class="legend" style="margin-top:6px"><span>' + esc(l.ui.trendMarkers) + '</span></div>' : '') + '</div></div>';
 
-      const engines = '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.ui.enginesTitle) + '</h2><span class="sub">' + esc(l.ui.enginesSub) + '</span></div></div>' +
+      const engines = '<div class="panel"><div class="panel-h"><div><h2 data-x="engines">' + esc(l.ui.enginesTitle) + '</h2><span class="sub">' + esc(l.ui.enginesSub) + '</span></div></div>' +
         '<div class="panel-b" style="display:flex;flex-direction:column;gap:18px"><div class="engines">' + perEngine.map(x =>
           '<div class="engine"' + (x.ran ? '' : ' style="opacity:.6"') + '>' + CH.ring(x.ran ? x.pct : null, { size: 76, stroke: 8, color: 'var(--viz-' + (x.i + 1) + ')', label: x.e.name + ' ' + (x.ran ? x.pct + '%' : l.ui.notChecked) }) +
           '<span class="name"><span class="swatch" style="background:var(--viz-' + (x.i + 1) + ')"></span>' + esc(x.e.name) + '</span>' + (x.ran ? '' : '<span class="small muted">' + esc(l.ui.notChecked) + '</span>') + '</div>').join('') + '</div>' +
@@ -1134,13 +1157,13 @@
 
       const heatRows = keyQs.map(q => '<button class="heat-q" data-tt="' + esc(q.text) + '" ' + click(() => openQuestion(q.id)) + '>' + esc(q.text) + '</button>' +
         ENGINES.map(e => { const st = status(q, e.id); return '<button class="heat-cell ' + st.k + '" aria-label="' + esc(e.name + ': ' + l.dot[st.k] + ' – ' + q.text) + '" data-tt="' + esc(l.ui.heatTip(q.text, e.name, l.dot[st.k] + (st.p ? ' · ' + l.ui.position + ' ' + st.p : ''))) + '" ' + click(() => openQuestion(q.id)) + '>' + (st.p ? st.p : st.k === 'absent' ? '–' : '') + '</button>'; }).join('')).join('');
-      const heat = '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.ui.heatTitle) + '</h2><span class="sub">' + esc(l.ui.heatSub) + '</span></div>' +
+      const heat = '<div class="panel"><div class="panel-h"><div><h2 data-x="heat">' + esc(l.ui.heatTitle) + '</h2><span class="sub">' + esc(l.ui.heatSub) + '</span></div>' +
         '<button class="link" ' + click(() => set({ tab: 'questions' })) + '>' + esc(l.tabs.questions) + ic('arrow', 14) + '</button></div>' +
         '<div class="panel-b"><div class="heat"><span class="heat-h">' + esc(l.ui.colQuestion) + '</span>' + ENGINES.map(e => '<span class="heat-h">' + esc(e.name) + '</span>').join('') + heatRows + '</div>' +
         '<div class="legend" style="margin-top:12px">' + ['cited', 'mentioned', 'absent'].map(k => '<span><span class="swatch" style="background:var(--st-' + k + ')"></span>' + esc(l.dot[k]) + '</span>').join('') + '<span>' + esc(l.legendNote) + '</span></div></div></div>';
 
       const gaps = ctx.gapQs.slice().sort((a, b) => (b.key - a.key) || (absentCount(b) - absentCount(a))).slice(0, 6);
-      const nba = '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.ui.nbaTitle) + '</h2><span class="sub">' + esc(l.ui.nbaSub) + '</span></div></div>' +
+      const nba = '<div class="panel"><div class="panel-h"><div><h2 data-x="nba">' + esc(l.ui.nbaTitle) + '</h2><span class="sub">' + esc(l.ui.nbaSub) + '</span></div></div>' +
         '<div class="nba">' + (gaps.length ? gaps.map((q, n) => '<div class="nba-item"><span class="nba-n">' + (n + 1) + '</span>' +
           '<div class="t"><button class="link" style="color:var(--fg);text-align:left;min-height:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%" ' + click(() => openQuestion(q.id)) + '>' + esc(q.text) + '</button>' +
           '<span class="small muted">' + esc((q.key ? l.keyQ + ' · ' : '') + catLabels(q.tags)) + '</span></div>' +
@@ -1152,7 +1175,7 @@
         .sort((a, b) => (a.p === null) - (b.p === null) || a.p - b.p)
         .map(o => ({ label: catLabel(o.c.id), sub: o.st.gapQs.length ? l.ui.bannerGaps(o.st.gapQs.length) : '', value: o.p,
           color: o.p !== null && o.p < 34 ? 'var(--st-absent)' : 'var(--series)', tip: o.p === null ? '' : l.ui.topicTip(catLabel(o.c.id), o.st.hits, o.st.answers) }));
-      const topics = '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.visByTopic) + '</h2><span class="sub">' + esc(l.ui.topicsSub) + '</span></div></div>' +
+      const topics = '<div class="panel"><div class="panel-h"><div><h2 data-x="sov">' + esc(l.visByTopic) + '</h2><span class="sub">' + esc(l.ui.topicsSub) + '</span></div></div>' +
         '<div class="panel-b" style="padding-top:6px;padding-bottom:6px">' + CH.barList(topicRows) + '</div></div>';
 
       const top = ctx.ranked[0];
@@ -1183,7 +1206,7 @@
           '<td class="num">' + (st.gapQs.length ? '<span class="warn">' + P.gapsN(st.gapQs.length) + '</span>' : '0') + '</td>' +
           '<td>' + (last ? esc(new Date(last).toLocaleDateString(state.lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) : '<span class="muted">' + esc(P.noCheck) + '</span>') + '</td></tr>';
       }).join('');
-      return '<div class="panel"><div class="panel-h"><div><h2>' + esc(P.tableTitle) + '</h2><span class="sub">' + esc(P.tableSub) + '</span></div></div>' +
+      return '<div class="panel"><div class="panel-h"><div><h2 data-x="products">' + esc(P.tableTitle) + '</h2><span class="sub">' + esc(P.tableSub) + '</span></div></div>' +
         '<div class="panel-b" style="overflow-x:auto"><table class="prod-table"><thead><tr><th scope="col">' + esc(P.colProduct) + '</th><th scope="col">' + esc(P.colVis) + '</th><th scope="col">' + esc(P.colGaps) + '</th><th scope="col">' + esc(P.colLast) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
     }
 
@@ -1327,7 +1350,7 @@
         if (f.kind === 'oneEngine') { text = findText(f); acts = act(F.connect, () => set({ tab: 'runs' })); }
         return '<li class="find"><span class="find-dot find-' + f.kind + '" aria-hidden="true"></span><span class="find-t">' + esc(text) + '</span><span class="find-a">' + acts + '</span></li>';
       };
-      return '<div class="panel find-panel"><div class="panel-h"><div><h2>' + esc(F.title) + '</h2><span class="sub">' + esc(F.sub) + '</span></div></div>' +
+      return '<div class="panel find-panel"><div class="panel-h"><div><h2 data-x="findings">' + esc(F.title) + '</h2><span class="sub">' + esc(F.sub) + '</span></div></div>' +
         '<ul class="find-list">' + INS.findings.slice(0, 5).map(item).join('') + '</ul></div>';
     }
 
@@ -1336,7 +1359,7 @@
       if (!INS) return '';
       const l = L(); const U = l.ui;
       const P = INS.personas.filter(p => p.asked);
-      const persona = P.length ? '<div class="panel"><div class="panel-h"><div><h2>' + esc(U.insPersonaTitle) + '</h2><span class="sub">' + esc(U.insPersonaSub) + '</span></div></div><div>' +
+      const persona = P.length ? '<div class="panel"><div class="panel-h"><div><h2 data-x="persona">' + esc(U.insPersonaTitle) + '</h2><span class="sub">' + esc(U.insPersonaSub) + '</span></div></div><div>' +
         P.map(p => {
           const pc = Math.round(100 * p.named / p.asked);
           const langName = (l.ui.ob.langs || {})[p.lang] || p.lang;
@@ -1454,7 +1477,7 @@
       const rows = CORE.shareOfVoice(ANSWERS, QUESTIONS, CATS.map(c => c.id), BRAND_NAMES, COMPETITORS)
         .filter(r => r.answers > 0)
         .map(r => ({ label: catLabel(r.cat), sub: l.sovAnswers(r.answers) + (r.top.length ? ' · ' + l.sovTop + r.top[0].name : ''), value: r.share }));
-      return '<div class="panel"><div class="panel-h"><div><h2>' + esc(l.sovTitle) + '</h2><span class="sub">' + esc(l.sovSub) + '</span></div></div>' +
+      return '<div class="panel"><div class="panel-h"><div><h2 data-x="sov">' + esc(l.sovTitle) + '</h2><span class="sub">' + esc(l.sovSub) + '</span></div></div>' +
         '<div class="panel-b" style="padding-top:6px;padding-bottom:6px">' + CH.barList(rows) + '</div></div>';
     }
 
@@ -1562,7 +1585,7 @@
         '<span class="small muted">' + esc(G.line(g.answers, g.named) + ' · ' + G.qs(g.questions.length)) + '</span>' +
         (g.rivals.length ? '<span class="s13" style="display:flex;flex-wrap:wrap;gap:4px;align-items:center"><span class="muted">' + esc(G.instead) + '</span>' + g.rivals.map(r => '<span class="badge" style="background:var(--soft);color:var(--fg2)">' + esc(r.name) + ' · ' + r.answers + '</span>').join('') + '</span>' : '') +
         '</div><span class="s13" style="color:var(--fg2)">' + esc(G.act[g.kind] || G.act.portal) + '</span></div>').join('');
-      return '<div class="panel"><div class="panel-h"><div><h2>' + esc(G.title) + '</h2><span class="sub">' + esc(G.sub) + '</span></div></div>' +
+      return '<div class="panel"><div class="panel-h"><div><h2 data-x="gaps">' + esc(G.title) + '</h2><span class="sub">' + esc(G.sub) + '</span></div></div>' +
         (rows ? '<div>' + rows + '</div>' : '<div class="panel-b"><span class="s13 muted">' + esc(G.none) + '</span></div>') + '</div>';
     }
 
@@ -1870,7 +1893,7 @@
           (src.length ? '<span class="s13 muted">' + esc(W.sources(src.join(', '))) + '</span>' : '') +
           '<span class="s13 muted today-ex">' + esc(String(plain).replace(/\s+/g, ' ').slice(0, 260)) + '…</span></div>';
       };
-      return '<details class="panel today"><summary class="panel-h" style="cursor:pointer"><div><h2>' + esc(W.title) + '</h2><span class="sub">' + esc(W.sub(BRAND.short)) + '</span></div></summary>' +
+      return '<details class="panel today"><summary class="panel-h" style="cursor:pointer"><div><h2 data-x="today">' + esc(W.title) + '</h2><span class="sub">' + esc(W.sub(BRAND.short)) + '</span></div></summary>' +
         '<div class="panel-b" style="display:flex;flex-direction:column;gap:12px">' + rows.map(item).join('') + '</div></details>';
     }
 
@@ -2920,10 +2943,10 @@
     function openPalette() { set({ palette: true, palQuery: '', palSel: 0, help: false, navOpen: false, fx: 'palette' }); }
     function sideSetup() {
       const S = L().ui.setup;
-      if (mode === 'demo') return '<button class="side-cta" ' + click(switchToOwn) + '>' + ic('run', 16) + '<span>' + esc(S.demoCta) + '</span>' + ic('chevron', 14) + '</button>';
+      if (mode === 'demo') return '<button class="side-cta" data-x="setup" ' + click(switchToOwn) + '>' + ic('run', 16) + '<span>' + esc(S.demoCta) + '</span>' + ic('chevron', 14) + '</button>';
       const steps = setupSteps(); const done = steps.filter(x => x.done).length;
       if (done === steps.length) return '<button class="side-hint" ' + click(openSetup) + '>' + ic('settings', 15) + '<span>' + esc(S.settings) + '</span></button>';
-      return '<button class="side-cta" ' + click(openSetup) + '>' + CH.ring(Math.round(done / steps.length * 100), { size: 22, stroke: 3, color: 'var(--fg)', unit: '', label: S.progress(done, steps.length) }).replace(/<text[\s\S]*?<\/text>/, '') +
+      return '<button class="side-cta" data-x="setup" ' + click(openSetup) + '>' + CH.ring(Math.round(done / steps.length * 100), { size: 22, stroke: 3, color: 'var(--fg)', unit: '', label: S.progress(done, steps.length) }).replace(/<text[\s\S]*?<\/text>/, '') +
         '<span>' + esc(S.nav) + '</span><span class="nav-count">' + done + '/' + steps.length + '</span></button>';
     }
     function openQuestion(id) { set({ drawerQ: id, palette: false, fx: state.drawerQ ? null : 'drawer' }); }
@@ -2951,7 +2974,7 @@
       const label = short ? (l.ui.chip[k] || '–') : l.dot[k];
       const sw = { cited: 'var(--st-cited)', mentioned: 'var(--st-mentioned)', absent: 'var(--st-absent)', notrun: 'var(--st-none)', inactive: 'var(--st-none)' }[k];
       const share = st.s ? l.ui.shareOf(st.s[0], st.s[1]) : '';
-      return '<span class="chip ' + k + '"' + (short ? ' data-tt="' + esc(l.dot[k] + (st.p ? ' · ' + l.ui.position + ' ' + st.p : '') + (share ? ' · ' + share : '')) + '"' : '') + '><span class="swatch" style="background:' + sw + ';border-radius:50%"></span>' + esc(label) +
+      return '<span class="chip ' + k + '" data-x="st.' + k + '"' + (short ? ' data-tt="' + esc(l.dot[k] + (st.p ? ' · ' + l.ui.position + ' ' + st.p : '') + (share ? ' · ' + share : '')) + '"' : '') + '><span class="swatch" style="background:' + sw + ';border-radius:50%"></span>' + esc(label) +
         (st.p ? '<span class="p">#' + st.p + '</span>' : '') + (st.s ? '<span class="p">' + st.s[0] + '/' + st.s[1] + '</span>' : '') + '</span>';
     }
 
@@ -2962,7 +2985,7 @@
       if (cats.length < 2 && mode !== 'own') return '';
       const P = L().ui.products;
       const label = c => state.lang === 'de' ? (c.label_de || c.label_en) : (c.label_en || c.label_de);
-      return '<label class="focus-sw"><span class="sr">' + esc(P.focus) + '</span><select ' + attr('change', e => {
+      return '<label class="focus-sw" data-x="focus"><span class="sr">' + esc(P.focus) + '</span><select ' + attr('change', e => {
         const v = e.target.value;
         if (v === '__edit') { e.target.value = FOCUS || ''; set({ products: (ALL_D.categories || []).map(c => ({ id: c.id, name: label(c), page: c.page || '', competitors: (c.competitors || []).join(', ') })) }); return; }
         saveFocus(v || null); boot({ tab: state.tab });
@@ -3077,6 +3100,7 @@
         group: l.ui.palPages, icon: id, label: l.tabs[id], hint: GROUP_OF[id] ? l.groups[GROUP_OF[id]] : '', run: () => set({ tab: id, palette: false })
       }));
       const actions = [
+        { icon: 'help', label: l.explainLabel, hint: 'E', run: () => { set({ palette: false }); toggleExplain(); } },
         { icon: isDark() ? 'sun' : 'moon', label: isDark() ? l.ui.actLight : l.ui.actDark, hint: 'T', run: () => { set({ palette: false }); themeClick(); } },
         { icon: 'globe2', label: l.ui.actLang, hint: state.lang === 'en' ? 'DE' : 'EN', run: () => set({ lang: state.lang === 'en' ? 'de' : 'en', palette: false }) },
         { icon: 'write', label: l.ui.actWrite, run: () => set({ tab: 'write', palette: false }) },
@@ -3126,7 +3150,7 @@
       const k = s => s.split(' ').map(x => '<kbd>' + esc(x) + '</kbd>').join('');
       const rows = [
         [l.ui.keySearch, k(MOD.trim() + ' K')], [l.ui.keyGo, k('G') + '<span class="small muted">' + esc(l.ui.keyThen) + '</span>' + k('O')],
-        [l.ui.keyNav, k('J K')], [l.ui.keyOpen, k('↵')], [l.ui.keyFilter, k('/')], [l.ui.keyTheme, k('T')], [l.ui.keyEsc, k('Esc')], [l.ui.keyHelp, k('?')],
+        [l.ui.keyNav, k('J K')], [l.ui.keyOpen, k('↵')], [l.ui.keyFilter, k('/')], [l.ui.keyTheme, k('T')], [l.explainLabel, k('E')], [l.ui.keyEsc, k('Esc')], [l.ui.keyHelp, k('?')],
       ].map(r => '<dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd>').join('');
       return '<div class="scrim' + (enter ? ' enter' : '') + '" ' + click(() => set({ help: false })) + '></div>' +
         '<div class="modal' + (enter ? ' enter' : '') + '" role="dialog" aria-modal="true" aria-labelledby="help-title">' +
@@ -3157,6 +3181,7 @@
       if (e.key === '?') { e.preventDefault(); set({ help: !state.help, fx: state.help ? null : 'help' }); return; }
       if (state.help || state.setup) return;
       if (key === 't') { e.preventDefault(); themeClick(); return; }
+      if (key === 'e') { e.preventDefault(); toggleExplain(); return; }
       if (e.key === '/') {
         const f = root.querySelector('[data-filter]');
         e.preventDefault();
@@ -3209,36 +3234,38 @@
         write: viewWrite
       };
       document.documentElement.lang = state.lang;
+      document.documentElement.classList.toggle('explain', EXPLAIN.on);
       const fx = state.fx;
       state.fx = null;
       const curGroup = GROUP_OF[state.tab];
       const counts = navCounts(ctx);
-      const navItem = id => '<button class="nav-item' + (state.tab === id ? ' on' : '') + '"' + (state.tab === id ? ' aria-current="page"' : '') + ' ' + click(() => set({ tab: id, navOpen: false })) + '>' +
+      const navItem = id => '<button class="nav-item' + (state.tab === id ? ' on' : '') + '" data-x="tab.' + id + '"' + (state.tab === id ? ' aria-current="page"' : '') + ' ' + click(() => set({ tab: id, navOpen: false })) + '>' +
         ic(id) + '<span>' + esc(l.tabs[id]) + '</span>' +
         (counts[id] ? '<span class="nav-count' + (counts[id].warn ? ' warn' : '') + '" data-tt="' + esc(counts[id].tip) + '">' + counts[id].n + '</span>' : '') + '</button>';
       const nav = navItem('overview') + Object.keys(GROUPS).map(g => '<div class="nav-group">' + esc(l.groups[g]) + '</div>' + GROUPS[g].map(navItem).join('')).join('');
       // One compact control instead of three separate ones: clicking your own
       // brand's button when it's already active reopens the setup editor,
       // instead of a dedicated extra "Edit setup" link next to it.
-      const modeSwitch = '<div class="lang" role="group" aria-label="Mode">' +
+      const modeSwitch = '<div class="lang" role="group" aria-label="Mode" data-x="mode">' +
         '<button class="' + (mode === 'demo' ? 'on' : '') + '" aria-pressed="' + (mode === 'demo') + '" ' + click(switchToDemo) + '>' + esc(l.modeDemo) + '</button>' +
         '<button class="' + (mode === 'own' ? 'on' : '') + '" aria-pressed="' + (mode === 'own') + '" ' + click(switchToOwn) + '>' + esc(own ? own.brand.short : l.modeOwn) + '</button></div>';
-      const langSwitch = '<div class="lang" role="group" aria-label="Language">' +
+      const langSwitch = '<div class="lang" role="group" aria-label="Language" data-x="lang">' +
         '<button class="' + (state.lang === 'en' ? 'on' : '') + '" aria-pressed="' + (state.lang === 'en') + '" ' + click(() => set({ lang: 'en' })) + '>EN</button>' +
         '<button class="' + (state.lang === 'de' ? 'on' : '') + '" aria-pressed="' + (state.lang === 'de') + '" ' + click(() => set({ lang: 'de' })) + '>DE</button></div>';
       const themeLabel = isDark() ? l.ui.actLight : l.ui.actDark;
       const sidebar = '<aside class="side" id="sidenav" aria-label="' + esc(l.sections) + '">' +
         '<div class="side-brand"><span class="logo" aria-hidden="true">' + LOGO + '</span><div><b>' + esc(BRAND.short) + '</b><span>GEO Engine</span></div></div>' +
-        '<button class="search-btn" ' + click(openPalette) + '>' + ic('search', 15) + '<span>' + esc(l.ui.search) + '</span><span class="kbd">' + MOD + 'K</span></button>' +
+        '<button class="search-btn" data-x="search" ' + click(openPalette) + '>' + ic('search', 15) + '<span>' + esc(l.ui.search) + '</span><span class="kbd">' + MOD + 'K</span></button>' +
         '<nav class="nav">' + nav + '</nav>' +
         '<div class="side-foot">' + sideSetup() + companySwitch() + modeSwitch +
         '<button class="side-hint" ' + click(() => set({ help: true, fx: 'help' })) + '>' + ic('keyboard', 15) + '<span>' + esc(l.ui.shortcuts) + '</span><span class="kbd" style="margin-left:auto">?</span></button></div></aside>';
       const topbar = '<header class="topbar">' +
-        '<button class="icon-btn menu-btn" aria-label="' + esc(l.ui.menu) + '" aria-controls="sidenav" aria-expanded="' + (window.matchMedia('(max-width: 999px)').matches ? state.navOpen : !navHidden) + '" ' + click(toggleNav) + '>' + ic('menu', 18) + '</button>' +
-        '<div class="crumbs">' + (curGroup ? '<span class="crumb-group">' + esc(l.groups[curGroup]) + '</span><span class="crumb-group">' + ic('chevron', 13) + '</span>' : '') + '<b>' + esc(l.tabs[state.tab]) + '</b></div>' +
+        '<button class="icon-btn menu-btn" data-x="menu" aria-label="' + esc(l.ui.menu) + '" aria-controls="sidenav" aria-expanded="' + (window.matchMedia('(max-width: 999px)').matches ? state.navOpen : !navHidden) + '" ' + click(toggleNav) + '>' + ic('menu', 18) + '</button>' +
+        '<div class="crumbs">' + (curGroup ? '<span class="crumb-group">' + esc(l.groups[curGroup]) + '</span><span class="crumb-group">' + ic('chevron', 13) + '</span>' : '') + '<b data-x="tab.' + state.tab + '">' + esc(l.tabs[state.tab]) + '</b></div>' +
         '<div class="right">' + (navigator.onLine === false ? '<span class="offline-pill" data-tt="' + esc(l.ui.offlineTip) + '">' + esc(l.ui.offline) + '</span>' : '') + focusSwitch() + langSwitch +
-        '<button class="icon-btn" aria-label="' + esc(themeLabel) + '" data-tt="' + esc(themeLabel + ' (T)') + '" ' + click(themeClick) + '>' + ic(isDark() ? 'sun' : 'moon', 17) + '</button>' +
-        '<button class="icon-btn" aria-label="' + esc(l.ui.search) + '" data-tt="' + esc(l.ui.search + ' (' + MOD + 'K)') + '" ' + click(openPalette) + '>' + ic('search', 17) + '</button></div></header>';
+        '<button class="icon-btn explain-btn' + (EXPLAIN.on ? ' on' : '') + '" aria-pressed="' + EXPLAIN.on + '" aria-label="' + esc(l.explainLabel) + '" data-x="explain" data-tt="' + esc(l.explainLabel + ' (E)') + '" ' + click(toggleExplain) + '>' + ic('help', 17) + '</button>' +
+        '<button class="icon-btn" data-x="theme" aria-label="' + esc(themeLabel) + '" data-tt="' + esc(themeLabel + ' (T)') + '" ' + click(themeClick) + '>' + ic(isDark() ? 'sun' : 'moon', 17) + '</button>' +
+        '<button class="icon-btn" data-x="search" aria-label="' + esc(l.ui.search) + '" data-tt="' + esc(l.ui.search + ' (' + MOD + 'K)') + '" ' + click(openPalette) + '>' + ic('search', 17) + '</button></div></header>';
       root.innerHTML =
         '<a class="skip" href="#main">' + esc(state.lang === 'de' ? 'Zum Inhalt springen' : 'Skip to content') + '</a>' +
         '<div class="shell' + (state.navOpen ? ' nav-open' : '') + (navHidden ? ' nav-hidden' : '') + '">' + sidebar +
