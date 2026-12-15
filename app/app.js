@@ -3262,7 +3262,9 @@
     // Open the setup popup while steps are missing, once per browser session.
     let later = false;
     try { later = window.sessionStorage.getItem(SETUP_KEY) === '1'; } catch (e) { /* storage unavailable */ }
-    if (mode === 'own' && !later && setupLeft() > 0) Object.assign(state, { setup: true, fx: 'setup' });
+    // Not over the start page: before the first answers it shows the same checklist.
+    const startPage = state.tab === 'overview' && !HAS_RUNS && Object.keys(D.demo.results || {}).length === 0;
+    if (mode === 'own' && !later && !startPage && setupLeft() > 0) Object.assign(state, { setup: true, fx: 'setup' });
     window.__geoRender = render;
     if (!window.__geoNetBound) { window.__geoNetBound = true; ['online', 'offline'].forEach(t => window.addEventListener(t, () => window.__geoRender())); }
     render();
