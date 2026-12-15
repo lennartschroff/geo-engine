@@ -149,6 +149,51 @@ def test_article_hint_counts_placeholders_and_marks_open_a_note(browser, base_ur
         ctx.close()
 
 
+def test_menu_button_hides_the_sidebar_on_a_wide_screen(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".menu-btn").click()
+        assert page.locator(".side").is_hidden()
+        assert page.locator(".scrim").count() == 0
+        page.locator(".menu-btn").click()
+        assert page.locator(".side").is_visible()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_write_ticks_blocks_and_counts_them(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(7).click()  # Write
+        ticked = page.locator(".wblock input:checked").count()
+        assert ticked >= 1
+        box = page.locator(".wblock input:checked").first.get_attribute("id")
+        page.locator(f"[id='{box}']").click()  # by id: after the re-render, :checked would match the next box
+        page.wait_for_function(f"!document.getElementById({json.dumps(box)}).checked")
+        assert page.locator(".wblock input:checked").count() == ticked - 1
+        assert f"{ticked - 1} ticked" in page.locator(".wcol-h").first.inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_explain_mode_explains_on_hover_and_turns_off(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(2).hover()  # Radar
+        page.wait_for_selector(".tt.show")
+        assert "about to matter" in page.locator(".tt").inner_text()
+        page.locator("main").click(position={"x": 5, "y": 5})
+        page.keyboard.press("e")
+        page.locator(".nav-item").nth(3).hover()
+        page.wait_for_timeout(150)
+        assert page.locator(".tt.show").count() == 0
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
 def test_demo_sources_list_outside_sites_without_the_brand(browser, base_url):
     ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
     try:
@@ -363,6 +408,7 @@ def test_overview_table_lists_every_product_and_opens_one(browser, base_url):
     for lang, title in (("en", "Products side by side"), ("de", "Produkte im Vergleich")):
         ctx, page, errors = open_app(browser, base_url, "own", lang, {"width": 1280, "height": 800}, own)
         try:
+            page.locator("details.more > summary").click()  # the detail tables fold away
             assert page.get_by_role("heading", name=title).count() == 1
             rows = page.locator(".prod-table tbody tr")
             assert rows.count() == 2
