@@ -1751,12 +1751,13 @@
         set({ newBlockCats: has ? state.newBlockCats.filter(x => x !== c.id) : state.newBlockCats.concat([c.id]) });
       }) + '>' + esc(catLabel(c.id)) + '</button>').join('');
       return '<section><div class="head"><h1>' + esc(l.tabs.library) + '</h1><p>' + esc(blocksNow.length ? l.libSub(blocksNow.length, withSource) : l.libEmpty) + '</p></div>' +
-        '<div style="display:flex;flex-direction:column;gap:10px"><div class="toolbar"><div class="search">' + ic('search', 15) + '<label for="lib-filter" class="sr">' + esc(l.ui.filterLib) + '</label><input id="lib-filter" data-filter type="search" placeholder="' + esc(l.ui.filterLib) + '" value="' + esc(state.libSearch) + '" ' + attr('input', e => set({ libSearch: e.target.value })) + '></div>' +
+        // An empty library shows only the two ways to fill it, no filters.
+        (blocksNow.length ? '<div style="display:flex;flex-direction:column;gap:10px"><div class="toolbar"><div class="search">' + ic('search', 15) + '<label for="lib-filter" class="sr">' + esc(l.ui.filterLib) + '</label><input id="lib-filter" data-filter type="search" placeholder="' + esc(l.ui.filterLib) + '" value="' + esc(state.libSearch) + '" ' + attr('input', e => set({ libSearch: e.target.value })) + '></div>' +
         '<span class="count-note">' + esc(l.ui.shown(filtered.length, blocksNow.length)) + '</span></div>' +
         '<div class="tabs-row">' + catTabs + '</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + typePills + '</div></div>' +
         (needsContent.length ? '<div class="panel"><div class="panel-h"><h2 class="warn">' + esc(l.libNeedsContent) + ' <span class="nav-count warn" style="margin-left:6px">' + needsContent.length + '</span></h2></div>' + needsContent.map(libraryRow).join('') + '</div>' : '') +
         '<div class="panel"><div class="panel-h"><h2 data-x="libList">' + esc(state.libCat === 'all' ? l.libReady : l.libRec(catLabel(state.libCat))) + '</h2></div>' +
-        (ready.length ? ready.map(libraryRow).join('') : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>' +
+        (ready.length ? ready.map(libraryRow).join('') : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>' : '') +
         '<div class="grid g-2" style="align-items:start">' +
         '<div class="card"><div class="listhead" style="min-height:0"><h2 data-x="addBlock">' + esc(l.addBlockTitle) + '</h2></div>' +
         '<label for="newblocktype" class="sr">' + esc(l.blockTypeLabel) + '</label><select id="newblocktype" ' + attr('change', e => { state.newBlockType = e.target.value; }) + '>' + typeOpts + '</select>' +
@@ -3262,7 +3263,9 @@
     // Open the setup popup while steps are missing, once per browser session.
     let later = false;
     try { later = window.sessionStorage.getItem(SETUP_KEY) === '1'; } catch (e) { /* storage unavailable */ }
-    if (mode === 'own' && !later && setupLeft() > 0) Object.assign(state, { setup: true, fx: 'setup' });
+    // Not over the start page: before the first answers it shows the same checklist.
+    const startPage = state.tab === 'overview' && !HAS_RUNS && Object.keys(D.demo.results || {}).length === 0;
+    if (mode === 'own' && !later && !startPage && setupLeft() > 0) Object.assign(state, { setup: true, fx: 'setup' });
     window.__geoRender = render;
     if (!window.__geoNetBound) { window.__geoNetBound = true; ['online', 'offline'].forEach(t => window.addEventListener(t, () => window.__geoRender())); }
     render();
