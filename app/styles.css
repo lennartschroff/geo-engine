@@ -453,7 +453,7 @@ label { font-size: 13px; font-weight: 500; }
   font-variant-numeric: tabular-nums;
 }
 .heat-cell:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--border-strong); }
-.heat-cell.cited { background: var(--st-cited); color: #fff; }
+.heat-cell.cited { background: var(--st-cited); color: var(--page); }
 .heat-cell.mentioned { background: var(--st-mentioned); color: var(--fg); }
 .heat-cell.absent { background: var(--st-absent); color: #fff; }
 .heat-cell.notrun, .heat-cell.inactive { background: var(--st-none); color: var(--muted); }
@@ -1045,3 +1045,16 @@ a { color: var(--fg); text-underline-offset: 3px; text-decoration-color: var(--b
 .ob-map text.head { fill: #8c8c8c; font-size: 11px; letter-spacing: .08em; text-anchor: middle; }
 @keyframes ob-draw { to { stroke-dashoffset: 0; } }
 @media (max-width: 760px) { .ob-map { padding: 28px 18px; } .ob-map-h { grid-template-columns: 1fr; } .ob-map-h h2 { font-size: 28px; } }
+
+/* Overview: the detail tables fold away, so the page leads with what to do */
+details.more { display: flex; flex-direction: column; }
+details.more > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none;
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface);
+}
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary > span { display: flex; flex-direction: column; gap: 2px; }
+details.more > summary > svg { color: var(--muted); transition: transform .15s ease; }
+details.more[open] > summary > svg { transform: rotate(180deg); }
+details.more[open] > summary { margin-bottom: 16px; }
+details.more > :not(summary) + :not(summary) { margin-top: 16px; }

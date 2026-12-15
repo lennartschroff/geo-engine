@@ -406,6 +406,7 @@ def test_overview_table_lists_every_product_and_opens_one(browser, base_url):
     for lang, title in (("en", "Products side by side"), ("de", "Produkte im Vergleich")):
         ctx, page, errors = open_app(browser, base_url, "own", lang, {"width": 1280, "height": 800}, own)
         try:
+            page.locator("details.more > summary").click()  # the detail tables fold away
             assert page.get_by_role("heading", name=title).count() == 1
             rows = page.locator(".prod-table tbody tr")
             assert rows.count() == 2

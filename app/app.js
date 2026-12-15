@@ -1162,8 +1162,10 @@
         '<div class="panel-b"><div class="heat"><span class="heat-h">' + esc(l.ui.colQuestion) + '</span>' + ENGINES.map(e => '<span class="heat-h">' + esc(e.name) + '</span>').join('') + heatRows + '</div>' +
         '<div class="legend" style="margin-top:12px">' + ['cited', 'mentioned', 'absent'].map(k => '<span><span class="swatch" style="background:var(--st-' + k + ')"></span>' + esc(l.dot[k]) + '</span>').join('') + '<span>' + esc(l.legendNote) + '</span></div></div></div>';
 
-      const gaps = ctx.gapQs.slice().sort((a, b) => (b.key - a.key) || (absentCount(b) - absentCount(a))).slice(0, 6);
-      const nba = '<div class="panel"><div class="panel-h"><div><h2 data-x="nba">' + esc(l.ui.nbaTitle) + '</h2><span class="sub">' + esc(l.ui.nbaSub) + '</span></div></div>' +
+      const allGaps = ctx.gapQs.slice().sort((a, b) => (b.key - a.key) || (absentCount(b) - absentCount(a)));
+      const gaps = allGaps.slice(0, 3);
+      const nba = '<div class="panel"><div class="panel-h"><div><h2 data-x="nba">' + esc(l.ui.nbaTitle) + '</h2><span class="sub">' + esc(l.ui.nbaSub) + '</span></div>' +
+        (allGaps.length > gaps.length ? '<button class="link" ' + click(() => set({ tab: 'questions', onlyGaps: true })) + '>' + esc(l.ui.nbaAll(allGaps.length)) + ic('arrow', 14) + '</button>' : '') + '</div>' +
         '<div class="nba">' + (gaps.length ? gaps.map((q, n) => '<div class="nba-item"><span class="nba-n">' + (n + 1) + '</span>' +
           '<div class="t"><button class="link" style="color:var(--fg);text-align:left;min-height:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%" ' + click(() => openQuestion(q.id)) + '>' + esc(q.text) + '</button>' +
           '<span class="small muted">' + esc((q.key ? l.keyQ + ' · ' : '') + catLabels(q.tags)) + '</span></div>' +
@@ -1178,17 +1180,13 @@
       const topics = '<div class="panel"><div class="panel-h"><div><h2 data-x="sov">' + esc(l.visByTopic) + '</h2><span class="sub">' + esc(l.ui.topicsSub) + '</span></div></div>' +
         '<div class="panel-b" style="padding-top:6px;padding-bottom:6px">' + CH.barList(topicRows) + '</div></div>';
 
-      const top = ctx.ranked[0];
-      const callout = top ? '<div class="callout"><div style="display:flex;flex-direction:column;gap:2px"><span class="s13 muted">' + esc(l.recToday) + '</span><span style="font-size:16px;font-weight:600">' + esc(l.teaser(catLabel(top.c.id), top.st.gapQs.length)) + '</span></div>' +
-        '<button class="btn" ' + click(() => set({ tab: 'write' })) + '>' + ic('write', 15) + esc(l.writeCta.replace(/\s*→$/, '')) + '</button></div>' : '';
-
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.overview) + ' · ' + esc(BRAND.short) + '</h1><p>' + esc(l.ui.overviewSub) + '</p></div>' +
         '<div class="actions">' + (INS ? '<button class="btn plain" ' + click(() => set({ report: true })) + '>' + ic('download', 15) + esc(l.ui.report.open) + '</button>' : '') +
         '<button class="btn" ' + click(() => set({ tab: 'write' })) + '>' + ic('write', 15) + esc(l.ui.actWrite) + '</button></div></div>' +
-        banner + standsOut() + kpis + productTable() + insights() +
+        banner + nba + standsOut() + kpis +
         '<div class="grid g-main">' + trend + engines + '</div>' +
-        '<div class="grid g-main">' + nba + topics + '</div>' +
-        heat + callout + '</section>';
+        '<details class="more"><summary><span><b>' + esc(l.ui.moreTitle) + '</b><span class="s13 muted">' + esc(l.ui.moreSub) + '</span></span>' + ic('down', 16) + '</summary>' +
+        productTable() + insights() + topics + heat + '</details></section>';
     }
 
     // Every product side by side: visibility, open gaps, last check. Only with
