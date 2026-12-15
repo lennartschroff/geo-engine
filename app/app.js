@@ -97,10 +97,6 @@
   // text) -- used instead of emoji throughout, matching the rest of the app's
   // monochrome, minimal visual language.
   const icon = (size, path) => '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-' + Math.round(size * 0.16) + 'px;flex-shrink:0">' + path + '</svg>';
-  const iconEye = size => icon(size, '<path d="M2 12s3.4-6.5 10-6.5S22 12 22 12s-3.4 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>');
-  const iconSliders = size => icon(size, '<line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="currentColor" stroke="none"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="7" cy="18" r="2" fill="currentColor" stroke="none"/>');
-  const iconCheck = size => icon(size, '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/>');
-  const iconCircle = size => icon(size, '<circle cx="12" cy="12" r="9"/>');
   // Navigation and UI icons, same 24px line style.
   const ICONS = {
     overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -1023,7 +1019,6 @@
     const scoreDraft = CORE.scoreDraft;
 
     function openDraft(qid) { set({ tab: 'write', selectedQ: qid, allBlocks: false }); }
-    function getDraft() { return (state.drafts[state.selectedQ] || []).slice(); }
     function setDraft(list) { const d = Object.assign({}, state.drafts); d[state.selectedQ] = list; set({ drafts: d }); }
 
     // ---------- Render helpers ----------
@@ -2772,13 +2767,6 @@
     // ---------- Setup: three steps, shown as a popup until they're done ----------
     const SETUP_KEY = 'geo-engine:setup-later';
     // Ids a GitHub run asks (run_list.json), compared with the current selection.
-    function runDiff() {
-      if (mode !== 'own' || !own) return { changed: false, never: false };
-      const now = new Set(runListNow().map(q => q.id));
-      if (!Array.isArray(own.runList)) return { changed: true, never: true };
-      const saved = new Set(own.runList);
-      return { changed: [...now].some(id => !saved.has(id)) || [...saved].some(id => !now.has(id)), never: false };
-    }
     function saveRunList() {
       const qs = runListNow();
       const file = {
