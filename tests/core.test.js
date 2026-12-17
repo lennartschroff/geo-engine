@@ -794,3 +794,96 @@ describe('files for assistants', () => {
     assert.match(txt, /> \[Platzhalter: /);
   });
 });
+
+describe('proof mode: split', () => {
+  const qs = Array.from({ length: 15 }, (_, i) => ({ id: 'q' + (i + 1), tags: [['a', 'b', 'c'][i % 3]] }));
+  const rates = {}; qs.forEach((q, i) => { rates[q.id] = (i % 5) / 4; });
+
+  test('is deterministic for a seed and differs between seeds', () => {
+    assert.deepEqual(CORE.splitGroups(qs, { rates, seed: 's1' }), CORE.splitGroups(qs.slice().reverse(), { rates, seed: 's1' }));
+    assert.notDeepEqual(CORE.splitGroups(qs, { rates, seed: 's1' }), CORE.splitGroups(qs, { rates, seed: 's2' }));
+  });
+  test('is balanced in size, baseline and topic', () => {
+    const g = CORE.splitGroups(qs, { rates, seed: 'x' });
+    const w = qs.filter(q => g[q.id] === 'work'), h = qs.filter(q => g[q.id] === 'hold');
+    assert.equal(w.length + h.length, 15);
+    assert.ok(Math.abs(w.length - h.length) <= 1);
+    const avg = xs => xs.reduce((a, q) => a + rates[q.id], 0) / xs.length;
+    assert.ok(Math.abs(avg(w) - avg(h)) < 0.15);
+    ['a', 'b', 'c'].forEach(t => assert.ok(Math.abs(w.filter(q => q.tags[0] === t).length - h.filter(q => q.tags[0] === t).length) <= 2));
+  });
+  test('baselineRates counts only rows before the start', () => {
+    const r = CORE.baselineRates([
+      { question_id: 'q1', timestamp: '2026-01-01T00:00:00Z', mentioned: 1 },
+      { question_id: 'q1', timestamp: '2026-01-02T00:00:00Z', mentioned: 0 },
+      { question_id: 'q1', timestamp: '2026-02-01T00:00:00Z', mentioned: 1 }], '2026-01-10');
+    assert.equal(r.q1, 0.5);
+  });
+});
+
+describe('proof mode: permutation test', () => {
+  test('is exact for small groups and repeatable', () => {
+    const a = [0.5, 0.4, 0.6], b = [0, 0.1, 0];
+    const t = CORE.permutationTest(a, b);
+    assert.ok(t.exact);
+    assert.equal(t.tests, 20);
+    assert.equal(t.p, 1 / 20);
+    assert.deepEqual(CORE.permutationTest(a, b), t);
+  });
+  test('uses 2000 seeded shuffles for large groups and repeats', () => {
+    const a = Array.from({ length: 14 }, (_, i) => 0.3 + i / 100), b = Array.from({ length: 14 }, (_, i) => i / 100);
+    const t = CORE.permutationTest(a, b, { seed: 7 });
+    assert.ok(!t.exact);
+    assert.equal(t.tests, 2000);
+    assert.ok(t.p < 0.01);
+    assert.deepEqual(CORE.permutationTest(a, b, { seed: 7 }), t);
+  });
+  test('no difference gives a high p', () => {
+    assert.ok(CORE.permutationTest([0.1, 0.2, 0.3], [0.1, 0.2, 0.3]).p > 0.5);
+  });
+});
+
+describe('proof mode: compare', () => {
+  const START = '2026-12-14';
+  const groups = {}; ['q1', 'q2', 'q3', 'q4'].forEach(q => { groups[q] = 'work'; }); ['q5', 'q6', 'q7', 'q8'].forEach(q => { groups[q] = 'hold'; });
+  // rate(question, date) -> rows for three assistants
+  const rows = rate => {
+    const out = [];
+    Object.keys(groups).forEach(id => ['2026-12-07', '2026-12-21', '2026-12-28'].forEach(d => {
+      const hits = rate(id, d);
+      ['claude', 'gpt', 'gemini'].forEach((e, i) => out.push({ question_id: id, engine: e, timestamp: d + 'T06:00:00Z', mentioned: i < hits ? 1 : 0 }));
+    }));
+    return out;
+  };
+  test('work up, hold flat: likely', () => {
+    const r = CORE.proofCompare(groups, rows((id, d) => d > START && groups[id] === 'work' ? 2 : 0), START);
+    assert.equal(r.verdict, 'likely');
+    assert.ok(r.p < 0.1);
+    assert.ok(r.difference > 0.5);
+    assert.deepEqual(r.series.weeks, ['2026-12-07', '2026-12-21', '2026-12-28']);
+    assert.deepEqual(r.series.work, [0, 67, 67]);
+    assert.deepEqual(r.series.hold, [0, 0, 0]);
+  });
+  test('both up: outside', () => {
+    const r = CORE.proofCompare(groups, rows((id, d) => d > START ? 2 : 0), START);
+    assert.equal(r.verdict, 'outside');
+  });
+  test('too few weeks: unclear', () => {
+    const r = CORE.proofCompare(groups, rows((id, d) => d > START && groups[id] === 'work' ? 2 : 0).filter(x => x.timestamp < '2026-12-20'), START);
+    assert.equal(r.verdict, 'unclear');
+    assert.equal(r.reason, 'weeks');
+  });
+  test('too few questions per group: unclear', () => {
+    const small = { q1: 'work', q2: 'work', q5: 'hold', q6: 'hold' };
+    const r = CORE.proofCompare(small, rows((id, d) => d > START && small[id] === 'work' ? 2 : 0), START);
+    assert.equal(r.verdict, 'unclear');
+    assert.equal(r.reason, 'questions');
+  });
+  test('nothing moves: unclear', () => {
+    assert.equal(CORE.proofCompare(groups, rows(() => 1), START).verdict, 'unclear');
+  });
+  test('result is repeatable', () => {
+    const rs = rows((id, d) => d > START && groups[id] === 'work' ? 2 : 0);
+    assert.deepEqual(CORE.proofCompare(groups, rs, START), CORE.proofCompare(groups, rs, START));
+  });
+});

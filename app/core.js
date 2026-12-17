@@ -930,10 +930,158 @@
     return out.join('\n') + '\n';
   }
 
+  // ---------- Proof mode: work group vs. comparison group ----------
+  // The key questions are split in two groups. We work on one ("work") and
+  // leave the other alone ("hold"). If only the work group rises, our work
+  // probably did it; if both rise, the assistants changed.
+  const DAY_MS = 86400000;
+  const dayNum = d => Math.floor(Date.parse(String(d).slice(0, 10) + 'T00:00:00Z') / DAY_MS);
+  const dayStr = n => new Date(n * DAY_MS).toISOString().slice(0, 10);
+  /** Monday of the week a date falls in, as YYYY-MM-DD. */
+  const weekStart = d => { const n = dayNum(d); return dayStr(n - ((n + 3) % 7)); };
+  const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+
+  /** Small seeded random generator (mulberry32); same seed, same sequence. */
+  function seededRandom(seed) {
+    const s = String(seed);
+    let h = 1779033703 ^ s.length;
+    for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    let a = h >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** Share of answers that name the brand per question (0..1), over the rows before `before` (a date) if given. */
+  function baselineRates(rows, before) {
+    const acc = {};
+    (rows || []).forEach(r => {
+      if (r.variant) return;
+      if (before && String(r.timestamp).slice(0, 10) >= before) return;
+      const a = acc[r.question_id] = acc[r.question_id] || [0, 0];
+      a[0] += r.mentioned ? 1 : 0; a[1]++;
+    });
+    const out = {};
+    Object.keys(acc).forEach(id => { out[id] = acc[id][0] / acc[id][1]; });
+    return out;
+  }
+
+  /**
+   * Splits questions ({id, tags}) into "work" and "hold": deterministic for a
+   * seed, balanced by baseline visibility (opts.rates: question id -> 0..1)
+   * and topic. Questions are sorted by topic, then baseline;
+   * each neighbouring pair (same topic, similar baseline) is split, and a seeded coin decides which one
+   * works. With an odd number, the last question goes to "work".
+   */
+  function splitGroups(questions, opts) {
+    const o = opts || {};
+    const rates = o.rates || {};
+    const rate = q => rates[q.id] || 0;
+    const topic = q => (q.tags && q.tags[0]) || '';
+    const cmp = (x, y) => x < y ? -1 : x > y ? 1 : 0;
+    const sorted = (questions || []).slice().sort((a, b) => cmp(topic(a), topic(b)) || rate(b) - rate(a) || cmp(a.id, b.id));
+    const out = {};
+    const rnd = seededRandom(o.seed == null ? 'geo-engine' : o.seed);
+    for (let i = 0; i < sorted.length; i += 2) {
+      if (i + 1 >= sorted.length) { out[sorted[i].id] = 'work'; break; }
+      const first = rnd() < 0.5;
+      out[sorted[i].id] = first ? 'work' : 'hold';
+      out[sorted[i + 1].id] = first ? 'hold' : 'work';
+    }
+    return out;
+  }
+
+  /**
+   * One-sided permutation test over questions: how likely is a difference
+   * (mean of `a` minus mean of `b`) at least this large when the group labels
+   * are random? Exact when there are at most 5000 ways to pick the groups,
+   * otherwise 2000 seeded shuffles.
+   */
+  function permutationTest(a, b, opts) {
+    const all = a.concat(b), n = all.length, k = a.length;
+    if (!k || k === n) return { p: 1, observed: 0, exact: true, tests: 0 };
+    const total = all.reduce((x, y) => x + y, 0);
+    const stat = sumA => sumA / k - (total - sumA) / (n - k);
+    const observed = stat(a.reduce((x, y) => x + y, 0));
+    const eps = 1e-9;
+    let ways = 1;
+    for (let i = 1; i <= Math.min(k, n - k) && ways <= 5000; i++) ways = ways * (n - i + 1) / i;
+    let hits = 0, tests = 0;
+    if (ways <= 5000) {
+      const walk = (start, left, sum) => {
+        if (!left) { tests++; if (stat(sum) >= observed - eps) hits++; return; }
+        for (let i = start; i <= n - left; i++) walk(i + 1, left - 1, sum + all[i]);
+      };
+      walk(0, k, 0);
+      return { p: hits / tests, observed, exact: true, tests };
+    }
+    const rnd = seededRandom(opts && opts.seed != null ? opts.seed : 'geo-engine'), N = 2000, idx = all.map((_, i) => i);
+    for (let t = 0; t < N; t++) {
+      for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const x = idx[i]; idx[i] = idx[j]; idx[j] = x; }
+      let sum = 0;
+      for (let i = 0; i < k; i++) sum += all[idx[i]];
+      if (stat(sum) >= observed - eps) hits++;
+    }
+    return { p: (hits + 1) / (N + 1), observed, exact: false, tests: N };
+  }
+
+  const PROOF_MIN_DAYS = 14, PROOF_MIN_QUESTIONS = 3, PROOF_MOVE = 0.05, PROOF_ALPHA = 0.1;
+  /**
+   * Compares the groups from the answer history. `groups`: question id ->
+   * "work" | "hold"; `rows`: {question_id, engine, timestamp, mentioned,
+   * variant?}; `start`: first day of the work (YYYY-MM-DD). Per question the
+   * change is the mention rate in the newest two weeks minus the rate before
+   * the start. Verdict: "likely" (work rose, hold did not, permutation
+   * p < 0.1), "outside" (both moved the same way by a similar amount) or
+   * "unclear" (anything else, under 2 weeks, under 3 questions per group).
+   * `difference` is meant to be shown only when the verdict is not "unclear".
+   */
+  function proofCompare(groups, rows, start, opts) {
+    const ids = Object.keys(groups || {}).filter(id => groups[id] === 'work' || groups[id] === 'hold');
+    const mine = (rows || []).filter(r => !r.variant && ids.indexOf(r.question_id) !== -1);
+    const newest = mine.reduce((m, r) => { const d = String(r.timestamp).slice(0, 10); return d > m ? d : m; }, '');
+    const base = {}, late = {};
+    const lateFrom = newest ? dayStr(dayNum(newest) - 13) : '';
+    mine.forEach(r => {
+      const d = String(r.timestamp).slice(0, 10);
+      const side = d < start ? base : d >= lateFrom ? late : null;
+      if (!side) return;
+      const a = side[r.question_id] = side[r.question_id] || [0, 0];
+      a[0] += r.mentioned ? 1 : 0; a[1]++;
+    });
+    const changes = { work: [], hold: [] };
+    ids.forEach(id => { if (base[id] && late[id]) changes[groups[id]].push(late[id][0] / late[id][1] - base[id][0] / base[id][1]); });
+    // Weekly lines: share of answers naming the brand per week and group.
+    const wk = { work: {}, hold: {} };
+    mine.forEach(r => {
+      const w = weekStart(r.timestamp), a = wk[groups[r.question_id]][w] = wk[groups[r.question_id]][w] || [0, 0];
+      a[0] += r.mentioned ? 1 : 0; a[1]++;
+    });
+    const weeks = [...new Set(Object.keys(wk.work).concat(Object.keys(wk.hold)))].sort();
+    const line = g => weeks.map(w => wk[g][w] ? Math.round(100 * wk[g][w][0] / wk[g][w][1]) : null);
+    const days = newest && start ? dayNum(newest) - dayNum(start) : 0;
+    const res = { verdict: 'unclear', reason: '', n: { work: changes.work.length, hold: changes.hold.length }, workChange: mean(changes.work), holdChange: mean(changes.hold), difference: 0, p: null, exact: true, days, start, series: { weeks, work: line('work'), hold: line('hold') } };
+    res.difference = res.workChange - res.holdChange;
+    if (days < PROOF_MIN_DAYS) { res.reason = 'weeks'; return res; }
+    if (res.n.work < PROOF_MIN_QUESTIONS || res.n.hold < PROOF_MIN_QUESTIONS) { res.reason = 'questions'; return res; }
+    const t = permutationTest(changes.work, changes.hold, opts);
+    res.p = t.p; res.exact = t.exact;
+    const w = res.workChange, h = res.holdChange;
+    if (w >= PROOF_MOVE && h < PROOF_MOVE && t.p < PROOF_ALPHA) res.verdict = 'likely';
+    else if ((w >= PROOF_MOVE && h >= PROOF_MOVE || w <= -PROOF_MOVE && h <= -PROOF_MOVE) && Math.abs(w - h) <= Math.max(PROOF_MOVE, 0.5 * Math.max(Math.abs(w), Math.abs(h)))) res.verdict = 'outside';
+    else res.reason = 'mixed';
+    return res;
+  }
+
   /** Direction of a topic: momentum 0..1 (0.5 = steady), null = no data. */
   const radarTrend = m => m == null ? 'none' : m >= 0.6 ? 'up' : m <= 0.4 ? 'down' : 'flat';
 
   return {
+    seededRandom, baselineRates, splitGroups, permutationTest, proofCompare, weekStart, PROOF_MIN_DAYS, PROOF_MIN_QUESTIONS,
     methodFacts, radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
     findMentions, highlightMentions, shareOfVoice, intervalsOverlap, engineChanges, textFromMarkdown, extractBlockCandidates,
     composeArticle, buildPolishPrompt, buildEditPrompt, editFindings, cleanPolished, buildClaimPrompt, parseClaims, readZipText, styleIssues, extractFacts, checkFacts, blockCoverage, citabilityChecks, mdToHtml, faqFromMarkdown, articleToHtml,
