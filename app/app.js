@@ -1409,7 +1409,7 @@
         else if (gap) { label = l.actClose; fn = () => openDraft(q.id); cls = 'outline'; }
         else if (!hasData) { label = l.actWait; fn = null; cls = 'ghost'; }
         else { label = l.actExpand; fn = () => openDraft(q.id); cls = 'plain'; }
-        const meta = (q.key ? l.metaKey : q.custom ? l.metaCustom : l.metaManual) + (q.persona && personaName(q.persona) ? ' · ' + personaName(q.persona) : '') + ' · ' + catLabels(q.tags) + (q.r && q.comp ? ' · ' + l.comp + q.comp : '');
+        const meta = (q.key ? l.metaKey : q.custom ? l.metaCustom : l.metaManual) + (q.persona && personaName(q.persona) ? ' · ' + personaName(q.persona) : '') + ' · ' + catLabels(q.tags) + (q.r && q.comp ? ' · ' + (absentCount(q) < answeredCount(q) ? l.compAlso : l.comp) + q.comp : '');
         const sel = n === state.qSel || q.id === state.drawerQ;
         return '<div class="row qgrid qrow' + (sel ? ' sel' : '') + '" ' + click(e => { if (!e.target.closest('input, button')) { state.qSel = n; openQuestion(q.id); } }) + '>' +
           '<input type="checkbox"' + (act ? ' checked' : '') + ' aria-label="' + esc((act ? l.ariaOff : l.ariaOn) + q.text) + '" ' + attr('change', () => toggleActive(q)) + '>' +
