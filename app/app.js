@@ -1409,7 +1409,7 @@
         else if (gap) { label = l.actClose; fn = () => openDraft(q.id); cls = 'outline'; }
         else if (!hasData) { label = l.actWait; fn = null; cls = 'ghost'; }
         else { label = l.actExpand; fn = () => openDraft(q.id); cls = 'plain'; }
-        const meta = (q.key ? l.metaKey : q.custom ? l.metaCustom : l.metaManual) + (q.persona && personaName(q.persona) ? ' · ' + personaName(q.persona) : '') + ' · ' + catLabels(q.tags) + (q.r && q.comp ? ' · ' + l.comp + q.comp : '');
+        const meta = (q.key ? l.metaKey : q.custom ? l.metaCustom : l.metaManual) + (q.persona && personaName(q.persona) ? ' · ' + personaName(q.persona) : '') + ' · ' + catLabels(q.tags) + (q.r && q.comp ? ' · ' + (absentCount(q) < answeredCount(q) ? l.compAlso : l.comp) + q.comp : '');
         const sel = n === state.qSel || q.id === state.drawerQ;
         return '<div class="row qgrid qrow' + (sel ? ' sel' : '') + '" ' + click(e => { if (!e.target.closest('input, button')) { state.qSel = n; openQuestion(q.id); } }) + '>' +
           '<input type="checkbox"' + (act ? ' checked' : '') + ' aria-label="' + esc((act ? l.ariaOff : l.ariaOn) + q.text) + '" ' + attr('change', () => toggleActive(q)) + '>' +
@@ -2769,12 +2769,23 @@
         after + '</div>';
     }
 
+    // Demo only: what a check does, with the demo's latest numbers, so the page is not empty.
+    function demoCheck(R) {
+      const keyQs = allQ().filter(q => q.key);
+      let named = 0, total = 0;
+      keyQs.forEach(q => ENGINES.forEach(e => { const k = status(q, e.id).k; if (['cited', 'mentioned', 'absent'].includes(k)) { total++; if (k !== 'absent') named++; } }));
+      return '<div class="panel"><div class="panel-h" data-x="demoCheck"><div><h2>' + esc(R.demoHow) + '</h2><span class="sub">' + esc(R.demoHowSub) + '</span></div></div>' +
+        '<div class="panel-b" style="display:flex;flex-direction:column;gap:14px"><ol class="demo-steps">' + R.demoSteps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>' +
+        (total ? '<p class="s14" style="margin:0">' + esc(R.demoLast(BRAND.short, keyQs.length, ENGINES.length, named, total)) + '</p>' : '') +
+        '<div><button class="btn plain" ' + click(() => set({ tab: 'questions' })) + '>' + esc(R.demoSee) + ic('arrow', 14) + '</button></div></div></div>';
+    }
+
     function viewRuns() {
       const l = L(); const R = l.ui.runs;
       if (mode !== 'own') {
         return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.runs) + '</h1><p>' + esc(R.sub) + '</p></div></div>' +
           '<div class="callout"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">' + esc(R.demoTitle) + '</span><span class="s13 muted">' + esc(R.demoText) + '</span></div>' +
-          '<button class="btn" ' + click(() => { if (own) switchToOwn(); else switchToOwn(); }) + '>' + esc(l.ui.setup.demoCta) + '</button></div></section>';
+          '<button class="btn" ' + click(() => { if (own) switchToOwn(); else switchToOwn(); }) + '>' + esc(l.ui.setup.demoCta) + '</button></div>' + demoCheck(R) + '</section>';
       }
       const list = runListNow();
       const row = q => { const on = isActive(q); return '<div class="row" style="display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 18px;' + (on ? '' : 'opacity:.6') + '">' +
@@ -2992,11 +3003,13 @@
       if (cats.length < 2 && mode !== 'own') return '';
       const P = L().ui.products;
       const label = c => state.lang === 'de' ? (c.label_de || c.label_en) : (c.label_en || c.label_de);
+      // Phones show the select only 112px wide: the long label would be cut off.
+      const narrow = () => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 720px)').matches;
       return '<label class="focus-sw" data-x="focus"><span class="sr">' + esc(P.focus) + '</span><select ' + attr('change', e => {
         const v = e.target.value;
         if (v === '__edit') { e.target.value = FOCUS || ''; set({ products: (ALL_D.categories || []).map(c => ({ id: c.id, name: label(c), page: c.page || '', competitors: (c.competitors || []).join(', ') })) }); return; }
         saveFocus(v || null); boot({ tab: state.tab });
-      }) + '><option value="">' + esc(P.all) + '</option>' +
+      }) + '><option value="">' + esc(narrow() ? P.allShort : P.all) + '</option>' +
         cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === FOCUS ? ' selected' : '') + '>' + esc(label(c)) + '</option>').join('') +
         (mode === 'own' ? '<option value="__edit">' + esc(P.edit) + '</option>' : '') + '</select></label>';
     }

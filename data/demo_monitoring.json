@@ -232,7 +232,7 @@
  ],
  "cited_sources": [
   {
-   "name": "[AI tooling directory A]",
+   "name": "ai-tools-directory.example",
    "kind": "portal",
    "cites": 14,
    "qs": 6,
@@ -248,7 +248,7 @@
    "act": "wiki"
   },
   {
-   "name": "[Ranking: top LLM consulting firms]",
+   "name": "llm-ranking.example",
    "kind": "ranking",
    "cites": 9,
    "qs": 4,
@@ -256,7 +256,7 @@
    "act": "listing"
   },
   {
-   "name": "[Competitor A] website",
+   "name": "competitor-a.example",
    "kind": "competitor",
    "cites": 9,
    "qs": 5,
@@ -272,7 +272,7 @@
    "act": "posts"
   },
   {
-   "name": "[Own website]",
+   "name": "contoso-ai.example",
    "kind": "own",
    "cites": 6,
    "qs": 4,
@@ -280,7 +280,7 @@
    "act": "pages"
   },
   {
-   "name": "[AI trade journal B]",
+   "name": "ai-trade-journal.example",
    "kind": "media",
    "cites": 6,
    "qs": 3,
@@ -288,7 +288,7 @@
    "act": "article"
   },
   {
-   "name": "[Study: state of enterprise AI report C]",
+   "name": "enterprise-ai-study.example",
    "kind": "study",
    "cites": 5,
    "qs": 3,
@@ -296,7 +296,7 @@
    "act": "study"
   },
   {
-   "name": "[Competitor B] blog",
+   "name": "competitor-c.example",
    "kind": "competitor",
    "cites": 4,
    "qs": 3,
@@ -312,7 +312,7 @@
    "act": "watch"
   },
   {
-   "name": "[University AI lab D]",
+   "name": "ai-lab.university.example",
    "kind": "science",
    "cites": 3,
    "qs": 2,
@@ -320,7 +320,7 @@
    "act": "paper"
   },
   {
-   "name": "[AI industry association E]",
+   "name": "ai-association.example",
    "kind": "association",
    "cites": 3,
    "qs": 2,
