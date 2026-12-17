@@ -115,9 +115,10 @@ copy of the repository: artifacts are visible to everyone who can read a
 public repository.
 
 **Restore from a backup:** open the run that stored the backup (Actions →
-the run → Artifacts), download `monitoring-backup-…`, and unzip it. Run
-`gh workflow run monitoring.yml` only after you put the file back: either
-re-upload it as an artifact named `monitoring-results` from a run of your own,
-or, for a local check, copy `runs.sqlite` to `monitoring/runs.sqlite` and run
-`python3 scripts/export_monitoring.py`; then load the new
-`monitoring_export.json` in the app.
+the run → Artifacts), download `monitoring-backup-…` and unzip it. Copy
+`runs.sqlite` to `monitoring/runs.sqlite` in a local checkout, run
+`python3 scripts/export_monitoring.py` and load the new
+`monitoring_export.json` in the app (**Load results**). To let the weekly run
+continue from the backup, the file must be in a `monitoring-results` artifact
+again; the simplest way is to start the workflow once by hand after the
+restore step finds no history, and then merge the old rows locally.
