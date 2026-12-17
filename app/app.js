@@ -2992,11 +2992,13 @@
       if (cats.length < 2 && mode !== 'own') return '';
       const P = L().ui.products;
       const label = c => state.lang === 'de' ? (c.label_de || c.label_en) : (c.label_en || c.label_de);
+      // Phones show the select only 112px wide: the long label would be cut off.
+      const narrow = () => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 720px)').matches;
       return '<label class="focus-sw" data-x="focus"><span class="sr">' + esc(P.focus) + '</span><select ' + attr('change', e => {
         const v = e.target.value;
         if (v === '__edit') { e.target.value = FOCUS || ''; set({ products: (ALL_D.categories || []).map(c => ({ id: c.id, name: label(c), page: c.page || '', competitors: (c.competitors || []).join(', ') })) }); return; }
         saveFocus(v || null); boot({ tab: state.tab });
-      }) + '><option value="">' + esc(P.all) + '</option>' +
+      }) + '><option value="">' + esc(narrow() ? P.allShort : P.all) + '</option>' +
         cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === FOCUS ? ' selected' : '') + '>' + esc(label(c)) + '</option>').join('') +
         (mode === 'own' ? '<option value="__edit">' + esc(P.edit) + '</option>' : '') + '</select></label>';
     }

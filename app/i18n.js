@@ -476,7 +476,7 @@ window.makeStrings = (b) => {
       polish: { sub: e => e + ' turns the blocks into a flowing article. Nothing gets invented: the check below compares every number, name and quote with your blocks.' + (e === 'Claude' ? ' Written with Claude Opus, about 5–10 cents per article, takes up to 2 minutes.' : ''),
         btn: e => 'Write with ' + e, again: e => 'Rewrite with ' + e, busy: e => e + ' is writing the article…', failed: 'The answer was unusable. Try again.', edit: 'Edit the text', read: 'Show as article' },
       products: {
-        focus: 'Product or topic in focus', all: 'All products and topics', edit: 'Edit products and topics…',
+        focus: 'Product or topic in focus', all: 'All products and topics', allShort: 'All', edit: 'Edit products and topics…',
         title: 'Products and topics', sub: 'Each can have its own answer page and competitors. Pick one at the top and every page shows only its questions, answers and checks.',
         name: 'Name', page: 'Product page', comps: 'Competitors', compsPh: 'Comma-separated; empty = company list',
         cancel: 'Cancel', save: 'Save', saved: 'Saved. All answers recounted.',
@@ -1233,7 +1233,7 @@ window.makeStrings = (b) => {
       polish: { sub: e => e + ' macht aus den Bausteinen einen zusammenhängenden Artikel. Erfunden wird nichts: Die Prüfung darunter vergleicht jede Zahl, jeden Namen und jedes Zitat mit den Bausteinen.' + (e === 'Claude' ? ' Mit Claude Opus, etwa 5–10 Cent pro Artikel, bis zu 2 Minuten.' : ''),
         btn: e => 'Artikel mit ' + e + ' schreiben', again: e => 'Neu schreiben mit ' + e, busy: e => e + ' schreibt den Artikel…', failed: 'Die Antwort war nicht brauchbar. Bitte erneut versuchen.', edit: 'Text bearbeiten', read: 'Als Artikel anzeigen' },
       products: {
-        focus: 'Produkt oder Thema im Fokus', all: 'Alle Produkte und Themen', edit: 'Produkte und Themen bearbeiten…',
+        focus: 'Produkt oder Thema im Fokus', all: 'Alle Produkte und Themen', allShort: 'Alle', edit: 'Produkte und Themen bearbeiten…',
         title: 'Produkte und Themen', sub: 'Jedes kann eine eigene Antwortseite und eigene Wettbewerber haben. Oben ausgewählt, zeigt jede Seite nur dessen Fragen, Antworten und Prüfungen.',
         name: 'Name', page: 'Produktseite', comps: 'Wettbewerber', compsPh: 'Mit Kommas getrennt; leer = Liste der Firma',
         cancel: 'Abbrechen', save: 'Speichern', saved: 'Gespeichert. Alle Antworten neu gezählt.',
