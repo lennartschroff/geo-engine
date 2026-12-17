@@ -127,6 +127,45 @@
   }
 
   /*
+   * Two lines over the same weeks (proof mode): data = { labels:[str],
+   * series:[{ name, color, values:[n|null] }], mark: index of the start week
+   * or -1, tips:[str], alt }. Dashed second line, so colour is not the only cue.
+   */
+  function compareChart(data, opts) {
+    const o = Object.assign({ w: 720, h: 240, unit: '%' }, opts);
+    const series = data.series || [];
+    const n = (data.labels || []).length;
+    if (!n || !series.length) return '';
+    const m = { t: 14, r: 16, b: 28, l: 36 };
+    const iw = o.w - m.l - m.r, ih = o.h - m.t - m.b;
+    const all = [].concat(...series.map(x => x.values)).filter(v => typeof v === 'number');
+    const yMax = niceMax(all, 10);
+    const X = i => r1(m.l + (n === 1 ? iw / 2 : 6 + (i * (iw - 12)) / (n - 1)));
+    const Y = v => r1(m.t + ih - (Math.max(0, Math.min(yMax, v)) / yMax) * ih);
+    const step = yMax <= 20 ? 5 : yMax <= 50 ? 10 : 20;
+    let s = '<svg class="lc" viewBox="0 0 ' + o.w + ' ' + o.h + '" role="img" aria-label="' + esc(data.alt || '') + '">';
+    for (let t = 0; t <= yMax; t += step) {
+      s += '<line x1="' + m.l + '" x2="' + (o.w - m.r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" class="' + (t === 0 ? 'axis' : 'grid') + '"/>' +
+        '<text x="' + (m.l - 8) + '" y="' + Y(t) + '" dy=".32em" text-anchor="end" class="tick">' + t + o.unit + '</text>';
+    }
+    if (data.mark >= 0 && data.mark < n) s += '<line x1="' + X(data.mark) + '" x2="' + X(data.mark) + '" y1="' + m.t + '" y2="' + (m.t + ih) + '" class="evline"/>';
+    series.forEach((x, k) => {
+      let d = '', pen = false;
+      x.values.forEach((v, i) => { if (typeof v !== 'number') { pen = false; return; } d += (pen ? 'L' : 'M') + X(i) + ' ' + Y(v); pen = true; });
+      s += '<path d="' + d + '" fill="none" stroke="' + x.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"' + (k ? ' stroke-dasharray="6 4"' : '') + ' vector-effect="non-scaling-stroke"/>';
+      x.values.forEach((v, i) => { if (typeof v === 'number') s += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="3.5" fill="' + x.color + '" stroke="var(--surface)" stroke-width="1.5"/>'; });
+    });
+    const every = Math.max(1, Math.ceil(n / 8));
+    data.labels.forEach((lab, i) => { if (i % every && i !== n - 1) return; s += '<text x="' + X(i) + '" y="' + (o.h - 8) + '" text-anchor="middle" class="tick">' + esc(lab) + '</text>'; });
+    const colW = n > 1 ? iw / (n - 1) : iw;
+    for (let i = 0; i < n; i++) {
+      s += '<g class="hx" data-tt="' + esc((data.tips && data.tips[i]) || data.labels[i]) + '" tabindex="0"><rect x="' + r1(X(i) - colW / 2) + '" y="' + m.t + '" width="' + r1(colW) + '" height="' + ih + '" fill="transparent"/>' +
+        '<line x1="' + X(i) + '" x2="' + X(i) + '" y1="' + m.t + '" y2="' + (m.t + ih) + '" class="guide"/></g>';
+    }
+    return s + '</svg>';
+  }
+
+  /*
    * Horizontal bar list: rows = [{ label, sub, value (0..100|null), color, tip }].
    * HTML rather than SVG so long labels wrap naturally.
    */
@@ -214,5 +253,5 @@
     return svg + '</svg>';
   }
 
-  return { niceMax, scalePoints, sparkline, ring, lineChart, barList, stackBar, histogram, radarChart, esc };
+  return { niceMax, scalePoints, sparkline, ring, lineChart, compareChart, barList, stackBar, histogram, radarChart, esc };
 });
