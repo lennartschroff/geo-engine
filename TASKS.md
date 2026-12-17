@@ -517,6 +517,39 @@ every user brings their own API key for anything that costs money, never yours.*
   summary, sections with the most important pages. Copy and download buttons, explain-on-hover
   on where each file goes. Builders in `app/core.js` with unit tests; UI test in `tests/ui/`;
   texts EN+DE in `app/i18n.js`. — *S–M*
+- [ ] **D9.** Show the assistants' own web searches (idea 2026-12-15). Before answering, an
+  assistant runs its own searches; those wordings tell us what a page has to match. `run.py`
+  already collects them for Claude, GPT and grounded Gemini and stores them (`runs.search_queries`),
+  but `export_monitoring.py` drops them, the app never shows them and the browser check
+  (`app/monitor.js`) doesn't read them (Gemini: `groundingMetadata.webSearchQueries`). Do: export
+  per question (deduplicated, counted), show them under "Answers" on Questions, and hand the top
+  ones to the writing brief as phrases to cover (brief change only with `eval_writing.js` before
+  and after). No extra API calls. — *S–M*
+- [ ] **D10.** Tone of each mention (idea 2026-12-15). Today a mention counts the same whether the
+  answer recommends the brand or warns against it. Classify each answer that names the brand (and
+  each competitor) as positive / neutral / mixed / negative, with the sentence it rests on as proof.
+  Cheapest path: one batched call per weekly run with the cheapest model that measurably works
+  (Gemini Flash-Lite first), only for answers with a mention. Measure first: hand-label about 30
+  answers, compare, and show the cost estimate before switching it on. Show on Questions and in
+  the report; mirror in `app/monitor.js`. — *M*
+- [ ] **D11.** Warn when two weeks aren't comparable (idea 2026-12-15). A trend misleads when the
+  key questions changed in between, an assistant failed or was switched off, or the model changed.
+  The export records per week which questions, assistants and models were used; Impact and the
+  report then say so next to the chart ("3 key questions changed since week 49") and compare only
+  the overlapping questions by default. — *S*
+- [ ] **D12.** Website check before/after (idea 2026-12-15). Save one audit as the baseline; a later
+  audit shows what got better or worse: overall score, each page, each rule, pages that dropped out,
+  new critical findings. Small changes within a tolerance count as noise, not as a change. This is
+  the proof that our work moved something. In the app: "Save as baseline" and a comparison view on
+  Website; on the developer path `audit_crawl.py --compare baseline.json`. Later, optional: the same
+  comparison as a GitHub Action that comments on a pull request. — *M*
+- [ ] **D13.** Test research-backed writing rules (idea 2026-12-15). Wu et al., "What Generative
+  Search Engines Like and How to Optimize Web Content Cooperatively" (ICLR 2026,
+  arXiv:2510.11438) extract per-engine content preferences by comparing cited and uncited documents.
+  Read the paper's rules, pick those our brief doesn't cover yet, and try them as a brief variant
+  with `node scripts/eval_writing.js` (cheap default, about $0.10 a run); keep only what measurably
+  helps without hurting facts. Cite the paper, copy no code or rule text without checking its
+  license first. Later, optional: derive our own rules from our cited vs. uncited sources. — *M*
 
 ---
 
