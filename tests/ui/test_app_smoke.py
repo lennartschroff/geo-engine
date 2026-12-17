@@ -478,3 +478,38 @@ def test_service_worker_registers_and_app_loads_offline(browser, base_url):
             "\n".join(errors)
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("lang,verdict,title",
+                         [("en", "Effect likely", "Proof"), ("de", "Wirkung wahrscheinlich", "Beweis")])
+def test_impact_shows_the_proof_panel_in_the_demo(browser, base_url, lang, verdict, title):
+    ctx, page, errors = open_app(browser, base_url, "demo", lang, {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(5).click()  # Impact
+        panel = page.locator("#proof-panel")
+        panel.wait_for()
+        assert panel.locator("h2").inner_text() == title
+        assert panel.locator("#proof-verdict").inner_text() == verdict
+        assert panel.locator("svg.lc").count() == 1
+        # The numbers are folded away until opened.
+        assert not panel.locator(".proof-numbers div.row").first.is_visible()
+        panel.locator(".proof-numbers summary").click()
+        assert panel.locator(".proof-numbers div.row").first.is_visible()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_questions_can_be_split_into_work_and_comparison_group(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(1).click()  # Questions
+        assert page.locator(".qrow .badge", has_text="Comparison").count() >= 6
+        page.locator("#proof-split").click()
+        page.locator(".qrow .badge", has_text="Work").first.wait_for()
+        badges = page.locator(".qrow .badge")
+        work, hold = badges.filter(has_text="Work").count(), badges.filter(has_text="Comparison").count()
+        assert work + hold == 15 and abs(work - hold) <= 1
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

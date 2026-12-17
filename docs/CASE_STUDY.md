@@ -103,6 +103,36 @@ own visibility.
 - **A brand-agnostic data model pays off.** The demo company was swapped out cleanly
   because nothing in the app refers to it by name, only through `data/*.json`.
 
+## Proof mode: did our work change anything?
+
+A rising curve proves little: the assistants change by themselves, and any week can be
+lucky. Proof mode adds a comparison. The 15 key questions are split in two balanced
+groups (balanced by topic and by how visible the brand was before). We work on one group
+(pages, entries) and deliberately leave the other alone. Both groups are measured in
+every weekly check.
+
+- **Split.** Deterministic (seeded), questions sorted by topic and baseline visibility,
+  each neighbouring pair split by a seeded coin. For this project the start is
+  2026-12-14, the last check before anything was published.
+- **Compare.** Per question: mention rate in the newest two weeks minus the rate before
+  the start. Then the difference between the groups' average changes.
+- **Why a permutation test over questions.** The unit that we chose to work on is the
+  question, not the single answer. Answers to one question are not independent, so
+  counting each as a data point would make small effects look certain. The test shuffles
+  the work / comparison labels over the questions (exactly, or 2,000 seeded shuffles)
+  and asks how often a gap this large appears by chance. It assumes nothing about the
+  shape of the data.
+- **Verdict.** *Effect likely*: work group rose, comparison group did not, chance
+  below 10%. *Probably not our work*: both moved the same way by a similar amount.
+  *Not clear yet*: anything else, under 2 weeks since the start, or fewer than 3
+  questions in a group. For "not clear yet" no effect size is shown.
+
+What it cannot prove: with 15 questions (about 7 per group) only large effects can show
+up; it says nothing about why a page worked; work on one group can spill over to the other
+(a page on one topic may lift a neighbouring question), which hides an effect rather than
+inventing one; and the assistants' answers vary from run to run. Read the verdict as
+"likely" or "not yet", never as proof.
+
 ## Status and limits
 
 - API answers differ from what people see in the consumer apps.
