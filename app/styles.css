@@ -1067,3 +1067,6 @@ details.more > :not(summary) + :not(summary) { margin-top: 16px; }
 /* Generated files (Website → Files for assistants) */
 .code-out { margin: 0; max-height: 360px; overflow: auto; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); font: 12.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ph-mark { background: var(--amber-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
+
+/* Checks page in the demo: what a check does */
+.demo-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--fg2); }

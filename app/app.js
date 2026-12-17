@@ -2769,12 +2769,23 @@
         after + '</div>';
     }
 
+    // Demo only: what a check does, with the demo's latest numbers, so the page is not empty.
+    function demoCheck(R) {
+      const keyQs = allQ().filter(q => q.key);
+      let named = 0, total = 0;
+      keyQs.forEach(q => ENGINES.forEach(e => { const k = status(q, e.id).k; if (['cited', 'mentioned', 'absent'].includes(k)) { total++; if (k !== 'absent') named++; } }));
+      return '<div class="panel"><div class="panel-h" data-x="demoCheck"><div><h2>' + esc(R.demoHow) + '</h2><span class="sub">' + esc(R.demoHowSub) + '</span></div></div>' +
+        '<div class="panel-b" style="display:flex;flex-direction:column;gap:14px"><ol class="demo-steps">' + R.demoSteps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>' +
+        (total ? '<p class="s14" style="margin:0">' + esc(R.demoLast(BRAND.short, keyQs.length, ENGINES.length, named, total)) + '</p>' : '') +
+        '<div><button class="btn plain" ' + click(() => set({ tab: 'questions' })) + '>' + esc(R.demoSee) + ic('arrow', 14) + '</button></div></div></div>';
+    }
+
     function viewRuns() {
       const l = L(); const R = l.ui.runs;
       if (mode !== 'own') {
         return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.runs) + '</h1><p>' + esc(R.sub) + '</p></div></div>' +
           '<div class="callout"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">' + esc(R.demoTitle) + '</span><span class="s13 muted">' + esc(R.demoText) + '</span></div>' +
-          '<button class="btn" ' + click(() => { if (own) switchToOwn(); else switchToOwn(); }) + '>' + esc(l.ui.setup.demoCta) + '</button></div></section>';
+          '<button class="btn" ' + click(() => { if (own) switchToOwn(); else switchToOwn(); }) + '>' + esc(l.ui.setup.demoCta) + '</button></div>' + demoCheck(R) + '</section>';
       }
       const list = runListNow();
       const row = q => { const on = isActive(q); return '<div class="row" style="display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 18px;' + (on ? '' : 'opacity:.6') + '">' +
