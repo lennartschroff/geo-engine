@@ -40,7 +40,7 @@ python3 -m http.server -d app 8000      # then open http://localhost:8000
 
 That's all the app needs: plain JavaScript, no framework, no build step. You can also open `app/index.html` straight from disk or host the folder anywhere. After editing anything in `data/`, rebuild the bundle with `python3 scripts/build_web_data.py`.
 
-For real data, open *Monitor → Runs* in the app, paste a key for Gemini (free), Claude or ChatGPT and click *Check now*. The key stays in your browser and only goes to the provider.
+For real data, open *Monitor → Runs* in the app, paste a key for Gemini (the cheapest), Claude or ChatGPT and click *Check now*. The key stays in your browser and only goes to the provider.
 
 [docs/USAGE.md](docs/USAGE.md) covers the rest: keyboard shortcuts, setting up your own brand, auditing your website, writing articles from blocks, and scheduled monitoring with Python or GitHub Actions. [docs/WEEKLY_CHECKS.md](docs/WEEKLY_CHECKS.md) explains weekly checks in your own copy of the repository.
 

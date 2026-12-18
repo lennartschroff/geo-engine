@@ -53,9 +53,9 @@ Blocks keep facts precise, but a stack of blocks doesn't read well. Under *Conte
 |---|---|---|
 | Claude, with web search | `ANTHROPIC_API_KEY` | no, billed per call |
 | ChatGPT, with web search | `OPENAI_API_KEY` | no, needs prepaid credit |
-| Gemini | `GEMINI_API_KEY` | yes on the free tier, without cited sources (`grounding: false`) |
+| Gemini | `GEMINI_API_KEY` | only with a key that has no billing account (Google's free quota), and then without cited sources (`grounding: false`); otherwise billed, well under a cent per question |
 
-Engines without a key are skipped, so Gemini alone is a free start.
+Engines without a key are skipped, so Gemini alone is the cheapest start.
 
 **On your machine:**
 
@@ -68,7 +68,7 @@ python3 monitoring/radar.py collect      # Question Radar: public questions + to
 python3 monitoring/radar.py              # show candidates; `probe --top 5` measures open slots (asks first)
 ```
 
-**In the app (simplest):** *Monitor → Runs*, paste a key for Gemini (free), Claude or ChatGPT, click *Check now*. Answers, status, sources and trend show up in the app and stay in that browser.
+**In the app (simplest):** *Monitor → Runs*, paste a key for Gemini (the cheapest), Claude or ChatGPT, click *Check now*. Answers, status, sources and trend show up in the app and stay in that browser.
 
 **From finding to text:** the Overview lists what stands out (groups that never get you named, answers that read your site but name someone else, competitors you are missing). *Write an answer* opens one screen: tick the blocks the text may use, and the connected assistant writes the text next to them, checked against those blocks; facts it can't know are left as placeholders to fill in. *Report* prints everything as a PDF to hand over. Several companies can sit side by side (Settings), each saved as a backup file if needed.
 
