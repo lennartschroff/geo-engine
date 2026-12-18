@@ -273,6 +273,7 @@ first real Claude probe (~$0.25 for 5) awaits approval; Gemini free-tier probe h
   mentions in the answer viewer and check for false matches. *Checked 2026-12-04: 63 stored answers (Claude 2026-11-23,
   Gemini 2026-12-04), the phrase occurs in none, so no false matches and no mentions yet.
   Check again after the first answer that names it.*
+  Review the hits with context: `python3 scripts/review_mentions.py --target geo-engine` (`docs/CLIENTS.md`).
 - [x] **G5.** Content: turn README/case study into Library blocks and publish a few
   answer-first articles (Write tab) on the GitHub Pages site, then watch the trend.
 
