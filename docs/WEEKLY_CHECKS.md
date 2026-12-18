@@ -97,3 +97,28 @@ Website page as well, and `audit_meta.pages` shows the real page count. No
 website in the setup means no crawl. A failed crawl only logs a warning; the
 monitoring results are unaffected. Only add a website you own or may audit.
 The crawl files stay out of git (`data/crawl-*.json`).
+
+## 10. Lost history and backups
+
+The history (trend, before/after per page) lives in the `monitoring-results`
+artifact, which GitHub deletes after 90 days. When a run finds no previous
+database although earlier runs stored one, it no longer starts at zero
+silently: the run shows a `::warning::` and a "history lost" line in its
+summary. A genuine first run (no earlier artifact ever) stays quiet. The
+decision is made by `scripts/restore_history.py` (no API calls, tested in
+`tests/test_restore_history.py`).
+
+In the first run of each month, after a successful export, `runs.sqlite` is
+also stored as a second artifact `monitoring-backup-YYYY-MM` (with a client
+folder: `monitoring-backup-<client>-YYYY-MM`), kept 400 days. Use a private
+copy of the repository: artifacts are visible to everyone who can read a
+public repository.
+
+**Restore from a backup:** open the run that stored the backup (Actions →
+the run → Artifacts), download `monitoring-backup-…` and unzip it. Copy
+`runs.sqlite` to `monitoring/runs.sqlite` in a local checkout, run
+`python3 scripts/export_monitoring.py` and load the new
+`monitoring_export.json` in the app (**Load results**). To let the weekly run
+continue from the backup, the file must be in a `monitoring-results` artifact
+again; the simplest way is to start the workflow once by hand after the
+restore step finds no history, and then merge the old rows locally.
