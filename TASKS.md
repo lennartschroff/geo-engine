@@ -576,7 +576,7 @@ every user brings their own API key for anything that costs money, never yours.*
   every tab in EN+DE plus Welcome/Setup: 0 contrast failures, 0 unnamed
   controls, 0 console errors.
   — *M*
-- [ ] **E2.** Short screen recording/GIF of the draft studio for the README. — *S*
+- [x] **E2.** Short screen recording/GIF of the draft studio for the README. — *S* (2026-12-18: `docs/media/write.gif`, one-screen Write page)
 - [x] **E3.** Case-study write-up: `docs/CASE_STUDY.md`, linked from README.md.
 
 ---

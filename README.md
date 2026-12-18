@@ -13,6 +13,10 @@ The demo uses Contoso AI, an invented company (Contoso is Microsoft's standard p
   <img src="docs/img/overview-light.png" alt="Overview of the demo brand Contoso: visibility, links, open gaps and the strongest assistant, plus what stands out in the latest answers">
 </picture>
 
+Writing: tick the facts a text may use, see the draft, and check the finished article against them before publishing.
+
+<img src="docs/media/write.gif" alt="Write page of the demo: ticking a fact block updates the draft, then a finished example article and its check before publishing" width="960">
+
 ## Features
 
 | Page | What it shows |
