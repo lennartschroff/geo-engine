@@ -1254,7 +1254,10 @@
     const REPORT_BY_KEY = 'geo-engine:report-by';
     const logoKey = () => 'geo-engine:logo:' + (BRAND.domain || BRAND.short || 'brand');
     function reportBy() { try { return JSON.parse(window.localStorage.getItem(REPORT_BY_KEY)) || {}; } catch (e) { return {}; } }
-    function reportLogo() { try { return window.localStorage.getItem(logoKey()) || ''; } catch (e) { return ''; } }
+    // A logo set in this browser wins; otherwise the one stored with the brand
+    // (scripts/fetch_logo.py fetches it from the website).
+    const brandLogo = () => (typeof BRAND.logo === 'string' && /^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(BRAND.logo)) ? BRAND.logo : '';
+    function reportLogo() { let v = ''; try { v = window.localStorage.getItem(logoKey()) || ''; } catch (e) { v = ''; } return v || brandLogo(); }
     // Saved on change and shown in place, without redrawing the page, so the
     // next field keeps the focus the user just gave it.
     function saveReportBy(patch) {
@@ -1262,6 +1265,17 @@
       lsSet(REPORT_BY_KEY, JSON.stringify(by));
       const line = document.getElementById('rp-prepared');
       if (line) line.textContent = by.name ? L().ui.report.prepared(by.name, by.contact || '') : '';
+    }
+    // Sidebar brand: in a company's own data its logo (the one the report uses)
+    // replaces the GEO Engine mark; a click on the mark picks or changes it.
+    function sideBrand(l) {
+      const name = '<div><b>' + esc(BRAND.short) + '</b><span>GEO Engine</span></div>';
+      if (mode !== 'own') return '<div class="side-brand"><span class="logo" aria-hidden="true">' + LOGO + '</span>' + name + '</div>';
+      const logo = reportLogo();
+      const mark = logo ? '<img src="' + esc(logo) + '" alt="">' : LOGO;
+      return '<div class="side-brand"><label for="side-logo" class="logo' + (logo ? ' logo-img' : '') + '" style="cursor:pointer" data-tt="' + esc(l.ui.report.logoSide) + '" aria-label="' + esc(l.ui.report.logoSide) + '">' + mark + '</label>' +
+        '<input id="side-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr" ' + attr('change', loadLogo) + '>' + name + '</div>' +
+        (state.logoMsg === 'bad' ? '<span class="s13 warn" style="padding:0 8px">' + esc(l.ui.report.logoBad) + '</span>' : '');
     }
     const LOGO_MAX = 300 * 1024;
     function loadLogo(e) {
@@ -2830,7 +2844,7 @@
       const file = {
         _comment: 'Brand setup saved from the GEO Engine app for scheduled checks on GitHub. Put it in the root of your copy of the repository (docs/WEEKLY_CHECKS.md). Holds no API keys.',
         format: 'geo-engine-target/1', saved: new Date().toISOString().slice(0, 10),
-        brand: Object.assign({ name: BRAND.name, short: BRAND.short || BRAND.name, domain: BRAND.domain || '', aliases: BRAND_NAMES }, BRAND.company_type ? { company_type: BRAND.company_type } : {}, ownWebsite() ? { website: ownWebsite() } : {}),
+        brand: Object.assign({ name: BRAND.name, short: BRAND.short || BRAND.name, domain: BRAND.domain || '', aliases: BRAND_NAMES }, BRAND.company_type ? { company_type: BRAND.company_type } : {}, ownWebsite() ? { website: ownWebsite() } : {}, reportLogo() ? { logo: reportLogo() } : {}),
         categories: (own.categories || []).map(c => Object.assign({ id: c.id, label_en: c.label_en, label_de: c.label_de, keywords: c.keywords || [] },
           c.page ? { page: c.page } : {}, c.competitors && c.competitors.length ? { competitors: c.competitors } : {})),
         competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),
@@ -3273,7 +3287,7 @@
         '<button class="' + (state.lang === 'de' ? 'on' : '') + '" aria-pressed="' + (state.lang === 'de') + '" ' + click(() => set({ lang: 'de' })) + '>DE</button></div>';
       const themeLabel = isDark() ? l.ui.actLight : l.ui.actDark;
       const sidebar = '<aside class="side" id="sidenav" aria-label="' + esc(l.sections) + '">' +
-        '<div class="side-brand"><span class="logo" aria-hidden="true">' + LOGO + '</span><div><b>' + esc(BRAND.short) + '</b><span>GEO Engine</span></div></div>' +
+        sideBrand(l) +
         '<button class="search-btn" data-x="search" ' + click(openPalette) + '>' + ic('search', 15) + '<span>' + esc(l.ui.search) + '</span><span class="kbd">' + MOD + 'K</span></button>' +
         '<nav class="nav">' + nav + '</nav>' +
         '<div class="side-foot">' + sideSetup() + companySwitch() + modeSwitch +
