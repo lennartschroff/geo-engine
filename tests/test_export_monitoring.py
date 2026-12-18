@@ -338,6 +338,18 @@ class TestBuildSetup:
         assert s["questions"][2]["custom"] is True and s["questions"][2]["key"] is False
         assert s["run_list"] == ["q2", "c1"]
 
+    def test_proof_start_is_carried_into_the_setup(self):
+        from export_monitoring import build_setup
+        s = build_setup({"name": "B"}, [], self.QS, None, {"_comment": "x", "start": "2026-12-14"})
+        assert s["proof"] == {"start": "2026-12-14"}
+        assert "proof" not in build_setup({"name": "B"}, [], self.QS, None, None)
+
+    def test_load_proof_reads_the_targets_file(self, tmp_path):
+        from export_monitoring import load_proof
+        assert load_proof(tmp_path) is None
+        (tmp_path / "proof.json").write_text('{"start": "2026-12-14"}', encoding="utf-8")
+        assert load_proof(tmp_path) == {"start": "2026-12-14"}
+
 
 class TestRadarSection:
     def _db(self, tmp_path, queries):

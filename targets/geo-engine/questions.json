@@ -7,7 +7,8 @@
    "monitoring"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "work"
  },
  {
   "id": "q2",
@@ -18,7 +19,8 @@
    "geo-basics"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "work"
  },
  {
   "id": "q3",
@@ -29,7 +31,8 @@
    "monitoring"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "work"
  },
  {
   "id": "q4",
@@ -39,7 +42,8 @@
    "content"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "work"
  },
  {
   "id": "q5",
@@ -49,7 +53,8 @@
    "geo-basics"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "hold"
  },
  {
   "id": "q6",
@@ -60,7 +65,8 @@
    "monitoring"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "hold"
  },
  {
   "id": "q7",
@@ -70,7 +76,8 @@
    "monitoring"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "work"
  },
  {
   "id": "q8",
@@ -81,7 +88,8 @@
    "monitoring"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "work"
  },
  {
   "id": "q9",
@@ -91,7 +99,8 @@
    "monitoring"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "work"
  },
  {
   "id": "q10",
@@ -102,7 +111,8 @@
    "geo-basics"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "hold"
  },
  {
   "id": "q11",
@@ -112,7 +122,8 @@
    "content"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "hold"
  },
  {
   "id": "q12",
@@ -122,7 +133,8 @@
    "geo-basics"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "hold"
  },
  {
   "id": "q13",
@@ -133,7 +145,8 @@
    "monitoring"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "hold"
  },
  {
   "id": "q14",
@@ -143,7 +156,8 @@
    "monitoring"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "hold"
  },
  {
   "id": "q15",
@@ -154,6 +168,7 @@
    "geo-basics"
   ],
   "key": true,
-  "schedule": "weekly"
+  "schedule": "weekly",
+  "group": "work"
  }
 ]
