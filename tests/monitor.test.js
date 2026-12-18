@@ -78,12 +78,12 @@ describe('provider requests and responses', () => {
       { type: 'output_text', text: 'Hi', annotations: [{ type: 'url_citation', url: 'https://c.net' }] }] }], usage: { input_tokens: 4, output_tokens: 3 } });
     assert.deepEqual(out, { answer_text: 'Hi', cited_urls: ['https://c.net'], usage: { input: 4, output: 3, searches: 1 } });
   });
-  test('call cost from reported tokens: model price, searches, free Gemini', () => {
+  test('call cost from reported tokens: model price, searches, Gemini paid unless marked free', () => {
     const u = { input: 1e6, output: 1e5, searches: 2 };
     assert.equal(M.callCost('claude', { model: 'claude-opus-5-5' }, u).toFixed(2), '6.02'); // 4 + 2 + 0.02
     assert.equal(M.callCost('claude', { model: 'claude-sonnet-5' }, u).toFixed(2), '3.02');
     assert.equal(M.callCost('gemini', { model: 'x', free_tier: true }, u), 0);
-    assert.equal(M.callCost('gemini', { model: 'x' }, u), 0);
+    assert.equal(M.callCost('gemini', { model: 'gemini-3.5-flash-lite' }, u).toFixed(2), '0.55'); // 0.3 + 0.25
     assert.equal(M.callCost('claude', { model: 'm' }, undefined), 0);
   });
 });
