@@ -1263,6 +1263,17 @@
       const line = document.getElementById('rp-prepared');
       if (line) line.textContent = by.name ? L().ui.report.prepared(by.name, by.contact || '') : '';
     }
+    // Sidebar brand: in a company's own data its logo (the one the report uses)
+    // replaces the GEO Engine mark; a click on the mark picks or changes it.
+    function sideBrand(l) {
+      const name = '<div><b>' + esc(BRAND.short) + '</b><span>GEO Engine</span></div>';
+      if (mode !== 'own') return '<div class="side-brand"><span class="logo" aria-hidden="true">' + LOGO + '</span>' + name + '</div>';
+      const logo = reportLogo();
+      const mark = logo ? '<img src="' + esc(logo) + '" alt="">' : LOGO;
+      return '<div class="side-brand"><label for="side-logo" class="logo' + (logo ? ' logo-img' : '') + '" style="cursor:pointer" data-tt="' + esc(l.ui.report.logoSide) + '" aria-label="' + esc(l.ui.report.logoSide) + '">' + mark + '</label>' +
+        '<input id="side-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr" ' + attr('change', loadLogo) + '>' + name + '</div>' +
+        (state.logoMsg === 'bad' ? '<span class="s13 warn" style="padding:0 8px">' + esc(l.ui.report.logoBad) + '</span>' : '');
+    }
     const LOGO_MAX = 300 * 1024;
     function loadLogo(e) {
       const file = e.target.files && e.target.files[0];
@@ -3273,7 +3284,7 @@
         '<button class="' + (state.lang === 'de' ? 'on' : '') + '" aria-pressed="' + (state.lang === 'de') + '" ' + click(() => set({ lang: 'de' })) + '>DE</button></div>';
       const themeLabel = isDark() ? l.ui.actLight : l.ui.actDark;
       const sidebar = '<aside class="side" id="sidenav" aria-label="' + esc(l.sections) + '">' +
-        '<div class="side-brand"><span class="logo" aria-hidden="true">' + LOGO + '</span><div><b>' + esc(BRAND.short) + '</b><span>GEO Engine</span></div></div>' +
+        sideBrand(l) +
         '<button class="search-btn" data-x="search" ' + click(openPalette) + '>' + ic('search', 15) + '<span>' + esc(l.ui.search) + '</span><span class="kbd">' + MOD + 'K</span></button>' +
         '<nav class="nav">' + nav + '</nav>' +
         '<div class="side-foot">' + sideSetup() + companySwitch() + modeSwitch +
