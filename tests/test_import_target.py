@@ -106,3 +106,10 @@ def test_website_is_carried_and_cleaned():
     data["brand"]["website"] = "javascript:alert(1)"
     assert "website" not in it.parse(data)["brand"]
     assert "website" not in it.parse(json.loads(json.dumps(SAMPLE)))["brand"]
+
+
+def test_logo_is_carried_only_as_an_image_data_url():
+    good = dict(SAMPLE, brand=dict(SAMPLE["brand"], logo="data:image/png;base64,iVBORw=="))
+    assert it.parse(good)["brand"]["logo"] == "data:image/png;base64,iVBORw=="
+    for bad in ("https://contoso.example/logo.png", "data:text/html;base64,PGI+", 5):
+        assert "logo" not in it.parse(dict(SAMPLE, brand=dict(SAMPLE["brand"], logo=bad)))["brand"]

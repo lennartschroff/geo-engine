@@ -11,6 +11,7 @@
     "domain": { "type": "string", "minLength": 1 },
     "website": { "type": "string", "pattern": "^https?://" },
     "city": { "type": "string" },
+    "logo": { "type": "string", "pattern": "^data:image/(png|jpeg|webp|svg\\+xml);base64,", "maxLength": 420000 },
     "company_type": { "type": "string", "enum": ["startup", "small", "large"] },
     "aliases": {
       "type": "array",

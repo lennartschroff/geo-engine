@@ -43,6 +43,9 @@ def _text(value, field: str, limit: int = 300) -> str:
     return value.strip()[:limit]
 
 
+LOGO_RE = re.compile(r"^data:image/(png|jpeg|webp|svg\+xml);base64,")
+
+
 def parse(data: dict) -> dict:
     """Checks a target.json and returns clean parts. Raises ValueError with a
     readable message for anything a run could not use."""
@@ -58,6 +61,9 @@ def parse(data: dict) -> dict:
         brand["website"] = website  # the weekly run crawls it for free (scripts/site_audit.py)
     if b.get("company_type") in COMPANY_TYPES:
         brand["company_type"] = b["company_type"]
+    logo = b.get("logo")
+    if isinstance(logo, str) and LOGO_RE.match(logo) and len(logo) <= 420_000:
+        brand["logo"] = logo  # from scripts/fetch_logo.py or the app; shown in the sidebar and report
 
     categories = []
     for i, c in enumerate(data.get("categories") or []):

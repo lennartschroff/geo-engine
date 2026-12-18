@@ -1254,7 +1254,10 @@
     const REPORT_BY_KEY = 'geo-engine:report-by';
     const logoKey = () => 'geo-engine:logo:' + (BRAND.domain || BRAND.short || 'brand');
     function reportBy() { try { return JSON.parse(window.localStorage.getItem(REPORT_BY_KEY)) || {}; } catch (e) { return {}; } }
-    function reportLogo() { try { return window.localStorage.getItem(logoKey()) || ''; } catch (e) { return ''; } }
+    // A logo set in this browser wins; otherwise the one stored with the brand
+    // (scripts/fetch_logo.py fetches it from the website).
+    const brandLogo = () => (typeof BRAND.logo === 'string' && /^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(BRAND.logo)) ? BRAND.logo : '';
+    function reportLogo() { let v = ''; try { v = window.localStorage.getItem(logoKey()) || ''; } catch (e) { v = ''; } return v || brandLogo(); }
     // Saved on change and shown in place, without redrawing the page, so the
     // next field keeps the focus the user just gave it.
     function saveReportBy(patch) {
@@ -2841,7 +2844,7 @@
       const file = {
         _comment: 'Brand setup saved from the GEO Engine app for scheduled checks on GitHub. Put it in the root of your copy of the repository (docs/WEEKLY_CHECKS.md). Holds no API keys.',
         format: 'geo-engine-target/1', saved: new Date().toISOString().slice(0, 10),
-        brand: Object.assign({ name: BRAND.name, short: BRAND.short || BRAND.name, domain: BRAND.domain || '', aliases: BRAND_NAMES }, BRAND.company_type ? { company_type: BRAND.company_type } : {}, ownWebsite() ? { website: ownWebsite() } : {}),
+        brand: Object.assign({ name: BRAND.name, short: BRAND.short || BRAND.name, domain: BRAND.domain || '', aliases: BRAND_NAMES }, BRAND.company_type ? { company_type: BRAND.company_type } : {}, ownWebsite() ? { website: ownWebsite() } : {}, reportLogo() ? { logo: reportLogo() } : {}),
         categories: (own.categories || []).map(c => Object.assign({ id: c.id, label_en: c.label_en, label_de: c.label_de, keywords: c.keywords || [] },
           c.page ? { page: c.page } : {}, c.competitors && c.competitors.length ? { competitors: c.competitors } : {})),
         competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),
