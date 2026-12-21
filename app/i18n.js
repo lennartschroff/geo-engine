@@ -139,7 +139,7 @@ window.makeStrings = (b) => {
       words: 'Add more substance', h1: 'H1 that says what ' + b + ' does', case: 'Link a case study',
     },
     doneAria: 'Done: ',
-    webNote: 'Demo audit of an invented website. For real data, run scripts/audit_crawl.py, then scripts/score_pages.py against your site.',
+    webNote: 'Demo audit of an invented website. For your own brand, a connected assistant reads your pages and fills in this list.',
 
     // ----- impact -----
     impSub: 'How mentions move after each piece you publish. Measured, not claimed.',
@@ -945,7 +945,7 @@ window.makeStrings = (b) => {
       words: 'Mehr Substanz', h1: 'H1, die sagt, was ' + b + ' macht', case: 'Fallbeispiel verlinken',
     },
     doneAria: 'Erledigt: ',
-    webNote: 'Demo-Audit einer erfundenen Website. Für echte Daten scripts/audit_crawl.py, dann scripts/score_pages.py gegen die eigene Website laufen lassen.',
+    webNote: 'Demo-Audit einer erfundenen Website. Für Ihre eigene Marke liest ein verbundener Assistent Ihre Seiten und füllt diese Liste.',
 
     // ----- Wirkung -----
     impSub: 'Wie sich die Nennungen nach jeder Veröffentlichung entwickeln. Gemessen, nicht behauptet.',
