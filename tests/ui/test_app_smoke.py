@@ -616,6 +616,35 @@ def test_demo_questions_read_in_the_interface_language_everywhere(browser, base_
         ctx.close()
 
 
+def test_the_setup_guide_survives_a_reload(browser, base_url):
+    """Halfway through the guide, a reload comes back to the same step with the answers kept; finishing clears it."""
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script("localStorage.setItem('geo-engine:lang', 'en');")
+    page = ctx.new_page()
+    try:
+        page.goto(base_url)
+        page.get_by_role("button", name="Check my company").click()
+        page.fill("#ob-name", "Testdach GmbH")
+        page.fill("#ob-offer", "roof repair")
+        page.get_by_role("button", name="Continue").click()
+        page.get_by_role("button", name="Skip").click()
+        page.get_by_role("heading", name="Who asks?").wait_for()
+        page.reload()
+        page.get_by_role("heading", name="Who asks?").wait_for()
+        page.get_by_role("button", name="Back").click()
+        page.get_by_role("button", name="Back").click()
+        assert page.input_value("#ob-name") == "Testdach GmbH"
+        page.get_by_role("button", name="Continue").click()
+        page.get_by_role("button", name="Skip").click()
+        page.get_by_role("button", name="Continue").click()
+        page.get_by_role("button", name="Continue").click()
+        page.get_by_role("button", name="Open the app").click()
+        page.locator(".nav-item").first.wait_for()
+        assert page.evaluate("localStorage.getItem('geo-engine:guide-draft')") is None
+    finally:
+        ctx.close()
+
+
 def test_sources_after_a_check_without_links_says_why(browser, base_url, tmp_path):
     """Checked with Gemini only: not 'no check yet', but why there are no links and what brings them."""
     import zipfile

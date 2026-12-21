@@ -332,7 +332,7 @@
       if (!c || !c.brand || !c.brand.name || !Array.isArray(c.questions) || !Array.isArray(c.categories)) { toast(C.badFile); return; }
       if (RUN.status === 'running' || !parkCurrent()) return;
       if (!c.id || parkedList().some(x => x.id === c.id)) c.id = newCompanyId();
-      OB = null; // loaded from the setup guide: the guide closes
+      OB = null; dropGuideDraft(); // loaded from the setup guide: the guide closes
       own = c; saveOwn(own);
       if (j.state) lsSet(OWN_STATE_KEY, JSON.stringify(j.state)); else lsDel(OWN_STATE_KEY);
       resetVolatile();
@@ -401,6 +401,25 @@
   let AUTO_CHECK = false; // start a check right after the guide hands over to the app
   const GUIDE_WEEKLY = 'https://github.com/lennartschroff/geo-engine/blob/main/docs/WEEKLY_CHECKS.md';
   let AUTO_SITE = false;  // read the website once the guide is done (free with Gemini)
+  // A new company's guide survives a reload or a closed tab: its answers so far
+  // (including suggestions a paid call produced) are kept as a draft for 30 days.
+  // Keys are not part of it; they have their own storage.
+  const GUIDE_DRAFT = 'geo-engine:guide-draft';
+  const DRAFT_SKIP = ['busy', 'token', 'err', 'note', 'keyDraft', 'keyMsg'];
+  function saveGuideDraft() {
+    if (!OB || OB.edit || OB.step < 1) return;
+    const d = {}; Object.keys(OB).forEach(k => { if (DRAFT_SKIP.indexOf(k) === -1) d[k] = OB[k]; });
+    try { window.localStorage.setItem(GUIDE_DRAFT, JSON.stringify({ at: Date.now(), ob: d })); } catch (e) { /* storage full or unavailable */ }
+  }
+  function loadGuideDraft() {
+    try {
+      const v = JSON.parse(window.localStorage.getItem(GUIDE_DRAFT) || 'null');
+      if (v && v.ob && v.ob.step >= 1 && Date.now() - v.at < 30 * 864e5) return v.ob;
+    } catch (e) { /* unreadable: start fresh */ }
+    return null;
+  }
+  const dropGuideDraft = () => { try { window.localStorage.removeItem(GUIDE_DRAFT); } catch (e) { /* storage unavailable */ } };
+  window.addEventListener('pagehide', saveGuideDraft);
   function startOnboarding(edit) {
     const b = edit && own ? own.brand : {};
     const about = (edit && own && own.about) || {};
@@ -423,6 +442,8 @@
       OB.qFor = personaSig();
     }
     OB.companySig = companySig();
+    const draft = !edit && loadGuideDraft();
+    if (draft) Object.assign(OB, draft, { busy: false, token: 0, err: '', note: '', keyDraft: {}, keyMsg: {} });
     renderOnboarding();
   }
   const obL = () => window.makeStrings(OB && OB.name ? OB.name : '')[uiLang()];
@@ -601,6 +622,7 @@
       }
     }
     saveOwn(own);
+    dropGuideDraft();
     try {
       if (!same) window.localStorage.removeItem('geo-engine:v1:own');
       window.sessionStorage.setItem('geo-engine:setup-later', '1');
@@ -761,6 +783,7 @@
     function addQ(p) { const t = String(OB.newQ[p.id] || '').trim(); if (t.length < 8) return; OB.sugg.questions.push({ text: t.slice(0, 300), topic: '', persona: p.id, lang: p.lang }); OB.picked.push(true); OB.newQ[p.id] = ''; renderOnboarding(); }
     function addC() { const t = OB.newComp.trim(); if (!t) return; if (OB.comps.indexOf(t) === -1) OB.comps.push(t.slice(0, 60)); OB.newComp = ''; renderOnboarding(); }
     root.innerHTML = '<div class="ob' + (OB.step === 0 ? ' ob-wide' : '') + '">' + top + stepper + body + '</div>';
+    saveGuideDraft();
     const f = (focused && document.getElementById(focused)) || root.querySelector('.ob input[type=text], .ob input[type=password]');
     if (f && OB.step > 0) { try { f.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } }
   }
