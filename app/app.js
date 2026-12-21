@@ -1708,7 +1708,8 @@
       const onlyGemini = RUN_ROWS.every(r => r.engine === 'gemini');
       return '<div class="panel"><div class="check-card"><div class="check-h">' + ic('sources', 18) + '<h2>' + esc(N.title) + '</h2></div>' +
         '<p class="s13" style="margin:0;color:var(--fg2)">' + esc(onlyGemini ? N.gemini : N.other) + '</p>' +
-        (onlyGemini ? '<div><button class="btn" ' + click(() => set({ tab: 'runs' })) + '>' + esc(N.btn) + ic('arrow', 15) + '</button></div>' : '') + '</div></div>';
+        (onlyGemini ? '<div><button class="btn" ' + click(() => set({ tab: 'runs' })) + '>' + esc(N.btn) + ic('arrow', 15) + '</button></div>' : '') + '</div></div>' +
+        (IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(L().ui.noChecks.dev) + '</summary>' + loadMonitoringCard() + '</details>' : '');
     }
     function loadMonitoringCard() {
       const l = L();
