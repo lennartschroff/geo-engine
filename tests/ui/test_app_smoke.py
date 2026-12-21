@@ -869,3 +869,25 @@ def test_settled_answers_wait_by_themselves(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_backup_reminder_appears_with_unsaved_results_and_goes_after_saving(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        page.add_init_script("""(() => {
+            const o = JSON.parse(localStorage.getItem('geo-engine:own:v1'));
+            o.runs = [{ question_id: o.questions[0].id, engine: 'gemini', model: 'm',
+              timestamp: new Date().toISOString(), mentioned: 0, position: null, cited_urls: [],
+              answer_text: 'x', variant: 0 }];
+            localStorage.setItem('geo-engine:own:v1', JSON.stringify(o));
+        })()""")
+        page.reload()
+        hint = page.locator(".backup-due")
+        assert hint.is_visible() and "Last backup: never" in (hint.get_attribute("data-tt") or "")
+        with page.expect_download() as dl:
+            hint.click()
+        assert dl.value.suggested_filename.startswith("geo-engine-testdach-")
+        assert page.locator(".backup-due").count() == 0
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

@@ -1173,3 +1173,7 @@ select.cadence { height: 28px; font-size: 12.5px; padding: 0 30px 0 8px; backgro
 .tag-btn { min-height: 26px; padding: 0 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12.5px; cursor: pointer; text-decoration: line-through; }
 .tag-btn.on { color: var(--fg); border-color: var(--border-strong); text-decoration: none; }
 .tag-btn:hover { border-color: var(--border-strong); }
+
+/* Backup reminder: results live only in this browser. */
+.side-hint.backup-due { color: var(--amber); }
+.side-hint.backup-due:hover { color: var(--fg); }
