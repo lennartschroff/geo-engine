@@ -113,3 +113,24 @@ def test_logo_is_carried_only_as_an_image_data_url():
     assert it.parse(good)["brand"]["logo"] == "data:image/png;base64,iVBORw=="
     for bad in ("https://contoso.example/logo.png", "data:text/html;base64,PGI+", 5):
         assert "logo" not in it.parse(dict(SAMPLE, brand=dict(SAMPLE["brand"], logo=bad)))["brand"]
+
+
+def test_proof_groups_and_start_are_carried(tmp_path):
+    data = json.loads(json.dumps(SAMPLE))
+    data["questions"][0]["group"] = "work"
+    data["questions"][1]["group"] = "maybe"
+    data["proof"] = {"start": "2027-01-04"}
+    p = it.parse(data)
+    assert p["questions"][0]["group"] == "work"
+    assert "group" not in p["questions"][1]
+    assert p["proof"] == {"start": "2027-01-04"}
+    settings = tmp_path / "settings.json"
+    settings.write_text("{}", encoding="utf-8")
+    tdir = it.write(p, settings, None, root=tmp_path)
+    assert json.loads((tdir / "proof.json").read_text(encoding="utf-8"))["start"] == "2027-01-04"
+
+
+def test_a_bad_proof_start_is_dropped():
+    data = json.loads(json.dumps(SAMPLE))
+    data["proof"] = {"start": "next monday"}
+    assert "proof" not in it.parse(data)
