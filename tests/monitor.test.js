@@ -542,3 +542,25 @@ test('German template questions put the offer only after "für", so it stays gra
   assert.ok(qs.includes('Welche Preise sind für Laufschuhe und Laufanalyse in München üblich?'));
   assert.ok(qs.every(q => !/\bbei Laufschuhe/.test(q)));
 });
+
+describe('assistant plan (parity with monitoring/assistant_plan.py)', () => {
+  const ALL = ['claude', 'gpt', 'gemini'];
+  const FIRST_WEEK = new Date('2027-01-04T12:00:00Z'), LATER = new Date('2027-01-11T12:00:00Z');
+  test('without a plan everyone answers everything', () => {
+    assert.deepEqual(M.enginesFor({ id: 'q1' }, ALL, {}, LATER), ALL);
+  });
+  test('monthly only in the first check of the month, off never', () => {
+    const plan = { claude: 'monthly', gpt: 'off' };
+    assert.deepEqual(M.enginesFor({ id: 'q1' }, ALL, plan, FIRST_WEEK), ['claude', 'gemini']);
+    assert.deepEqual(M.enginesFor({ id: 'q1' }, ALL, plan, LATER), ['gemini']);
+  });
+  test('a question names its own assistants and the plan still applies', () => {
+    const q = { id: 'q1', engines: ['gemini', 'claude'] };
+    assert.deepEqual(M.enginesFor(q, ALL, {}, LATER), ['claude', 'gemini']);
+    assert.deepEqual(M.enginesFor(q, ALL, { claude: 'monthly' }, LATER), ['gemini']);
+  });
+  test('cleaning drops unknown values', () => {
+    assert.deepEqual(M.cleanPlan({ claude: 'monthly', gpt: 'daily', bard: 'weekly' }), { claude: 'monthly' });
+    assert.equal(M.cleanEngines([]), null);
+  });
+});

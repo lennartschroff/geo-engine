@@ -19,6 +19,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from monitoring.assistant_plan import clean_engines
+
 FILENAME = "run_list.json"
 
 
@@ -47,5 +49,8 @@ def load_run_list(target_dir: Path) -> list[dict] | None:
                 "key": bool(q.get("key", False)), "custom": bool(q.get("custom", False))}
         if isinstance(q.get("season"), dict) and q["season"].get("occasion"):
             item["season"] = q["season"]  # asked only inside its window (monitoring/seasons.py)
+        engines = clean_engines(q.get("engines"))
+        if engines:
+            item["engines"] = engines  # only these assistants answer it (monitoring/assistant_plan.py)
         out.append(item)
     return out

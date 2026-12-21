@@ -119,7 +119,7 @@ window.makeStrings = (b) => {
       study: 'Publish your own data', watch: 'Keep an eye on it', paper: 'Co-author a publication', profile: 'Set up a member profile',
     },
     srcNote: 'Demo data. In real checks, this list comes from the links in the answers.',
-    srcNoteOwn: 'From the links in your check answers. Gemini answers here without Google Search, so it returns no links; Claude and ChatGPT do.',
+    srcNoteOwn: 'From the links in your check answers. Gemini names its sources only with Google Search, which needs a key with a billing account; Claude and ChatGPT always do.',
 
     // ----- website -----
     webTitle: 'Website audit',
@@ -139,7 +139,7 @@ window.makeStrings = (b) => {
       words: 'Add more substance', h1: 'H1 that says what ' + b + ' does', case: 'Link a case study',
     },
     doneAria: 'Done: ',
-    webNote: 'Demo audit of an invented website. For real data, run scripts/audit_crawl.py, then scripts/score_pages.py against your site.',
+    webNote: 'Demo audit of an invented website. For your own brand, a connected assistant reads your pages and fills in this list.',
 
     // ----- impact -----
     impSub: 'How mentions move after each piece you publish. Measured, not claimed.',
@@ -348,7 +348,8 @@ window.makeStrings = (b) => {
       keyOpen: 'Open question', keyEsc: 'Close panel or dialog', keyTheme: 'Toggle dark mode',
       keyFilter: 'Jump to filter', keyHelp: 'This list', keyThen: 'then',
       lastData: d => 'Data from ' + d,
-      vsPrev: 'vs. previous week',
+      vsPrev: 'vs. previous week', firstCheck: 'first check, the comparison follows next week',
+      trendFirst: 'First check. The line starts with the second one; weekly checks can run on their own (Checks page).',
       upPp: n => (n > 0 ? '+' : '') + n + ' pp',
       bannerGaps: n => n + ' open gaps',
       bannerKeyFull: n => n + ' key questions with no assistant naming ' + b,
@@ -603,6 +604,9 @@ window.makeStrings = (b) => {
         none: 'No outside site stands out yet. The list fills once several answers cite the same site.',
         open: 'Open site',
       },
+      noLinks: { title: 'No links in the answers yet', btn: 'Connect Claude or ChatGPT',
+        gemini: 'Your Gemini key has no billing account, so Gemini answered without Google Search and without links. With billing on the key, or with Claude or ChatGPT, the pages they read show up here: your list of sites to be on.',
+        other: 'The assistants answered without linking pages. Sources show up as soon as an answer links one.' },
       noChecks: { title: 'No check yet', btn: 'Go to Checks', dev: 'For developers: load script results',
         sources: 'Sources come from the links in the answers. Run your first check to see them.',
         impact: 'Compares how often you get named before and after you publish. Needs at least one check as a baseline.' },
@@ -713,6 +717,8 @@ window.makeStrings = (b) => {
         connected: 'Connected', notConnected: 'Not connected', paste: n => 'Paste your ' + n + ' key',
         connect: 'Connect', checking: 'Checking…', remove: 'Remove', getKey: 'Get a key',
         price: { claude: 'About 5 cents per question', gemini: 'Under 1 cent per question', gpt: 'About 3 cents per question' },
+        cadence: { weekly: 'Every check', monthly: 'Once a month', off: 'Off' }, cadenceLabel: n => 'How often ' + n + ' is asked',
+        askedBy: 'Asked', planNote: (n, c) => n + ': ' + c,
         badKey: 'This key doesn\'t work. Copy it again in full.',
         noCredit: 'The key works, but the account has no credit.',
         okKey: n => n + ' connected',
@@ -931,7 +937,7 @@ window.makeStrings = (b) => {
       study: 'Eigene Daten veröffentlichen', watch: 'Beobachten', paper: 'Gemeinsam publizieren', profile: 'Mitgliedsprofil anlegen',
     },
     srcNote: 'Demo-Daten. Bei echten Prüfungen entsteht die Liste aus den Links in den Antworten.',
-    srcNoteOwn: 'Aus den Links in den Antworten Ihrer Prüfungen. Gemini antwortet hier ohne Google-Suche und liefert deshalb keine Links, Claude und ChatGPT schon.',
+    srcNoteOwn: 'Aus den Links in den Antworten Ihrer Prüfungen. Gemini nennt Quellen nur mit Google-Suche, und die braucht einen Schlüssel mit Abrechnungskonto; Claude und ChatGPT nennen sie immer.',
 
     // ----- Website -----
     webTitle: 'Website-Audit',
@@ -951,7 +957,7 @@ window.makeStrings = (b) => {
       words: 'Mehr Substanz', h1: 'H1, die sagt, was ' + b + ' macht', case: 'Fallbeispiel verlinken',
     },
     doneAria: 'Erledigt: ',
-    webNote: 'Demo-Audit einer erfundenen Website. Für echte Daten scripts/audit_crawl.py, dann scripts/score_pages.py gegen die eigene Website laufen lassen.',
+    webNote: 'Demo-Audit einer erfundenen Website. Für Ihre eigene Marke liest ein verbundener Assistent Ihre Seiten und füllt diese Liste.',
 
     // ----- Wirkung -----
     impSub: 'Wie sich die Nennungen nach jeder Veröffentlichung entwickeln. Gemessen, nicht behauptet.',
@@ -1158,7 +1164,8 @@ window.makeStrings = (b) => {
       keyOpen: 'Frage öffnen', keyEsc: 'Panel oder Dialog schließen', keyTheme: 'Dunkles Design an/aus',
       keyFilter: 'Ins Filterfeld', keyHelp: 'Diese Liste', keyThen: 'dann',
       lastData: d => 'Daten vom ' + d,
-      vsPrev: 'ggü. Vorwoche',
+      vsPrev: 'ggü. Vorwoche', firstCheck: 'erste Prüfung, der Vergleich folgt nächste Woche',
+      trendFirst: 'Erste Prüfung. Die Linie beginnt mit der zweiten; die Wochen-Prüfung kann automatisch laufen (Seite „Prüfungen“).',
       upPp: n => (n > 0 ? '+' : '') + n + ' Pp.',
       bannerGaps: n => n + ' offene Lücken',
       bannerKeyFull: n => n + ' Kernfragen, bei denen kein Assistent ' + b + ' nennt',
@@ -1413,6 +1420,9 @@ window.makeStrings = (b) => {
         none: 'Noch fällt keine fremde Website auf. Die Liste füllt sich, sobald mehrere Antworten dieselbe Website zitieren.',
         open: 'Website öffnen',
       },
+      noLinks: { title: 'Noch keine Links in den Antworten', btn: 'Claude oder ChatGPT verbinden',
+        gemini: 'Ihr Gemini-Schlüssel hat kein Abrechnungskonto, deshalb hat Gemini ohne Google-Suche und ohne Links geantwortet. Mit Abrechnung am Schlüssel oder mit Claude oder ChatGPT erscheinen hier die Seiten, die sie lesen: Ihre Liste der Seiten, auf denen Sie stehen sollten.',
+        other: 'Die Assistenten haben geantwortet, ohne Seiten zu verlinken. Quellen erscheinen, sobald eine Antwort eine Seite verlinkt.' },
       noChecks: { title: 'Noch keine Prüfung', btn: 'Zu den Prüfungen', dev: 'Für Entwickler: Skript-Ergebnisse laden',
         sources: 'Die Quellen stammen aus den Links in den Antworten. Nach der ersten Prüfung stehen sie hier.',
         impact: 'Vergleicht, wie oft Sie vor und nach einer Veröffentlichung genannt werden. Dafür braucht es mindestens eine Prüfung als Ausgangspunkt.' },
@@ -1523,6 +1533,8 @@ window.makeStrings = (b) => {
         connected: 'Verbunden', notConnected: 'Nicht verbunden', paste: n => 'API-Schlüssel von ' + n + ' einfügen',
         connect: 'Verbinden', checking: 'Prüfe…', remove: 'Entfernen', getKey: 'Schlüssel holen',
         price: { claude: 'Etwa 5 Cent pro Frage', gemini: 'Unter 1 Cent pro Frage', gpt: 'Etwa 3 Cent pro Frage' },
+        cadence: { weekly: 'Bei jeder Prüfung', monthly: 'Einmal im Monat', off: 'Aus' }, cadenceLabel: n => 'Wie oft ' + n + ' gefragt wird',
+        askedBy: 'Gefragt', planNote: (n, c) => n + ': ' + c,
         badKey: 'Dieser Schlüssel funktioniert nicht. Bitte vollständig neu kopieren.',
         noCredit: 'Der Schlüssel funktioniert, das Konto hat aber kein Guthaben.',
         okKey: n => n + ' verbunden',
