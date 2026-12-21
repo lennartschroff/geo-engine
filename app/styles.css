@@ -1155,3 +1155,6 @@ h2 + .asked { margin-top: 6px; font-size: 13px; }
   .dk-slide { page: dk; display: flex !important; width: 297mm; break-after: page; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @page dk { size: 297mm 167mm; margin: 0; } /* only the slides; the report keeps A4 */
+
+/* Setup guide: a backup from another browser instead of setting up again. */
+.ob-restore { margin: 4px 0 0; }

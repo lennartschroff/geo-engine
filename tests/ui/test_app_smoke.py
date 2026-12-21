@@ -550,3 +550,24 @@ def test_setup_file_carries_the_proof_groups_and_start(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_the_setup_guide_loads_a_backup_from_another_browser(browser, base_url, tmp_path):
+    """Set up before elsewhere: the first step of the guide takes the backup and opens the company."""
+    backup = tmp_path / "testdach-backup.json"
+    backup.write_text(json.dumps({"kind": "geo-engine-backup", "version": 1, "company": OWN,
+                                  "state": {"customBlocks": []}}), encoding="utf-8")
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script("localStorage.setItem('geo-engine:lang', 'en');")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    try:
+        page.goto(base_url)
+        page.get_by_role("button", name="Check my company").click()
+        page.locator("#ob-backup").set_input_files(str(backup))
+        page.locator(".nav-item").first.wait_for()
+        assert "Testdach" in page.locator(".side-brand").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
