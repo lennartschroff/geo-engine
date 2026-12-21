@@ -45,6 +45,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from monitoring.assistant_plan import with_settled  # noqa: E402
 from monitoring.mention_detection import detect_mention  # noqa: E402
 from monitoring.run_list import load_run_list  # noqa: E402
 
@@ -388,7 +389,9 @@ def main() -> int:
     latest = latest_per_question_engine(originals or rows)
     questions = load("questions.json")
     counted = without_about_brand(rows, questions)
-    trend = build_trend(counted)
+    # Settled answers that waited a week still count with their last result (assistant_plan.with_settled).
+    for_trend = with_settled(counted, own_domain)
+    trend = build_trend(for_trend)
     latest_answers = build_answers(rows)
     export = {
         "_comment": "Exported from monitoring/runs.sqlite by scripts/export_monitoring.py — "
@@ -397,7 +400,7 @@ def main() -> int:
         "cited_sources": build_cited_sources(counted, own_domain),
         "trend": [w["rate"] for w in trend],
         "trend_ci": trend,
-        "trend_engines": build_trend_engines(counted),
+        "trend_engines": build_trend_engines(for_trend),
         "answers": merge_answers(latest_answers, build_history(rows, latest_answers)),
         "competitors": competitors,
         # Brand, topics and questions the results refer to, so the app can

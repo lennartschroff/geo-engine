@@ -121,3 +121,23 @@ def test_run_reads_the_history_from_the_results_database(tmp_path):
     h = load_history(str(db), tmp_path)
     assert engines_for({"id": "q1"}, ["claude"], {}, date(2027, 2, 1), h["q1"]) == []
     assert load_history(str(tmp_path / "none.sqlite"), tmp_path) == {}
+
+
+def test_a_settled_answer_that_waited_still_counts_in_the_weekly_trend():
+    """Claude said "not named" four weeks running and waited in week five; Gemini named the brand.
+    Without carrying Claude's result, week five would read 100 % instead of 50 %."""
+    from monitoring.assistant_plan import with_settled
+    from scripts.export_monitoring import build_trend
+    days = ["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25", "2027-02-01"]
+    rows = [{"question_id": "q1", "engine": "claude", "timestamp": f"{d}T05:00:00", "mentioned": 0,
+             "cited_urls": "[]", "variant": 0} for d in days[:4]]
+    rows += [{"question_id": "q1", "engine": "gemini", "timestamp": f"{d}T05:00:00", "mentioned": 1,
+              "cited_urls": "[]", "variant": 0} for d in days]
+    assert build_trend(rows)[-1]["rate"] == 100
+    filled = with_settled(rows, "acme.example")
+    assert [r for r in filled if r.get("carried")] == [
+        {"question_id": "q1", "engine": "claude", "timestamp": "2027-02-01T05:00:00", "mentioned": 0,
+         "variant": 0, "cited_urls": "[]", "carried": True}]
+    assert build_trend(filled)[-1]["rate"] == 50
+    # Not settled (only three answers): nothing is carried.
+    assert not [r for r in with_settled(rows[1:], "acme.example") if r.get("carried")]
