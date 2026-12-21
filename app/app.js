@@ -332,6 +332,7 @@
       if (!c || !c.brand || !c.brand.name || !Array.isArray(c.questions) || !Array.isArray(c.categories)) { toast(C.badFile); return; }
       if (RUN.status === 'running' || !parkCurrent()) return;
       if (!c.id || parkedList().some(x => x.id === c.id)) c.id = newCompanyId();
+      OB = null; // loaded from the setup guide: the guide closes
       own = c; saveOwn(own);
       if (j.state) lsSet(OWN_STATE_KEY, JSON.stringify(j.state)); else lsDel(OWN_STATE_KEY);
       resetVolatile();
@@ -683,6 +684,7 @@
         '<button class="link s13" style="align-self:flex-start" ' + click(() => { OB.products.push({ name: '', page: '' }); renderOnboarding(); const el = document.getElementById('ob-prod-n-' + (OB.products.length - 1)); if (el) el.focus(); }) + '>+ ' + esc(T.prodAdd) + '</button></div>' + err +
         (OB.edit ? '<p class="small" style="color:var(--amber);margin:0">' + esc(T.editNote) + '</p>' : '') +
         nav(T.next, () => obGo(2)) +
+        (!OB.edit ? '<p class="ob-restore small muted">' + esc(T.restore) + ' <label for="ob-backup" class="link" style="cursor:pointer">' + esc(T.restoreLink) + '</label><input id="ob-backup" type="file" accept="application/json,.json" class="sr" ' + attr('change', loadBackup) + '></p>' : '') +
         (IS_LOCAL && !OB.edit ? '<div class="ob-dev">' + (MON && MON.target ? '<button class="link s13" ' + click(() => { OB = null; useTarget(); }) + '>' + esc(T.devTarget) + '</button>' : '') +
           '<label for="ob-export" class="link s13" style="cursor:pointer">' + esc(T.devExport) + '</label><input id="ob-export" type="file" accept="application/json,.json" class="sr" ' + attr('change', loadExportSetup) + '></div>' : '') + '</div>';
     } else if (OB.step === 2) {
