@@ -1072,3 +1072,7 @@ details.more > :not(summary) + :not(summary) { margin-top: 16px; }
 
 /* Checks page in the demo: what a check does */
 .demo-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--fg2); }
+
+/* The question as really asked, under its translation (or its language when there is none). */
+.asked { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--muted); font-weight: 400; }
+h2 + .asked { margin-top: 6px; font-size: 13px; }
