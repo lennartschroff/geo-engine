@@ -645,6 +645,33 @@ def test_the_setup_guide_survives_a_reload(browser, base_url):
         ctx.close()
 
 
+def test_sources_after_a_check_without_links_says_why(browser, base_url, tmp_path):
+    """Checked with Gemini only: not 'no check yet', but why there are no links and what brings them."""
+    import zipfile
+
+    answer = {"engine": "gemini", "variant": 0, "model": "m", "date": "2026-12-01", "prompt": None,
+              "text": "Schmidt Bau deckt Dächer in Ulm.", "cited": [], "named": False}
+    export = {"results": {"q1": {"competitor": "Schmidt Bau", "r": "a a a"}}, "answers": {"q1": [answer]},
+              "cited_sources": [], "trend": [0], "competitors": ["Schmidt Bau"]}
+    path = tmp_path / "results.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("runs.sqlite", b"\0" * 64)
+        z.writestr("monitoring_export.json", json.dumps(export))
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(4).click()  # Sources
+        page.locator("#src-monitoring-file").set_input_files(str(path))
+        page.locator(".kpis").wait_for()
+        page.locator(".nav-item").nth(4).click()
+        main = page.locator("main").inner_text()
+        assert "No links in the answers yet" in main and "No check yet" not in main
+        page.get_by_role("button", name="Connect Claude or ChatGPT").click()
+        page.get_by_role("heading", name="Checks").wait_for()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
 @pytest.mark.parametrize("lang,first,week", [("en", "first check", "W49"), ("de", "erste Prüfung", "KW49")])
 def test_overview_after_one_check_and_after_two(browser, base_url, tmp_path, lang, first, week):
     """One check: no 'vs. previous week' and no empty line. Two: the line, weeks labelled per language."""
