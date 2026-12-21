@@ -2920,6 +2920,9 @@
     // Who answers what (monitoring/assistant_plan.py): how often each assistant is
     // asked, and a question's own assistants. Saves money where an assistant matters less.
     const assistantPlan = () => MONITOR.cleanPlan(own && own.assistants);
+    // Past results per question and assistant: answers that stayed the same four checks
+    // in a row wait up to four weeks (MONITOR.settled); key questions are always asked.
+    const answerHistory = () => MONITOR.historyFromRows((own && own.runs) || [], own && own.brand && own.brand.domain);
     function setCadence(id, cadence) {
       if (!own) return;
       const p = assistantPlan();
@@ -2965,6 +2968,7 @@
       const aliases = brand.aliases && brand.aliases.length ? brand.aliases : [brand.name];
       const comps = allCompetitors();
       const reps = repeats();
+      const HIST = answerHistory();
       Object.assign(RUN, { status: 'running', q: 0, qTotal: qs.length, current: '', errors: {}, hits: 0, answers: 0, cancel: false, started: new Date().toISOString() });
       own.runs = own.runs || [];
       const dead = {};
@@ -2972,7 +2976,7 @@
       for (const q of qs) {
         if (RUN.cancel || engines.every(e => dead[e])) break;
         RUN.q++; RUN.current = qShown(q); render();
-        const askNow = MONITOR.enginesFor(q, engines, assistantPlan(), new Date());
+        const askNow = MONITOR.enginesFor(q, engines, assistantPlan(), new Date(), HIST[q.id]);
         await Promise.all(askNow.filter(e => !dead[e]).map(async e => {
           // Repeats of one engine go one after the other; engines run side by side.
           for (let i = 0; i < reps && !dead[e] && !RUN.cancel; i++) {
@@ -3052,16 +3056,20 @@
       const reps = repeats();
       // With an assistant plan, each assistant costs only for the questions it answers today.
       const now = new Date();
+      const hist = mode === 'own' ? answerHistory() : {};
+      const asks = (q, id, h) => MONITOR.enginesFor(q, [id], assistantPlan(), now, h ? hist[q.id] : null).length;
       const cost = mode === 'own' ? connected().reduce((a, e) => a + (engineCfg(e.id).usd_per_call || 0) * reps *
-        qs.filter(q => MONITOR.enginesFor(q, [e.id], assistantPlan(), now).length).length, 0) : checkCost(qs.length * reps);
+        qs.filter(q => asks(q, e.id, true)).length, 0) : checkCost(qs.length * reps);
+      const waiting = mode === 'own' ? connected().reduce((a, e) => a + qs.filter(q => asks(q, e.id, false) && !asks(q, e.id, true)).length, 0) : 0;
       const planned = Object.keys(assistantPlan()).filter(id => connected().some(e => e.id === id));
       const planLine = mode === 'own' && planned.length ? '<span class="s13 muted">' + esc(planned.map(id => R.planNote(engineName(id), R.cadence[assistantPlan()[id]])).join(' · ')) + '</span>' : '';
+      const waitLine = waiting ? '<span class="s13 muted" data-tt="' + esc(R.settledTip) + '">' + esc(R.settled(waiting)) + '</span>' : '';
       const repSeg = '<div class="rep-row"><span class="s13" style="color:var(--fg2)">' + esc(R.repLabel) + '</span><div class="seg" role="group" aria-label="' + esc(R.repLabel) + '">' +
         [1, 2, 3].map(n => '<button class="' + (reps === n ? 'on' : '') + '" aria-pressed="' + (reps === n) + '" ' + click(() => { own.repeats = n; saveOwn(own); render(); }) + '>' + n + '</button>').join('') + '</div>' +
         '<span class="s13 muted">' + esc(reps > 1 ? R.repMore : R.repOne) + '</span></div>';
       return '<div class="check-card"><h2 class="check-title">' + esc(R.hero(BRAND.short)) + '</h2>' +
         (con.length ? '<span class="s14" style="color:var(--fg2)">' + esc(R.plan(qs.length, con.map(e => e.name).join(', '))) + '</span>' + repSeg +
-          '<span class="s13 muted">' + esc(R.estimate(cost ? money(cost) : R.free, checkMinutes(qs.length * reps))) + '</span>' + planLine +
+          '<span class="s13 muted">' + esc(R.estimate(cost ? money(cost) : R.free, checkMinutes(qs.length * reps))) + '</span>' + planLine + waitLine +
           '<button class="btn big" ' + (qs.length ? '' : 'disabled ') + click(startCheck) + '>' + ic('runs', 18) + esc(R.checkNow) + '</button>'
           : '<span class="s14" style="color:var(--fg2)">' + esc(R.needKey) + '</span>') +
         after + '</div>';

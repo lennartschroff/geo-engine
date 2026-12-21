@@ -830,3 +830,42 @@ def test_a_check_asks_gemini_with_google_search_and_falls_back_for_a_key_without
         assert not [e for e in errors if "429" not in e], "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_settled_answers_wait_by_themselves(browser, base_url):
+    """Claude said the same four checks in a row: the next check skips it for that question, no setting needed."""
+    asked: list[str] = []
+
+    def answer(route):
+        url = route.request.url
+        asked.append("gemini" if "googleapis" in url else "claude")
+        gemini = {"candidates": [{"content": {"parts": [{"text": "Schmidt Bau."}]}}],
+                  "usageMetadata": {"promptTokenCount": 1, "candidatesTokenCount": 1}}
+        claude = {"content": [{"type": "text", "text": "Schmidt Bau."}],
+                  "usage": {"input_tokens": 1, "output_tokens": 1}}
+        body = gemini if "googleapis" in url else claude
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        for host in ("generativelanguage.googleapis.com", "api.anthropic.com"):
+            page.route(f"https://{host}/**", answer)
+        page.add_init_script("""(() => {
+            const o = JSON.parse(localStorage.getItem('geo-engine:own:v1'));
+            o.questions[0].key = false; o.runList = [o.questions[0].id];  // still in the check, just no key question
+            const day = n => new Date(Date.now() - n * 7 * 86400000).toISOString();
+            o.runs = [4, 3, 2, 1].map(n => ({ question_id: o.questions[0].id, engine: 'claude', model: 'm',
+              timestamp: day(n), mentioned: 0, position: null, cited_urls: [], answer_text: 'Schmidt Bau.',
+              variant: 0 }));
+            localStorage.setItem('geo-engine:own:v1', JSON.stringify(o));
+            localStorage.setItem('geo-engine:keys', JSON.stringify({ gemini: 'g', claude: 'c' }));
+        })()""")  # after the fixture's own init script, so a reload keeps it
+        page.reload()
+        page.locator(".nav-item").nth(3).click()  # Checks
+        assert "1 answer stays the same" in page.locator(".check-card").inner_text()
+        page.get_by_role("button", name="Check now").click()
+        page.wait_for_function("document.querySelector('.check-done')", timeout=20000)
+        assert asked == ["gemini"]
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
