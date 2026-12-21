@@ -1077,10 +1077,90 @@
     return res;
   }
 
+  // ---------- Seasonal questions (mirrors monitoring/seasons.py) ----------
+  // A question may carry season {occasion, from?, to?}: month-day windows,
+  // inclusive, may wrap the year end. Without from/to the window of the
+  // occasion in data/occasions.json is used (Easter: offsets from Easter Sunday).
+  const utcDay = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
+  const addDays = (dt, n) => new Date(dt.getTime() + n * 86400000);
+  const isoDay = dt => dt.toISOString().slice(0, 10);
+
+  /** Easter Sunday of `year` as a UTC Date (Gregorian, anonymous algorithm). */
+  function easter(year) {
+    const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+    const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const t = h + l - 7 * m + 114;
+    return utcDay(year, Math.floor(t / 31), (t % 31) + 1);
+  }
+
+  const mdOf = (v, year) => { const p = v.split('-'); return utcDay(year, +p[0], +p[1]); };
+
+  /** Asking windows [start, end] (UTC Dates) of a season that touch calendar year `year`. */
+  function seasonWindows(season, year, occasions) {
+    const occ = (occasions || []).find(o => o.id === season.occasion);
+    let from, to;
+    if (season.from && season.to) { from = season.from; to = season.to; }
+    else if (occ && occ.easter_offset) { const e = easter(year); return [[addDays(e, occ.easter_offset.from), addDays(e, occ.easter_offset.to)]]; }
+    else if (occ && occ.from) { from = occ.from; to = occ.to; }
+    else throw new Error('season ' + JSON.stringify(season) + ': unknown occasion and no from/to');
+    const s = mdOf(from, year), e = mdOf(to, year);
+    return s <= e ? [[s, e]] : [[utcDay(year, 1, 1), e], [s, utcDay(year, 12, 31)]];
+  }
+
+  const asDay = d => typeof d === 'string' ? utcDay(+d.slice(0, 4), +d.slice(5, 7), +d.slice(8, 10)) : utcDay(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+
+  /** True when the question has no season, or `today` (ISO string or Date) lies in its window. */
+  function inSeason(q, today, occasions) {
+    if (!q || !q.season) return true;
+    const t = asDay(today);
+    return seasonWindows(q.season, t.getUTCFullYear(), occasions).some(w => w[0] <= t && t <= w[1]);
+  }
+
+  /** First day on or after `today` the window is open, as an ISO string. */
+  function seasonNextStart(season, today, occasions) {
+    const t = asDay(today);
+    for (const y of [t.getUTCFullYear(), t.getUTCFullYear() + 1]) {
+      for (const w of seasonWindows(season, y, occasions)) if (w[1] >= t) return isoDay(w[0] > t ? w[0] : t);
+    }
+    throw new Error('season never opens');
+  }
+
+  /** Start and end (ISO strings) of the window that is open on `today` or, when closed, the next one. */
+  function seasonSpan(season, today, occasions) {
+    const t = asDay(today);
+    const y = t.getUTCFullYear();
+    const ws = seasonWindows(season, y - 1, occasions).concat(seasonWindows(season, y, occasions), seasonWindows(season, y + 1, occasions));
+    // Join a wrapping window's pieces (Dec 31 / Jan 1) into one span.
+    const spans = [];
+    ws.forEach(w => {
+      const last = spans[spans.length - 1];
+      if (last && addDays(last[1], 1).getTime() === w[0].getTime()) last[1] = w[1]; else spans.push([w[0], w[1]]);
+    });
+    const hit = spans.find(w => w[1] >= t);
+    return { from: isoDay(hit[0]), to: isoDay(hit[1]), open: hit[0] <= t };
+  }
+
+  const filterInSeason = (qs, today, occasions) => qs.filter(q => inSeason(q, today, occasions));
+
+  /** Seasonal questions that started or paused in the last `days` days: {started, paused}. */
+  function seasonChanges(qs, today, occasions, days) {
+    const before = addDays(asDay(today), -(days || 7));
+    const started = [], paused = [];
+    qs.forEach(q => {
+      if (!q.season) return;
+      const was = inSeason(q, before, occasions), now = inSeason(q, today, occasions);
+      if (now && !was) started.push(q); else if (was && !now) paused.push(q);
+    });
+    return { started, paused };
+  }
+
   /** Direction of a topic: momentum 0..1 (0.5 = steady), null = no data. */
   const radarTrend = m => m == null ? 'none' : m >= 0.6 ? 'up' : m <= 0.4 ? 'down' : 'flat';
 
   return {
+    easter, seasonWindows, inSeason, seasonNextStart, seasonSpan, filterInSeason, seasonChanges,
     seededRandom, baselineRates, splitGroups, permutationTest, proofCompare, weekStart, PROOF_MIN_DAYS, PROOF_MIN_QUESTIONS,
     methodFacts, radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
     findMentions, highlightMentions, shareOfVoice, intervalsOverlap, engineChanges, textFromMarkdown, extractBlockCandidates,

@@ -37,7 +37,7 @@ import re
 import sqlite3
 import sys
 import time
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
 
@@ -49,6 +49,7 @@ from monitoring.cost_estimate import check_call_budget, estimate_cost, needs_con
 from monitoring.mention_detection import detect_mention, normalize_domains  # noqa: E402
 from monitoring.run_list import FILENAME as RUN_LIST_FILE  # noqa: E402
 from monitoring.run_list import load_run_list  # noqa: E402
+from monitoring.seasons import filter_in_season  # noqa: E402
 from monitoring.variants import make_variants  # noqa: E402
 
 ALL_ENGINES = ["claude", "gpt", "gemini"]
@@ -347,10 +348,14 @@ def detect_language(text: str) -> str:
     return "de" if GERMAN_MARKERS.search(text) else "en"
 
 
-def load_questions(question_ids: list[str] | None, scope: str = "key", data_dir: str = "data") -> list[dict]:
+def load_questions(question_ids: list[str] | None, scope: str = "key", data_dir: str = "data",
+                   today: date | None = None) -> list[dict]:
     """Questions for this run. Order of precedence: --questions ids, then the
     target's run_list.json (saved from the app's Run page), then the
-    settings' scope ("key" = the 15 key questions, anything else = all)."""
+    settings' scope ("key" = the 15 key questions, anything else = all).
+    Seasonal questions (`season`) are left out outside their window; explicit
+    --questions ids are always asked."""
+    today = today or date.today()
     questions = json.loads((ROOT / data_dir / "questions.json").read_text(encoding="utf-8"))
     run_list = load_run_list(ROOT / data_dir)
     if question_ids:
@@ -358,10 +363,10 @@ def load_questions(question_ids: list[str] | None, scope: str = "key", data_dir:
         extra = [q for q in (run_list or []) if q["id"] not in {x["id"] for x in questions}]
         return [q for q in questions + extra if q["id"] in wanted]
     if run_list is not None:
-        return run_list
+        return filter_in_season(run_list, today)
     if scope == "key":
         questions = [q for q in questions if q.get("key")]  # default: the 15 key questions
-    return questions
+    return filter_in_season(questions, today)
 
 
 def load_brand_aliases(data_dir: str = "data") -> list[str]:

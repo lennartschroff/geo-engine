@@ -134,3 +134,16 @@ def test_a_bad_proof_start_is_dropped():
     data = json.loads(json.dumps(SAMPLE))
     data["proof"] = {"start": "next monday"}
     assert "proof" not in it.parse(data)
+
+
+def test_season_is_carried_into_questions_and_run_list(tmp_path):
+    data = json.loads(json.dumps(SAMPLE))
+    data["questions"][1]["season"] = {"occasion": "christmas", "from": "10-15", "to": "12-24"}
+    data["questions"][0]["season"] = {"occasion": "Not Valid"}
+    p = it.parse(data)
+    assert p["questions"][1]["season"] == {"occasion": "christmas", "from": "10-15", "to": "12-24"}
+    assert "season" not in p["questions"][0]
+    settings = tmp_path / "s.json"
+    settings.write_text("{}")
+    tdir = it.write(p, settings, None, root=tmp_path)
+    assert load_run_list(tdir)[0]["season"]["occasion"] == "christmas"

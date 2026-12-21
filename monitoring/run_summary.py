@@ -17,13 +17,15 @@ import argparse
 import json
 import sqlite3
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from monitoring.cost_estimate import estimate_cost  # noqa: E402
+from monitoring.run_list import load_run_list  # noqa: E402
+from monitoring.seasons import changes, load_occasions  # noqa: E402
 
 DB_PATH = ROOT / "monitoring" / "runs.sqlite"
 SETTINGS_PATH = ROOT / "data" / "monitoring_settings.json"
@@ -75,7 +77,25 @@ def engine_cost(engine: str, answers: int, cfg: dict) -> float:
     return estimate_cost(answers, [engine], 1, tokens[0], tokens[1], searches).total_usd
 
 
-def summarize(rows, settings: dict, client: str = "") -> str:
+def seasonal_lines(settings: dict, today: date) -> list[str]:
+    """Lines for seasonal questions that started or paused in the last 7 days.
+    Empty when there are none (or no question list can be read)."""
+    data_dir = ROOT / (settings.get("target") or "data")
+    try:
+        questions = load_run_list(data_dir)
+        if questions is None:
+            questions = json.loads((data_dir / "questions.json").read_text(encoding="utf-8"))
+        started, paused = changes(questions, today, load_occasions())
+    except (OSError, ValueError, KeyError):
+        return []
+    lines = []
+    for label, qs in (("Seasonal questions started", started), ("Seasonal questions paused", paused)):
+        if qs:
+            lines.append(f"**{label} this week:** " + "; ".join(f"{q['id']} ({q['season']['occasion']})" for q in qs))
+    return lines
+
+
+def summarize(rows, settings: dict, client: str = "", today: date | None = None) -> str:
     title = "## Monitoring run" + (f": {client}" if client else "")
     configured = [e for e, cfg in settings.get("engines", {}).items() if cfg.get("enabled")]
     per: dict[str, dict] = {}
@@ -110,6 +130,9 @@ def summarize(rows, settings: dict, client: str = "") -> str:
         lines.append(f"**Missing: {ENGINE_LABEL.get(e, e)}** gave no answer in this run (key missing or calls failed).")
     if missing:
         lines.append("")
+    seasonal = seasonal_lines(settings, today or datetime.now(UTC).date())
+    if seasonal:
+        lines += [*seasonal, ""]
     return "\n".join(lines)
 
 

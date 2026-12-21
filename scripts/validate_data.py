@@ -30,6 +30,7 @@ FILES = {
     "competitors": "competitors.json",
     "categories": "categories.json",
     "questions": "questions.json",
+    "occasions": "occasions.json",
     "blocks": "blocks.json",
     "audit_actions": "audit_actions.json",
     "page_scores": "page_scores.json",
@@ -81,6 +82,14 @@ def reference_errors() -> list[str]:
         unknown = set(q["categories"]) - categories
         if unknown:
             errors.append(f"questions.json/{q['id']}: unknown category id(s) {sorted(unknown)}")
+
+    occasion_ids = {o["id"] for o in load("occasions")}
+    if len(occasion_ids) != len(load("occasions")):
+        errors.append("occasions.json: an occasion id appears twice")
+    for q in questions:
+        occ = (q.get("season") or {}).get("occasion")
+        if occ and occ not in occasion_ids:
+            errors.append(f"questions.json/{q['id']}: unknown occasion {occ!r} (not in occasions.json)")
 
     for b in blocks:
         unknown = set(b["categories"]) - categories

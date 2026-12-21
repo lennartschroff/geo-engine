@@ -569,6 +569,25 @@ def test_setup_file_carries_the_proof_groups_and_start(browser, base_url):
         ctx.close()
 
 
+def test_seasonal_question_shows_its_occasion_and_window(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(1).click()  # Questions
+        page.get_by_role("button", name="All", exact=False).first.click()
+        line = page.locator(".season-line").first
+        line.wait_for()
+        text = line.inner_text()
+        assert "Annual budget planning" in text and ("running now" in text or "paused until" in text)
+        # Add a seasonal question from the calendar
+        page.fill("#newq", "Which Christmas gift fits a five-year-old?")
+        page.select_option("#newocc", "christmas")
+        page.get_by_role("button", name="Add question").click()
+        page.locator(".season-line", has_text="Christmas").wait_for()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
 def test_the_setup_guide_loads_a_backup_from_another_browser(browser, base_url, tmp_path):
     """Set up before elsewhere: the first step of the guide takes the backup and opens the company."""
     backup = tmp_path / "testdach-backup.json"

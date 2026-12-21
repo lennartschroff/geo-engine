@@ -50,6 +50,19 @@ def _text(value, field: str, limit: int = 300) -> str:
 LOGO_RE = re.compile(r"^data:image/(png|jpeg|webp|svg\+xml);base64,")
 
 
+MD_RE = re.compile(r"^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$")
+
+
+def _season(value) -> dict | None:
+    """A question's season ({occasion, from?, to?}) if it is usable, else None (asked all year)."""
+    if not isinstance(value, dict) or not re.fullmatch(r"[a-z][a-z0-9_]*", str(value.get("occasion") or "")):
+        return None
+    out = {"occasion": value["occasion"]}
+    if MD_RE.match(str(value.get("from"))) and MD_RE.match(str(value.get("to"))):
+        out.update({"from": value["from"], "to": value["to"]})
+    return out
+
+
 def parse(data: dict) -> dict:
     """Checks a target.json and returns clean parts. Raises ValueError with a
     readable message for anything a run could not use."""
@@ -101,6 +114,8 @@ def parse(data: dict) -> dict:
             item["about_brand"] = True  # asked about the brand itself: not part of the visibility rate
         if q.get("group") in ("work", "hold"):
             item["group"] = q["group"]  # proof mode: work group or comparison group
+        if _season(q.get("season")):
+            item["season"] = _season(q["season"])  # asked only inside its window (monitoring/seasons.py)
         engines = clean_engines(q.get("engines"))
         if engines:
             item["engines"] = engines  # only these assistants answer it
@@ -138,6 +153,7 @@ def write(parts: dict, settings_path: Path, repo: str | None, root: Path = ROOT)
     dump("questions.json", parts["questions"])
     by_id = {q["id"]: q for q in parts["questions"]}
     run = [{"id": i, "text": by_id[i]["text"], "categories": by_id[i]["categories"],
+            **({"season": by_id[i]["season"]} if "season" in by_id[i] else {}),
             **({"engines": by_id[i]["engines"]} if by_id[i].get("engines") else {})} for i in parts["run_ids"]]
     dump("run_list.json", {"_comment": note, "questions": run})
     plan_path = tdir / PLAN_FILE
