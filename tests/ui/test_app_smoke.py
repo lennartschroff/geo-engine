@@ -780,3 +780,34 @@ def test_assistant_plan_decides_who_answers_and_goes_into_target_json(browser, b
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_a_check_asks_gemini_with_google_search_and_falls_back_for_a_key_without_billing(browser, base_url):
+    """No real calls: Gemini is mocked. Search refused (429) -> same question without search, remembered."""
+    seen: list[bool] = []
+
+    def gemini(route):
+        grounded = "google_search" in (route.request.post_data or "")
+        seen.append(grounded)
+        if grounded:
+            route.fulfill(status=429, content_type="application/json",
+                          body=json.dumps({"error": {"code": 429, "message": "Search needs billing"}}))
+            return
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({
+            "candidates": [{"content": {"parts": [{"text": "Testdach GmbH repairs roofs."}]}}],
+            "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5}}))
+
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        page.route("https://generativelanguage.googleapis.com/**", gemini)
+        page.evaluate("localStorage.setItem('geo-engine:keys', JSON.stringify({gemini: 'test-key'}))")
+        page.reload()
+        page.locator(".nav-item").nth(3).click()  # Checks
+        page.get_by_role("button", name="Check now").click()
+        page.wait_for_function("!document.body.innerText.includes('Check running')", timeout=20000)
+        assert seen[0] is True and seen[1] is False  # tried with search, then asked without
+        assert page.evaluate("localStorage.getItem('geo-engine:gemini-search-off')")
+        assert not any(seen[2:]), seen  # the rest of the check goes without search right away
+        assert not [e for e in errors if "429" not in e], "\n".join(errors)
+    finally:
+        ctx.close()

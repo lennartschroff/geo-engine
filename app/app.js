@@ -2914,6 +2914,26 @@
       if (next.length === ENGINES.length) delete q.engines; else q.engines = MONITOR.cleanEngines(next);
       saveOwn(own); boot({ tab: state.tab, drawerQ: qid });
     }
+    // Gemini with Google Search names the pages it read; a key without billing refuses
+    // the search (HTTP 429 on 2026-11-19). A check tries it; on a refusal it asks the
+    // same question without search and remembers that for this key (stored as a short
+    // hash, never the key).
+    const SEARCH_OFF = 'geo-engine:gemini-search-off';
+    const keyTag = k => { let h = 5381; for (let i = 0; i < String(k).length; i++) h = ((h << 5) + h + String(k).charCodeAt(i)) | 0; return String(h >>> 0); };
+    const geminiSearchOff = () => { try { return !!KEYS.gemini && window.localStorage.getItem(SEARCH_OFF) === keyTag(KEYS.gemini); } catch (e) { return false; } };
+    const markGeminiSearchOff = () => { try { window.localStorage.setItem(SEARCH_OFF, keyTag(KEYS.gemini)); } catch (e) { /* storage unavailable */ } };
+    const checkCfg = e => e === 'gemini' ? Object.assign({}, engineCfg(e), { grounding: !geminiSearchOff() }) : engineCfg(e);
+    async function askForCheck(e, text) {
+      const cfg = checkCfg(e);
+      try {
+        return await aiCall(e, cfg, text, KEYS[e]);
+      } catch (err) {
+        if (e !== 'gemini' || !cfg.grounding || [400, 403, 429].indexOf(err.status) === -1) throw err;
+        const ans = await aiCall(e, Object.assign({}, cfg, { grounding: false }), text, KEYS[e]);
+        markGeminiSearchOff();
+        return ans;
+      }
+    }
     async function startCheck() {
       if (RUN.status === 'running' || mode !== 'own') return;
       const engines = connected().map(e => e.id);
@@ -2935,7 +2955,7 @@
           // Repeats of one engine go one after the other; engines run side by side.
           for (let i = 0; i < reps && !dead[e] && !RUN.cancel; i++) {
             try {
-              const ans = await aiCall(e, engineCfg(e), q.text, KEYS[e]);
+              const ans = await askForCheck(e, q.text);
               const row = MONITOR.makeRow(q, e, engineCfg(e).model, q.text, ans, aliases, comps, null, reps > 1 ? { check: RUN.started, run_index: i } : null);
               own.runs.push(row);
               RUN.answers++; if (row.mentioned) RUN.hits++;
