@@ -44,7 +44,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from monitoring.assistant_plan import engines_for, load_plan  # noqa: E402
+from monitoring.assistant_plan import engines_for, history_from_rows, load_plan  # noqa: E402
 from monitoring.cost_estimate import check_call_budget, estimate_cost, needs_confirmation  # noqa: E402
 from monitoring.mention_detection import detect_mention, normalize_domains  # noqa: E402
 from monitoring.run_list import FILENAME as RUN_LIST_FILE  # noqa: E402
@@ -386,6 +386,23 @@ def load_fixture_answer(question_id: str, engine: str) -> dict | None:
     return fixtures.get(question_id, {}).get(engine) or fixtures.get("_default", {}).get(engine)
 
 
+def load_history(db: str, target_dir: Path) -> dict:
+    """Past results per question and assistant from the results database, for the
+    self-adjusting plan (monitoring/assistant_plan.py). Empty without a database."""
+    if not Path(db).exists():
+        return {}
+    brand_file = Path(target_dir) / "brand.json"
+    domain = json.loads(brand_file.read_text(encoding="utf-8")).get("domain", "") if brand_file.exists() else ""
+    conn = sqlite3.connect(db)
+    try:
+        ensure_schema(conn)
+        rows = [(q, e, ts, m, json.loads(c or "[]"), v) for q, e, ts, m, c, v in conn.execute(
+            "SELECT question_id, engine, timestamp, mentioned, cited_urls, variant FROM runs")]
+    finally:
+        conn.close()
+    return history_from_rows(rows, domain)
+
+
 def ensure_schema(conn: sqlite3.Connection) -> None:
     conn.execute("""
         CREATE TABLE IF NOT EXISTS runs (
@@ -568,7 +585,12 @@ def main() -> int:
     # assistants decide who answers what; without them everyone answers everything.
     plan = load_plan(ROOT / data_dir)
     today = datetime.now(UTC).date()
-    asked = {id(q): engines_for(q, engines, plan, today) for q in questions}
+    history = load_history(args.db, ROOT / data_dir)
+    asked = {id(q): engines_for(q, engines, plan, today, history.get(q["id"])) for q in questions}
+    waiting = sum(len(engines_for(q, engines, plan, today)) - len(asked[id(q)]) for q in questions)
+    if waiting:
+        print(f"Settled answers wait this week: {waiting} (same result four checks in a row; "
+              "asked again within four weeks, or as soon as a key question)")
     per_engine = {e: sum(1 for q, _, _ in prompts if e in asked[id(q)]) for e in engines}
     if plan or any(len(asked[id(q)]) < len(engines) for q in questions):
         print("Assistant plan: " + ", ".join(f"{e} {per_engine[e]}/{len(prompts)} questions"
