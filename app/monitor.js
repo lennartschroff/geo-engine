@@ -943,7 +943,34 @@
     return { generated: day, source: 'ai', candidates, topics };
   }
 
+  // ---------- Assistant plan (mirrors monitoring/assistant_plan.py) ----------
+  // How often each assistant is asked ("weekly", "monthly" = first seven days of a
+  // month, "off") and a question's own assistants. Without either, everyone answers.
+  const PLAN_ENGINES = ['claude', 'gpt', 'gemini'];
+  const CADENCES = ['weekly', 'monthly', 'off'];
+  function cleanPlan(v) {
+    const out = {};
+    if (v && typeof v === 'object') PLAN_ENGINES.forEach(e => { if (CADENCES.indexOf(v[e]) !== -1) out[e] = v[e]; });
+    return out;
+  }
+  function cleanEngines(v) {
+    if (!Array.isArray(v)) return null;
+    const picked = PLAN_ENGINES.filter(e => v.indexOf(e) !== -1);
+    return picked.length ? picked : null;
+  }
+  function planDue(cadence, today) {
+    if (cadence === 'off') return false;
+    if (cadence === 'monthly') return today.getUTCDate() <= 7;
+    return true;
+  }
+  function enginesFor(q, engines, plan, today) {
+    const own = cleanEngines(q && q.engines);
+    const p = cleanPlan(plan);
+    return engines.filter(e => (!own || own.indexOf(e) !== -1) && planDue(p[e] || 'weekly', today));
+  }
+
   return {
+    cleanPlan, cleanEngines, enginesFor, CADENCES,
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
