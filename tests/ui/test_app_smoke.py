@@ -600,3 +600,17 @@ def test_a_first_visit_follows_the_browser_language(browser, base_url):
             page.get_by_role("button", name=button).wait_for()
         finally:
             ctx.close()
+
+
+def test_demo_questions_read_in_the_interface_language_everywhere(browser, base_url):
+    """German interface: an English demo question shows in German, with the question asked beneath it."""
+    ctx, page, errors = open_app(browser, base_url, "demo", "de", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(1).click()  # Questions
+        assert "Die besten Beratungen für KI-Agenten im Produktivbetrieb" in page.locator("main").inner_text()
+        assert "Best consultancies for building production AI agents" in page.locator(".asked").first.inner_text()
+        page.locator(".nav-item").nth(5).click()  # Impact
+        assert "Wie führe ich ein Red-Teaming für ein LLM-Produkt durch?" in page.locator("main").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
