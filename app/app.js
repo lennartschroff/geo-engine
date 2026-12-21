@@ -2083,6 +2083,12 @@
     }
     // What the assistants answer to this question today (TASKS.md I5): who
     // they name, which sources they read, so the draft closes the real gap.
+    // The start of an answer: whole words, and "…" only when something was cut.
+    const excerpt = (t, n) => {
+      const s = String(t || '').replace(/\s+/g, ' ').trim();
+      if (s.length <= n) return s;
+      return s.slice(0, n).replace(/\s+\S*$/, '').replace(/[\s.,;:!?–-]+$/, '') + ' …';
+    };
     function todayAnswers(q) {
       if (!RUN_ROWS.length) return '';
       const W = L().ui.today;
@@ -2096,11 +2102,12 @@
         const plain = CORE.textFromMarkdown ? CORE.textFromMarkdown(r.answer_text) : r.answer_text;
         return '<div class="today-item"><div class="small" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-weight:600">' + esc(e ? e.name : r.engine) + '</b>' +
           '<span class="' + (m.mentioned ? 'good' : 'warn') + '">' + esc(m.mentioned ? W.named(BRAND.short) : W.notNamed(BRAND.short)) + '</span></div>' +
-          (others.length ? '<span class="s13">' + esc(W.instead(others.join(', '))) + '</span>' : '') +
+          (others.length ? '<span class="s13">' + esc((m.mentioned ? W.also : W.instead)(others.join(', '))) + '</span>' : '') +
           (src.length ? '<span class="s13 muted">' + esc(W.sources(src.join(', '))) + '</span>' : '') +
-          '<span class="s13 muted today-ex">' + esc(String(plain).replace(/\s+/g, ' ').slice(0, 260)) + '…</span></div>';
+          '<span class="s13 muted today-ex">' + esc(excerpt(plain, 260)) + '</span></div>';
       };
-      return '<details class="panel today"><summary class="panel-h" style="cursor:pointer"><div><h2 data-x="today">' + esc(W.title) + '</h2><span class="sub">' + esc(W.sub(BRAND.short)) + '</span></div></summary>' +
+      return '<details class="panel today"><summary class="panel-h" style="cursor:pointer"><div><h2 data-x="today">' + esc(W.title) + '</h2><span class="sub">' + esc(W.sub(BRAND.short)) + '</span></div>' +
+        '<span class="today-open s13 muted">' + esc(W.open(rows.length)) + ic('down', 16) + '</span></summary>' +
         '<div class="panel-b" style="display:flex;flex-direction:column;gap:12px">' + rows.map(item).join('') + '</div></details>';
     }
 
