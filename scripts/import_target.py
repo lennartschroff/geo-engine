@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from site_audit import normalize_website  # noqa: E402
 
 FORMAT = "geo-engine-target/1"
-COMPANY_TYPES = ("startup", "small", "large")
+COMPANY_TYPES = ("startup", "small", "large", "consumer")
 
 
 def slug(name: str) -> str:
