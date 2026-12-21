@@ -24,7 +24,9 @@ In your copy: **Add file → Upload files**, drop `target.json` into the root
 folder and commit. Before every check, the workflow unpacks it into
 `targets/<your-brand>/` and checks that brand instead of the project's own.
 To change questions later, save a new `target.json` in the app and upload it
-again.
+again. If you split the key questions into a work and a comparison group
+(Impact → Proof), the file carries the groups and the start date, so the
+weekly results show the comparison too.
 
 ## 4. Add your API keys as secrets
 
