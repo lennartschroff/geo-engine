@@ -453,6 +453,8 @@
     latest.forEach(r => {
       const t = String(r.answer_text || '');
       for (const m of t.matchAll(/\*\*([^*\n]{2,60})\*\*/g)) add(m[1], false);
+      // Gemini sets product names in italics ("*FurReal Friends*").
+      for (const m of t.matchAll(/(?<![*\p{L}\p{N}])\*([^*\s][^*\n]{1,59})\*(?![*\p{L}\p{N}])/gu)) add(m[1], false);
       for (const m of t.matchAll(WITH_FORM)) add(m[1] + ' ' + m[2], true);
     });
     return Object.values(cands).map(c => {

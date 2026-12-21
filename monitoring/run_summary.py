@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from monitoring.cost_estimate import estimate_cost  # noqa: E402
+from monitoring.missed_names import missed_names  # noqa: E402
 from monitoring.run_list import load_run_list  # noqa: E402
 from monitoring.seasons import changes, load_occasions  # noqa: E402
 
@@ -95,6 +96,32 @@ def seasonal_lines(settings: dict, today: date) -> list[str]:
     return lines
 
 
+def missed_lines(db: Path, settings: dict) -> list[str]:
+    """Providers the latest answers name that are not on the competitor list (monitoring/missed_names.py)."""
+    data_dir = ROOT / (settings.get("target") or "data")
+    try:
+        brand = json.loads((data_dir / "brand.json").read_text(encoding="utf-8"))
+        competitors = json.loads((data_dir / "competitors.json").read_text(encoding="utf-8")).get("names", [])
+        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        try:
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(runs)")}
+            variant = "variant" if "variant" in cols else "0"
+            raw = conn.execute(f"SELECT question_id, engine, timestamp, answer_text, cited_urls, {variant} FROM runs"
+                               ).fetchall()
+        finally:
+            conn.close()
+    except (OSError, ValueError, sqlite3.Error):
+        return []
+    rows = [{"question_id": q, "engine": e, "timestamp": t, "answer_text": a or "",
+             "cited_urls": json.loads(c or "[]"), "variant": v or 0} for q, e, t, a, c, v in raw]
+    names = missed_names(rows, [brand.get("name", ""), *brand.get("aliases", [])], competitors)
+    if not names:
+        return []
+    listed = ", ".join(f"{n['name']} ({n['answers']} answers)" for n in names)
+    return [f"**Named in the answers, not on your competitor list:** {listed}. Add the real competitors "
+            "(in the app: Settings, then save the setup for GitHub again) so they count."]
+
+
 def summarize(rows, settings: dict, client: str = "", today: date | None = None) -> str:
     title = "## Monitoring run" + (f": {client}" if client else "")
     configured = [e for e, cfg in settings.get("engines", {}).items() if cfg.get("enabled")]
@@ -147,7 +174,9 @@ def build(db: Path, settings_path: Path, client: str = "", max_age_hours: float 
         newest = max(parse_ts(r["timestamp"]) for r in rows)
         if (now or datetime.now(UTC)) - newest > timedelta(hours=max_age_hours):
             rows = []  # the newest rows are from an earlier run: this job stored nothing
-    return summarize(rows, settings, client)
+    text = summarize(rows, settings, client)
+    missed = missed_lines(db, settings) if rows else []
+    return text + ("\n".join(missed) + "\n" if missed else "")
 
 
 def main(argv: list[str] | None = None) -> int:

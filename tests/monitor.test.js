@@ -672,3 +672,10 @@ describe('settled answers in the trend (parity with assistant_plan.with_settled)
     assert.equal(M.withSettled(rows.slice(1), 'acme.example').filter(r => r.carried).length, 0);
   });
 });
+
+test('missed competitors: names in italics count too (Gemini writes product names that way)', () => {
+  const rows = [
+    { question_id: 'q1', engine: 'gemini', timestamp: '2027-01-04', answer_text: 'Try *ToysReloved* or *Puzzles*.', cited_urls: [], variant: 0 },
+    { question_id: 'q2', engine: 'gpt', timestamp: '2027-01-04', answer_text: 'See *ToysReloved*; *Puzzles* help. 2 * 3 * 4', cited_urls: [], variant: 0 }];
+  assert.deepEqual(M.missedCompetitors(rows, ['Acme'], []).map(c => c.name), ['ToysReloved']);
+});
