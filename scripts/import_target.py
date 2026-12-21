@@ -25,7 +25,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT))
 from site_audit import normalize_website  # noqa: E402
+
+from monitoring.assistant_plan import FILENAME as PLAN_FILE  # noqa: E402
+from monitoring.assistant_plan import clean_engines, clean_plan  # noqa: E402
 
 FORMAT = "geo-engine-target/1"
 COMPANY_TYPES = ("startup", "small", "large")
@@ -97,6 +101,9 @@ def parse(data: dict) -> dict:
             item["about_brand"] = True  # asked about the brand itself: not part of the visibility rate
         if q.get("group") in ("work", "hold"):
             item["group"] = q["group"]  # proof mode: work group or comparison group
+        engines = clean_engines(q.get("engines"))
+        if engines:
+            item["engines"] = engines  # only these assistants answer it
         questions.append(item)
     if not questions:
         raise ValueError("no questions")
@@ -111,6 +118,9 @@ def parse(data: dict) -> dict:
            "competitors": sorted(names, key=str.lower), "run_ids": run_ids}
     if isinstance(start, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", start):
         out["proof"] = {"start": start}  # the day the work starts (proof mode)
+    plan = clean_plan(data.get("assistants"))
+    if plan:
+        out["assistants"] = plan  # how often each assistant is asked (monitoring/assistant_plan.py)
     return out
 
 
@@ -127,8 +137,15 @@ def write(parts: dict, settings_path: Path, repo: str | None, root: Path = ROOT)
     dump("competitors.json", {"_comment": note, "names": parts["competitors"]})
     dump("questions.json", parts["questions"])
     by_id = {q["id"]: q for q in parts["questions"]}
-    run = [{"id": i, "text": by_id[i]["text"], "categories": by_id[i]["categories"]} for i in parts["run_ids"]]
+    run = [{"id": i, "text": by_id[i]["text"], "categories": by_id[i]["categories"],
+            **({"engines": by_id[i]["engines"]} if by_id[i].get("engines") else {})} for i in parts["run_ids"]]
     dump("run_list.json", {"_comment": note, "questions": run})
+    plan_path = tdir / PLAN_FILE
+    if parts.get("assistants"):
+        why = "How often each assistant is asked: weekly, monthly (first check of a month) or off."
+        dump(PLAN_FILE, {"_comment": why, "plan": parts["assistants"]})
+    elif plan_path.exists():
+        plan_path.unlink()  # the setup no longer has a plan: everyone answers every week
     if parts.get("proof"):
         why = "Proof mode: the work and comparison groups (group in questions.json) count from this day."
         dump("proof.json", {"_comment": why, "start": parts["proof"]["start"]})

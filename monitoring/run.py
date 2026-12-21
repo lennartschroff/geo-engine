@@ -44,6 +44,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from monitoring.assistant_plan import engines_for, load_plan  # noqa: E402
 from monitoring.cost_estimate import check_call_budget, estimate_cost, needs_confirmation  # noqa: E402
 from monitoring.mention_detection import detect_mention, normalize_domains  # noqa: E402
 from monitoring.run_list import FILENAME as RUN_LIST_FILE  # noqa: E402
@@ -456,9 +457,10 @@ def run_one(
     }
 
 
-def estimate_run_cost(num_prompts: int, engines: list[str], runs: int, engine_cfgs: dict):
+def estimate_run_cost(num_prompts: int | dict[str, int], engines: list[str], runs: int, engine_cfgs: dict):
     """Per-engine estimate, since engines differ in search use and pricing.
-    Returns (CostEstimate-like totals, notes)."""
+    num_prompts is one number for all engines, or a number per engine when an
+    assistant plan leaves some questions out. Returns (CostEstimate-like totals, notes)."""
     from monitoring.cost_estimate import CostEstimate
 
     per_engine: dict[str, float] = {}
@@ -467,6 +469,7 @@ def estimate_run_cost(num_prompts: int, engines: list[str], runs: int, engine_cf
     tokens_in = tokens_out = 0
     for engine in engines:
         cfg = engine_cfgs[engine]
+        n = num_prompts.get(engine, 0) if isinstance(num_prompts, dict) else num_prompts
         if engine == "claude":
             searches = cfg["max_searches"]
             input_tokens = 15000 if searches else 300
@@ -478,11 +481,11 @@ def estimate_run_cost(num_prompts: int, engines: list[str], runs: int, engine_cf
             searches = 0
             input_tokens, output_tokens = (2000 if cfg["grounding"] else 100), 800
         if engine == "gemini" and cfg.get("free_tier"):
-            est = estimate_cost(num_prompts, [engine], runs, input_tokens, output_tokens, 0,
+            est = estimate_cost(n, [engine], runs, input_tokens, output_tokens, 0,
                                 pricing={"gemini": {"input": 0.0, "output": 0.0}})
             notes.append("gemini: free tier, $0 (rate-limited, not billed)")
         else:
-            est = estimate_cost(num_prompts, [engine], runs, input_tokens, output_tokens, searches)
+            est = estimate_cost(n, [engine], runs, input_tokens, output_tokens, searches)
         if engine in DEFAULT_ENGINE_CONFIG and cfg["model"] != DEFAULT_ENGINE_CONFIG[engine]["model"]:
             notes.append(f"{engine}: model {cfg['model']!r} differs from the priced default "
                          f"{DEFAULT_ENGINE_CONFIG[engine]['model']!r} -- the dollar figure may be off")
@@ -561,7 +564,16 @@ def main() -> int:
         for i, text in enumerate(make_variants(q["text"], lang, n_variants, rng), start=1):
             prompts.append((q, i, text))
 
-    estimate, notes = estimate_run_cost(len(prompts), engines, runs, engine_cfgs)
+    # The assistant plan (assistants.json in the target) and a question's own
+    # assistants decide who answers what; without them everyone answers everything.
+    plan = load_plan(ROOT / data_dir)
+    today = datetime.now(UTC).date()
+    asked = {id(q): engines_for(q, engines, plan, today) for q in questions}
+    per_engine = {e: sum(1 for q, _, _ in prompts if e in asked[id(q)]) for e in engines}
+    if plan or any(len(asked[id(q)]) < len(engines) for q in questions):
+        print("Assistant plan: " + ", ".join(f"{e} {per_engine[e]}/{len(prompts)} questions"
+                                             + (f" ({plan[e]})" if e in plan else "") for e in engines))
+    estimate, notes = estimate_run_cost(per_engine, engines, runs, engine_cfgs)
     print(f"Questions: {len(questions)}  Variants/question: {n_variants}  Engines: {engines}  Runs/prompt: {runs}")
     print(f"Estimated calls: {estimate.num_calls}  Estimated cost: ${estimate.total_usd:.4f} "
           f"({', '.join(f'{e}=${c:.4f}' for e, c in estimate.per_engine_usd.items())})")
@@ -593,7 +605,7 @@ def main() -> int:
     written = 0
     failed: list[str] = []
     for q, variant, text in prompts:
-        for engine in engines:
+        for engine in asked[id(q)]:
             if engine in failed:
                 continue
             for run_index in range(runs):

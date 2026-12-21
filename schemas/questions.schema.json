@@ -20,6 +20,7 @@
       "about_brand": { "type": "boolean" },
       "group": { "type": "string", "enum": ["work", "hold"], "description": "Proof mode: \"work\" = we act on this question, \"hold\" = deliberately left alone as the comparison." },
       "lang": { "type": "string", "enum": ["de", "en"], "description": "Language the question is asked in." },
+      "engines": { "type": "array", "items": { "type": "string", "enum": ["claude", "gpt", "gemini"] }, "minItems": 1, "description": "Only these assistants answer the question (monitoring/assistant_plan.py)." },
       "tr": { "type": "string", "minLength": 1, "description": "The question in the other interface language, shown in place of the text when the app is read in that language." }
     }
   }
