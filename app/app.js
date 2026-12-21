@@ -928,7 +928,7 @@
     RUN_ROWS.forEach(r => { if (r.variant) return; const k = r.question_id + '|' + r.engine; if (!LATEST_ROW[k] || r.timestamp > LATEST_ROW[k].timestamp) LATEST_ROW[k] = r; });
     const QUESTIONS = D.questions.map(q => {
       const res = D.demo.results[q.id];
-      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, group: q.group || '', persona: q.persona || null, lang: q.lang || '', tr: q.tr || '', comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
+      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, group: q.group || '', persona: q.persona || null, lang: q.lang || '', tr: q.tr || '', engines: MONITOR.cleanEngines(q.engines), comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
     });
     const BASE_BLOCKS = D.blocks.map(b => ({ id: b.id, type: b.type, tags: b.categories, de: b.text_de, en: b.text_en, source: b.source, placeholder: b.placeholder }));
     // Like allQ() for questions: content blocks added in-browser (no terminal, no
@@ -2895,6 +2895,25 @@
       own.demo = Object.assign({}, own.demo, MONITOR.summarize(own.runs || [], own.brand, allCompetitors(), aboutIdsOf(own)), { competitors: ownCompetitors() });
     }
     const repeats = () => (own && [1, 2, 3].includes(own.repeats)) ? own.repeats : 1;
+    // Who answers what (monitoring/assistant_plan.py): how often each assistant is
+    // asked, and a question's own assistants. Saves money where an assistant matters less.
+    const assistantPlan = () => MONITOR.cleanPlan(own && own.assistants);
+    function setCadence(id, cadence) {
+      if (!own) return;
+      const p = assistantPlan();
+      if (cadence === 'weekly') delete p[id]; else p[id] = cadence;
+      if (Object.keys(p).length) own.assistants = p; else delete own.assistants;
+      saveOwn(own); render();
+    }
+    function toggleQuestionEngine(qid, id) {
+      const q = own && (own.questions || []).find(x => x.id === qid);
+      if (!q) return;
+      const cur = MONITOR.cleanEngines(q.engines) || ENGINES.map(e => e.id);
+      const next = cur.indexOf(id) !== -1 ? cur.filter(x => x !== id) : cur.concat([id]);
+      if (!next.length) return; // a question needs at least one assistant
+      if (next.length === ENGINES.length) delete q.engines; else q.engines = MONITOR.cleanEngines(next);
+      saveOwn(own); boot({ tab: state.tab, drawerQ: qid });
+    }
     // Gemini with Google Search names the pages it read; a key without billing refuses
     // the search (HTTP 429 on 2026-11-19). A check tries it; on a refusal it asks the
     // same question without search and remembers that for this key (stored as a short
@@ -2931,7 +2950,8 @@
       for (const q of qs) {
         if (RUN.cancel || engines.every(e => dead[e])) break;
         RUN.q++; RUN.current = qShown(q); render();
-        await Promise.all(engines.filter(e => !dead[e]).map(async e => {
+        const askNow = MONITOR.enginesFor(q, engines, assistantPlan(), new Date());
+        await Promise.all(askNow.filter(e => !dead[e]).map(async e => {
           // Repeats of one engine go one after the other; engines run side by side.
           for (let i = 0; i < reps && !dead[e] && !RUN.cancel; i++) {
             try {
@@ -2959,11 +2979,17 @@
     function connectPanel() {
       const l = L(); const R = l.ui.runs;
       const ext = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS.external + '</svg>';
+      const cadenceSelect = e => {
+        if (mode !== 'own' || !own) return '';
+        const cur = assistantPlan()[e.id] || 'weekly';
+        return '<label for="cad-' + e.id + '" class="sr">' + esc(R.cadenceLabel(e.name)) + '</label><select id="cad-' + e.id + '" class="cadence" ' +
+          attr('change', ev => setCadence(e.id, ev.target.value)) + '>' + MONITOR.CADENCES.map(c => '<option value="' + c + '"' + (c === cur ? ' selected' : '') + '>' + esc(R.cadence[c]) + '</option>').join('') + '</select>';
+      };
       const row = (e, i) => {
         const on = !!KEYS[e.id]; const msg = state.keyMsg[e.id] || '';
         return '<div class="key-row"><div class="key-top"><span class="swatch" style="background:var(--viz-' + (i + 1) + ')"></span><b>' + esc(e.name) + '</b>' +
           '<span class="small muted">' + esc(R.price[e.id]) + '</span>' +
-          (on ? '<span class="chip cited" style="margin-left:auto">' + ic('check', 13) + esc(R.connected) + '</span><button class="link s13" ' + click(() => removeKey(e.id)) + '>' + esc(R.remove) + '</button>'
+          (on ? '<span class="chip cited" style="margin-left:auto">' + ic('check', 13) + esc(R.connected) + '</span>' + cadenceSelect(e) + '<button class="link s13" ' + click(() => removeKey(e.id)) + '>' + esc(R.remove) + '</button>'
             : '<a class="link s13" style="margin-left:auto" target="_blank" rel="noopener noreferrer" href="' + KEY_LINKS[e.id] + '">' + esc(R.getKey) + ext + '</a>') + '</div>' +
           (on ? '' : '<div class="key-in"><label for="key-' + e.id + '" class="sr">' + esc(R.paste(e.name)) + '</label>' +
             '<input id="key-' + e.id + '" type="password" autocomplete="off" spellcheck="false" placeholder="' + esc(R.paste(e.name)) + '" value="' + esc(state.keyDraft[e.id] || '') + '" ' +
@@ -3002,13 +3028,18 @@
           '<button class="btn sm" style="margin-left:auto" ' + click(() => { RUN.status = 'idle'; set({ tab: 'overview' }); }) + '>' + esc(R.seeResults) + '</button></div>' + runErrors()
         : lastDay ? '<span class="s13 muted">' + esc(R.last(lastDay, lastRows.filter(r => r.mentioned).length, lastRows.length)) + ' <button class="link s13" ' + click(() => set({ tab: 'overview' })) + '>' + esc(R.seeResults) + '</button></span>' : '';
       const reps = repeats();
-      const cost = checkCost(qs.length * reps);
+      // With an assistant plan, each assistant costs only for the questions it answers today.
+      const now = new Date();
+      const cost = mode === 'own' ? connected().reduce((a, e) => a + (engineCfg(e.id).usd_per_call || 0) * reps *
+        qs.filter(q => MONITOR.enginesFor(q, [e.id], assistantPlan(), now).length).length, 0) : checkCost(qs.length * reps);
+      const planned = Object.keys(assistantPlan()).filter(id => connected().some(e => e.id === id));
+      const planLine = mode === 'own' && planned.length ? '<span class="s13 muted">' + esc(planned.map(id => R.planNote(engineName(id), R.cadence[assistantPlan()[id]])).join(' · ')) + '</span>' : '';
       const repSeg = '<div class="rep-row"><span class="s13" style="color:var(--fg2)">' + esc(R.repLabel) + '</span><div class="seg" role="group" aria-label="' + esc(R.repLabel) + '">' +
         [1, 2, 3].map(n => '<button class="' + (reps === n ? 'on' : '') + '" aria-pressed="' + (reps === n) + '" ' + click(() => { own.repeats = n; saveOwn(own); render(); }) + '>' + n + '</button>').join('') + '</div>' +
         '<span class="s13 muted">' + esc(reps > 1 ? R.repMore : R.repOne) + '</span></div>';
       return '<div class="check-card"><h2 class="check-title">' + esc(R.hero(BRAND.short)) + '</h2>' +
         (con.length ? '<span class="s14" style="color:var(--fg2)">' + esc(R.plan(qs.length, con.map(e => e.name).join(', '))) + '</span>' + repSeg +
-          '<span class="s13 muted">' + esc(R.estimate(cost ? money(cost) : R.free, checkMinutes(qs.length * reps))) + '</span>' +
+          '<span class="s13 muted">' + esc(R.estimate(cost ? money(cost) : R.free, checkMinutes(qs.length * reps))) + '</span>' + planLine +
           '<button class="btn big" ' + (qs.length ? '' : 'disabled ') + click(startCheck) + '>' + ic('runs', 18) + esc(R.checkNow) + '</button>'
           : '<span class="s14" style="color:var(--fg2)">' + esc(R.needKey) + '</span>') +
         after + '</div>';
@@ -3073,7 +3104,8 @@
       const groups = state.proof ? state.proof.groups || {} : {};
       const groupFor = q => { const g = state.proof ? groups[q.id] : q.group; return g === 'work' || g === 'hold' ? { group: g } : {}; };
       const start = state.proof ? state.proof.start : own.proof && own.proof.start;
-      const qs = (own.questions || []).map(q => Object.assign({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}, groupFor(q)));
+      const qs = (own.questions || []).map(q => Object.assign({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}, groupFor(q),
+        MONITOR.cleanEngines(q.engines) ? { engines: MONITOR.cleanEngines(q.engines) } : {}));
       const known = new Set(qs.map(q => q.id));
       run.forEach(q => { if (!known.has(q.id)) qs.push({ id: q.id, text: q.text, categories: q.tags || [], key: true }); });
       const file = {
@@ -3085,6 +3117,7 @@
         competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),
       };
       if (start) file.proof = { start: start };
+      if (Object.keys(assistantPlan()).length) file.assistants = assistantPlan();
       downloadFile('target.json', JSON.stringify(file, null, 2) + '\n', 'application/json');
       toast(L().ui.setup.toastTarget);
     }
@@ -3343,7 +3376,11 @@
       const cards = ENGINES.map(e => '<div class="eng-card"><span class="name"><span class="swatch" style="background:var(--viz-' + (ENGINES.indexOf(e) + 1) + ')"></span>' + esc(e.name) + '</span>' + chip(status(q, e.id)) + '</div>').join('');
       const meta = '<dl class="kv"><dt>' + esc(l.ui.topics) + '</dt><dd>' + esc(catLabels(q.tags)) + '</dd>' +
         '<dt>' + esc(l.ui.kind) + '</dt><dd>' + esc(q.key ? l.metaKey : q.custom ? l.metaCustom : l.metaManual) + '</dd>' +
-        (q.comp ? '<dt>' + esc(l.ui.compInstead) + '</dt><dd>' + esc(q.comp) + '</dd>' : '') + '</dl>';
+        (q.comp ? '<dt>' + esc(l.ui.compInstead) + '</dt><dd>' + esc(q.comp) + '</dd>' : '') +
+        (mode === 'own' && (own.questions || []).some(x => x.id === q.id) ? '<dt>' + esc(l.ui.runs.askedBy) + '</dt><dd class="q-engines">' + ENGINES.map(e => {
+          const on = !q.engines || q.engines.indexOf(e.id) !== -1;
+          return '<button class="tag-btn' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + click(() => toggleQuestionEngine(q.id, e.id)) + '>' + esc(e.name) + '</button>';
+        }).join('') + '</dd>' : '') + '</dl>';
       const gap = isGap(q);
       return '<div class="scrim' + (enter ? ' enter' : '') + '" ' + click(() => set({ drawerQ: null })) + '></div>' +
         '<aside class="drawer' + (enter ? ' enter' : '') + '" role="dialog" aria-modal="true" aria-labelledby="drawer-title">' +

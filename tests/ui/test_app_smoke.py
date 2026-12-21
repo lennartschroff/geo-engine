@@ -730,6 +730,58 @@ def test_checkboxes_keep_their_size_next_to_long_text(browser, base_url):
         ctx.close()
 
 
+def test_assistant_plan_decides_who_answers_and_goes_into_target_json(browser, base_url):
+    """Mocked providers, no real calls: Claude off, one question only for Gemini; the setup file carries both."""
+    asked: list[str] = []
+
+    def answer(route):
+        url = route.request.url
+        asked.append("gemini" if "googleapis" in url else "claude" if "anthropic" in url else "gpt")
+        if "googleapis" in url:
+            body = {"candidates": [{"content": {"parts": [{"text": "Testdach GmbH."}]}}],
+                    "usageMetadata": {"promptTokenCount": 1, "candidatesTokenCount": 1}}
+        elif "anthropic" in url:
+            body = {"content": [{"type": "text", "text": "Testdach GmbH."}],
+                    "usage": {"input_tokens": 1, "output_tokens": 1}}
+        else:
+            body = {"output": [{"type": "message", "content": [{"type": "output_text", "text": "Testdach GmbH."}]}],
+                    "usage": {"input_tokens": 1, "output_tokens": 1}}
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        for host in ("generativelanguage.googleapis.com", "api.anthropic.com", "api.openai.com"):
+            page.route(f"https://{host}/**", answer)
+        page.evaluate("localStorage.setItem('geo-engine:keys', JSON.stringify({gemini: 'g', claude: 'c', gpt: 'o'}))")
+        page.reload()
+        page.locator(".nav-item").nth(3).click()  # Checks
+        page.select_option("#cad-claude", "off")
+        assert "Claude: Off" in page.locator(".check-card").inner_text()
+        # The first question goes to Gemini only.
+        first = page.evaluate("JSON.parse(localStorage.getItem('geo-engine:own:v1')).questions[0].text")
+        page.locator(".nav-item").nth(1).click()  # Questions
+        page.get_by_text(first).first.click()
+        page.locator(".q-engines button", has_text="ChatGPT").click()
+        assert page.locator(".q-engines button.on").count() == 2  # Claude and Gemini; the plan still keeps Claude off
+        page.keyboard.press("Escape")
+        page.locator(".nav-item").nth(3).click()
+        page.get_by_role("button", name="Check now").click()
+        page.wait_for_function("document.querySelector('.check-done')", timeout=20000)
+        assert "claude" not in asked
+        n_questions = page.evaluate("JSON.parse(localStorage.getItem('geo-engine:own:v1')).questions.length")
+        assert asked.count("gemini") == n_questions and asked.count("gpt") == n_questions - 1
+        page.locator(".side-hint, .setup-hint, button", has_text="Settings").first.click()
+        page.get_by_text("Weekly checks on autopilot").click()
+        with page.expect_download() as dl:
+            page.get_by_role("button", name="Save setup for GitHub").click()
+        target = json.loads(Path(dl.value.path()).read_text(encoding="utf-8"))
+        assert target["assistants"] == {"claude": "off"}
+        assert target["questions"][0]["engines"] == ["claude", "gemini"]
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
 def test_a_check_asks_gemini_with_google_search_and_falls_back_for_a_key_without_billing(browser, base_url):
     """No real calls: Gemini is mocked. Search refused (429) -> same question without search, remembered."""
     seen: list[bool] = []

@@ -53,6 +53,19 @@ workflow can read them, and they never appear in the logs or the results.
 - `budget.max_usd_per_run`: a check whose estimate is higher stops before
   the first call.
 
+Who answers what is set in the app and travels in `target.json`:
+
+- **How often each assistant is asked** (Checks page, next to a connected
+  assistant): every check, once a month (only in the first check of a month,
+  days 1 to 7) or off. Use it to save where an assistant matters less for your
+  customers; Claude costs about five times as much per question as Gemini.
+- **A question's own assistants** (click a question, "Asked"): untick the
+  assistants that should not answer it. The plan above still applies.
+
+`scripts/import_target.py` writes the plan to `assistants.json` in the target
+folder; `monitoring/run.py` prints how many questions each assistant gets and
+estimates the cost from that.
+
 ## 6. Start a first check
 
 **Actions** → allow workflows if GitHub asks → **Scheduled monitoring → Run

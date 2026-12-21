@@ -16,6 +16,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from monitoring.assistant_plan import clean_engines
+
 FILENAME = "run_list.json"
 
 
@@ -40,6 +42,10 @@ def load_run_list(target_dir: Path) -> list[dict] | None:
             raise ValueError(f"{path}: question id {q['id']!r} appears twice")
         seen.add(q["id"])
         cats = q.get("categories") or []
-        out.append({"id": q["id"], "text": q["text"].strip(), "categories": list(cats),
-                    "key": bool(q.get("key", False)), "custom": bool(q.get("custom", False))})
+        item = {"id": q["id"], "text": q["text"].strip(), "categories": list(cats),
+                "key": bool(q.get("key", False)), "custom": bool(q.get("custom", False))}
+        engines = clean_engines(q.get("engines"))
+        if engines:
+            item["engines"] = engines  # only these assistants answer it (monitoring/assistant_plan.py)
+        out.append(item)
     return out
