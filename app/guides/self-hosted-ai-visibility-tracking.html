@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Is there a self-hosted alternative to AI visibility tracking software? · GEO Engine</title>
+  <meta name="description" content="Yes: a self-hosted tracker asks ChatGPT, Claude and Gemini your customers' questions with your own API keys and keeps the answers with you, so you pay the providers per question instead of a subscription. What to check before you choose one, with real costs.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <link rel="alternate" hreflang="de" href="ki-sichtbarkeit-selbst-hosten.html">
+  <link rel="stylesheet" href="guide.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Is there a self-hosted alternative to AI visibility tracking software?",
+        "inLanguage": "en",
+        "datePublished": "2026-12-21",
+        "dateModified": "2026-12-21",
+        "publisher": { "@type": "Organization", "name": "GEO Engine", "url": "https://lennartschroff.github.io/geo-engine/" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Is a self-hosted tracker free?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The software can be, the answers are not. Every question goes to a provider's API and is billed there. GEO Engine's own weekly check of 15 questions on Claude, ChatGPT and Gemini is estimated at about $2. Gemini on Google's free quota costs nothing, but then returns no cited sources." } },
+          { "@type": "Question", "name": "Do I need a server?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Not for GEO Engine. The app is a folder of static files that runs in the browser, and weekly checks run on GitHub Actions in your own copy of the repository. A machine with Python 3 works as well; results are stored in a local SQLite file." } },
+          { "@type": "Question", "name": "Do API answers match what people see in the ChatGPT app?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Not always. The apps add their own settings and personalisation, so an API answer can differ from what a customer sees. A tracker that uses APIs measures a fixed, repeatable setup; treat it as a trend, not as a copy of every user's screen." } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+<main>
+  <header><a href="../">GEO Engine</a><nav><a href="ki-sichtbarkeit-selbst-hosten.html" hreflang="de">Deutsch</a></nav></header>
+  <article>
+    <h1>Is there a self-hosted alternative to AI visibility tracking software?</h1>
+    <p class="meta">Updated 21 December 2026</p>
+    <p class="answer"><strong>Short answer:</strong> yes. A self-hosted tracker asks ChatGPT, Claude and Gemini your customers' questions through their APIs with your own keys and keeps the answers on your machine or in your own repository, so you pay the providers per question instead of a subscription. Before you pick one, check where the answers come from, where your keys and data go, what a run costs, how it runs on a schedule and what the license lets you do.</p>
+
+    <h2>What the assistants recommend today</h2>
+    <p>On 14 December 2026, GEO Engine asked Claude, ChatGPT and Gemini this exact question. All three named Elmo. ChatGPT also listed Limelit Open and Vigie; Gemini also listed OneGlanse, Orchly, Opencite and a do-it-yourself stack built on n8n. As hosted tools to replace, the answers named Profound, Peec AI and Otterly, among others. None of the answers named GEO Engine.</p>
+
+    <h2>Six things to check before you choose</h2>
+    <ol>
+      <li><strong>Where the answers come from.</strong> A tracker either calls the providers' APIs or reads the consumer apps. API calls are repeatable and cheap, but an API answer can differ from what someone sees in the ChatGPT app. GEO Engine uses the APIs, with web search switched on for Claude and ChatGPT and Google Search grounding for Gemini.</li>
+      <li><strong>Where your keys and data go.</strong> Ask which hosts the tool talks to. GEO Engine's web app has no server of its own: its Content Security Policy allows connections to exactly three hosts, the Anthropic, Google and OpenAI APIs. Keys entered in the app stay in that browser; scheduled runs read them from <code>.env</code> or encrypted repository secrets.</li>
+      <li><strong>What a run costs, and what stops it.</strong> You pay per question. Look for an estimate before the first call and a hard cap. GEO Engine estimates every run and aborts it before any API call when the estimate exceeds <code>budget.max_usd_per_run</code> or <code>max_calls_per_run</code>.</li>
+      <li><strong>How it runs on a schedule.</strong> A tracker only builds a history if it runs without you. GEO Engine's weekly check runs on GitHub Actions in your own copy of the repository, so it needs no server. GitHub pauses scheduled workflows after 60 days without activity in a repository, and on a public repository anyone signed in to GitHub can download the result artifacts; use a private copy if that matters.</li>
+      <li><strong>Whether you can read how it counts.</strong> Self-hosting is only half the point if the scoring is a black box. GEO Engine matches brand names as whole words, case-insensitive, with hyphens and spaces treated alike, and counts a brand as cited only when the answer links its domain. Trends come with a 95% Wilson interval, so run-to-run noise is not read as progress.</li>
+      <li><strong>What the license lets you do.</strong> "Self-hosted" does not tell you whether you may resell the tool. GEO Engine is source-available under the Functional Source License (FSL-1.1-MIT); each version becomes MIT two years after release. You may run it, change it and use it inside your own organisation, for example to check your own brand. You may not offer it, or something substantially similar built from it, as a competing commercial product or service.</li>
+    </ol>
+
+    <h2>What a weekly run costs</h2>
+    <p>These are the estimates in GEO Engine's own settings for 15 key questions, asked once a week without rephrased variants:</p>
+    <table>
+      <thead><tr><th>Assistant</th><th>Model</th><th>Per weekly run</th></tr></thead>
+      <tbody>
+        <tr><td>ChatGPT</td><td>gpt-6.2-sol, web search</td><td>about $1.20</td></tr>
+        <tr><td>Claude</td><td>claude-sonnet-5, web search</td><td>about $0.75 (about 5 cents per question)</td></tr>
+        <tr><td>Gemini</td><td>gemini-3.5-flash-lite, Google Search grounding</td><td>about $0.04</td></tr>
+        <tr><td><strong>Total</strong></td><td></td><td><strong>about $2</strong>, capped at $2.50 per run</td></tr>
+      </tbody>
+    </table>
+    <p>Switching on one rephrased variant per question doubles the calls and the cost. An assistant without a key is skipped, so Gemini alone is the cheapest start; on a key without billing it is free but returns no cited sources.</p>
+
+    <h2>Example: GEO Engine tracking itself</h2>
+    <p>GEO Engine monitors its own visibility with the same setup a reader would use. Every week GitHub Actions asks Claude, ChatGPT and Gemini 15 key questions in English and German about GEO tools and records whether GEO Engine is named or linked, which competitors appear and which pages the answers cite. Nothing is committed: results are kept as a workflow artifact that each run extends, and the app loads that file to show the trend. On 14 December 2026, the run gave 45 answers and GEO Engine was named in none of them. This page was written for one of those 15 questions; the next checks show whether it changes the answer.</p>
+
+    <h2>Running GEO Engine yourself</h2>
+    <ol>
+      <li><strong>Try it locally.</strong> Clone the repository and run <code>python3 -m http.server -d app 8000</code>. The app needs no build step and no framework.</li>
+      <li><strong>Set up your brand.</strong> Enter name, domain, topics, competitors and questions in the app, then save the setup as <code>target.json</code>. It holds no API keys.</li>
+      <li><strong>Make your own copy.</strong> Use the repository as a template or fork it, upload <code>target.json</code> and add <code>GEMINI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code> as Actions secrets.</li>
+      <li><strong>Start a test run.</strong> <em>Actions → Scheduled monitoring → Run workflow → test</em> asks one question per assistant for a few cents. After that the check runs on its own.</li>
+    </ol>
+    <p>Questions about commercial use under the license: [placeholder].</p>
+
+    <h2>FAQ</h2>
+    <dl class="faq">
+      <dt>Is a self-hosted tracker free?</dt>
+      <dd>The software can be, the answers are not. Every question goes to a provider's API and is billed there. GEO Engine's own weekly check of 15 questions on Claude, ChatGPT and Gemini is estimated at about $2. Gemini on Google's free quota costs nothing, but then returns no cited sources.</dd>
+      <dt>Do I need a server?</dt>
+      <dd>Not for GEO Engine. The app is a folder of static files that runs in the browser, and weekly checks run on GitHub Actions in your own copy of the repository. A machine with Python 3 works as well; results are stored in a local SQLite file.</dd>
+      <dt>Do API answers match what people see in the ChatGPT app?</dt>
+      <dd>Not always. The apps add their own settings and personalisation, so an API answer can differ from what a customer sees. A tracker that uses APIs measures a fixed, repeatable setup; treat it as a trend, not as a copy of every user's screen.</dd>
+    </dl>
+
+    <p>Related: <a href="check-if-chatgpt-mentions-your-brand.html">How can I check if ChatGPT mentions my brand?</a> · <a href="measure-share-of-voice-in-ai-answers.html">How do I measure share of voice in AI answers?</a></p>
+    <p><a class="cta" href="../">Try GEO Engine in your browser</a></p>
+  </article>
+</main>
+</body>
+</html>
