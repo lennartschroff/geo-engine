@@ -35,6 +35,13 @@ def clean_plan(value) -> dict[str, str]:
     return {e: value[e] for e in ENGINES if value.get(e) in CADENCES}
 
 
+def default_plan(company_type) -> dict[str, str]:
+    """The plan a new target starts with, when nobody set one: offers bought by
+    private people ("consumer") ask only Claude, once a month. Mirrored by
+    defaultPlan() in app/monitor.js."""
+    return {"claude": "monthly"} if company_type == "consumer" else {}
+
+
 def clean_engines(value) -> list[str] | None:
     """A question's own assistants, in the usual order; None when it names none."""
     if not isinstance(value, list):
