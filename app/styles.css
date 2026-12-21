@@ -1162,3 +1162,7 @@ h2 + .asked { margin-top: 6px; font-size: 13px; }
 
 /* Setup guide: a backup from another browser instead of setting up again. */
 .ob-restore { margin: 4px 0 0; }
+
+/* Overview trend after the first check: the number and what comes next, not an empty chart. */
+.trend-first { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 24px 0; }
+.trend-first .n { font-size: 44px; letter-spacing: -0.02em; line-height: 1; }

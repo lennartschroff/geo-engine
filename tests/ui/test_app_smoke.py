@@ -614,3 +614,39 @@ def test_demo_questions_read_in_the_interface_language_everywhere(browser, base_
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("lang,first,week", [("en", "first check", "W49"), ("de", "erste Prüfung", "KW49")])
+def test_overview_after_one_check_and_after_two(browser, base_url, tmp_path, lang, first, week):
+    """One check: no 'vs. previous week' and no empty line. Two: the line, weeks labelled per language."""
+    import zipfile
+
+    answer = {"engine": "claude", "variant": 0, "model": "m", "date": "2026-12-01", "prompt": None,
+              "text": "Schmidt Bau deckt Dächer in Ulm.", "cited": [], "named": False}
+
+    def load(weeks):
+        export = {"results": {"q1": {"competitor": "Schmidt Bau", "r": "a a a"}}, "answers": {"q1": [answer]},
+                  "cited_sources": [], "trend": [w["rate"] for w in weeks], "competitors": ["Schmidt Bau"],
+                  "trend_ci": weeks}
+        path = tmp_path / f"results-{len(weeks)}.zip"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("runs.sqlite", b"\0" * 64)
+            z.writestr("monitoring_export.json", json.dumps(export))
+        page.locator(".nav-item").nth(4).click()  # Sources
+        page.locator("#src-monitoring-file").set_input_files(str(path))
+        page.locator(".kpis").wait_for()
+
+    w48 = {"week": "2026-W48", "n": 2, "k": 0, "rate": 0, "lo": 0, "hi": 66}
+    w49 = {"week": "2026-W49", "n": 2, "k": 1, "rate": 50, "lo": 9, "hi": 91}
+    ctx, page, errors = open_app(browser, base_url, "own", lang, {"width": 1280, "height": 800})
+    try:
+        load([w48])
+        assert first in page.locator(".banner").inner_text()
+        assert page.locator(".trend-first").count() == 1
+        load([w48, w49])
+        assert first not in page.locator(".banner").inner_text()
+        assert page.locator(".trend-first").count() == 0
+        assert week in page.locator("main").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
