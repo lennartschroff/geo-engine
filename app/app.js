@@ -332,6 +332,7 @@
       if (!c || !c.brand || !c.brand.name || !Array.isArray(c.questions) || !Array.isArray(c.categories)) { toast(C.badFile); return; }
       if (RUN.status === 'running' || !parkCurrent()) return;
       if (!c.id || parkedList().some(x => x.id === c.id)) c.id = newCompanyId();
+      OB = null; dropGuideDraft(); // loaded from the setup guide: the guide closes
       own = c; saveOwn(own);
       if (j.state) lsSet(OWN_STATE_KEY, JSON.stringify(j.state)); else lsDel(OWN_STATE_KEY);
       resetVolatile();
@@ -400,6 +401,25 @@
   let AUTO_CHECK = false; // start a check right after the guide hands over to the app
   const GUIDE_WEEKLY = 'https://github.com/lennartschroff/geo-engine/blob/main/docs/WEEKLY_CHECKS.md';
   let AUTO_SITE = false;  // read the website once the guide is done (free with Gemini)
+  // A new company's guide survives a reload or a closed tab: its answers so far
+  // (including suggestions a paid call produced) are kept as a draft for 30 days.
+  // Keys are not part of it; they have their own storage.
+  const GUIDE_DRAFT = 'geo-engine:guide-draft';
+  const DRAFT_SKIP = ['busy', 'token', 'err', 'note', 'keyDraft', 'keyMsg'];
+  function saveGuideDraft() {
+    if (!OB || OB.edit || OB.step < 1) return;
+    const d = {}; Object.keys(OB).forEach(k => { if (DRAFT_SKIP.indexOf(k) === -1) d[k] = OB[k]; });
+    try { window.localStorage.setItem(GUIDE_DRAFT, JSON.stringify({ at: Date.now(), ob: d })); } catch (e) { /* storage full or unavailable */ }
+  }
+  function loadGuideDraft() {
+    try {
+      const v = JSON.parse(window.localStorage.getItem(GUIDE_DRAFT) || 'null');
+      if (v && v.ob && v.ob.step >= 1 && Date.now() - v.at < 30 * 864e5) return v.ob;
+    } catch (e) { /* unreadable: start fresh */ }
+    return null;
+  }
+  const dropGuideDraft = () => { try { window.localStorage.removeItem(GUIDE_DRAFT); } catch (e) { /* storage unavailable */ } };
+  window.addEventListener('pagehide', saveGuideDraft);
   function startOnboarding(edit) {
     const b = edit && own ? own.brand : {};
     const about = (edit && own && own.about) || {};
@@ -422,6 +442,8 @@
       OB.qFor = personaSig();
     }
     OB.companySig = companySig();
+    const draft = !edit && loadGuideDraft();
+    if (draft) Object.assign(OB, draft, { busy: false, token: 0, err: '', note: '', keyDraft: {}, keyMsg: {} });
     renderOnboarding();
   }
   const obL = () => window.makeStrings(OB && OB.name ? OB.name : '')[uiLang()];
@@ -606,6 +628,7 @@
       }
     }
     saveOwn(own);
+    dropGuideDraft();
     try {
       if (!same) window.localStorage.removeItem('geo-engine:v1:own');
       window.sessionStorage.setItem('geo-engine:setup-later', '1');
@@ -689,6 +712,7 @@
         '<button class="link s13" style="align-self:flex-start" ' + click(() => { OB.products.push({ name: '', page: '' }); renderOnboarding(); const el = document.getElementById('ob-prod-n-' + (OB.products.length - 1)); if (el) el.focus(); }) + '>+ ' + esc(T.prodAdd) + '</button></div>' + err +
         (OB.edit ? '<p class="small" style="color:var(--amber);margin:0">' + esc(T.editNote) + '</p>' : '') +
         nav(T.next, () => obGo(2)) +
+        (!OB.edit ? '<p class="ob-restore small muted">' + esc(T.restore) + ' <label for="ob-backup" class="link" style="cursor:pointer">' + esc(T.restoreLink) + '</label><input id="ob-backup" type="file" accept="application/json,.json" class="sr" ' + attr('change', loadBackup) + '></p>' : '') +
         (IS_LOCAL && !OB.edit ? '<div class="ob-dev">' + (MON && MON.target ? '<button class="link s13" ' + click(() => { OB = null; useTarget(); }) + '>' + esc(T.devTarget) + '</button>' : '') +
           '<label for="ob-export" class="link s13" style="cursor:pointer">' + esc(T.devExport) + '</label><input id="ob-export" type="file" accept="application/json,.json" class="sr" ' + attr('change', loadExportSetup) + '></div>' : '') + '</div>';
     } else if (OB.step === 2) {
@@ -765,6 +789,7 @@
     function addQ(p) { const t = String(OB.newQ[p.id] || '').trim(); if (t.length < 8) return; OB.sugg.questions.push({ text: t.slice(0, 300), topic: '', persona: p.id, lang: p.lang }); OB.picked.push(true); OB.newQ[p.id] = ''; renderOnboarding(); }
     function addC() { const t = OB.newComp.trim(); if (!t) return; if (OB.comps.indexOf(t) === -1) OB.comps.push(t.slice(0, 60)); OB.newComp = ''; renderOnboarding(); }
     root.innerHTML = '<div class="ob' + (OB.step === 0 ? ' ob-wide' : '') + '">' + top + stepper + body + '</div>';
+    saveGuideDraft();
     const f = (focused && document.getElementById(focused)) || root.querySelector('.ob input[type=text], .ob input[type=password]');
     if (f && OB.step > 0) { try { f.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } }
   }
@@ -909,7 +934,7 @@
     RUN_ROWS.forEach(r => { if (r.variant) return; const k = r.question_id + '|' + r.engine; if (!LATEST_ROW[k] || r.timestamp > LATEST_ROW[k].timestamp) LATEST_ROW[k] = r; });
     const QUESTIONS = D.questions.map(q => {
       const res = D.demo.results[q.id];
-      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, group: q.group || '', persona: q.persona || null, lang: q.lang || '', tr: q.tr || '', comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
+      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, group: q.group || '', season: q.season || null, persona: q.persona || null, lang: q.lang || '', tr: q.tr || '', engines: MONITOR.cleanEngines(q.engines), comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
     });
     const BASE_BLOCKS = D.blocks.map(b => ({ id: b.id, type: b.type, tags: b.categories, de: b.text_de, en: b.text_en, source: b.source, placeholder: b.placeholder }));
     // Like allQ() for questions: content blocks added in-browser (no terminal, no
@@ -927,7 +952,7 @@
     const state = Object.assign({
       lang: 'en', tab: 'overview', scope: 'key', onlyGaps: false, srcFilter: 'all',
       libCat: 'all', libType: 'all', allBlocks: false, selectedQ: DEFAULT_Q,
-      newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
+      newQ: '', newOcc: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
       importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, polishedFrom: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, aiFile: null, claims: {}, noteOpen: null, products: null,
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
@@ -1013,6 +1038,25 @@
     // they stay out of gaps, hits and the visibility rate.
     const isCounted = q => isActive(q) && !q.about;
 
+    // ---------- Seasonal questions: asked only inside their window (core.js, mirrors monitoring/seasons.py) ----------
+    const OCCASIONS = D.occasions || [];
+    const todayIso = () => new Date().toISOString().slice(0, 10);
+    const inSeasonNow = q => CORE.inSeason(q, todayIso(), OCCASIONS);
+    const occasionLabel = id => { const o = OCCASIONS.find(x => x.id === id); return o ? (state.lang === 'de' ? o.label.de : o.label.en) : id; };
+    const dayLabel = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString(state.lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: state.lang === 'de' ? '2-digit' : 'short', timeZone: 'UTC' });
+    // "Christmas · 15 Oct–24 Dec, running now" / "... paused until 15 Oct"
+    function seasonLine(q) {
+      if (!q.season) return '';
+      try {
+        const sp = CORE.seasonSpan(q.season, todayIso(), OCCASIONS);
+        return L().ui.season.line(occasionLabel(q.season.occasion), dayLabel(sp.from), dayLabel(sp.to), sp.open, dayLabel(sp.from));
+      } catch (e) { return occasionLabel(q.season.occasion); }
+    }
+    // The occasion picker next to "new question": all year, or one occasion from the calendar.
+    const seasonPicker = () => '<label for="newocc" class="sr">' + esc(L().ui.season.pick) + '</label><select id="newocc" data-x="season" ' + attr('change', e => { state.newOcc = e.target.value; }) + '>' +
+      '<option value="">' + esc(L().ui.season.allYear) + '</option>' +
+      OCCASIONS.map(o => '<option value="' + esc(o.id) + '"' + (state.newOcc === o.id ? ' selected' : '') + '>' + esc(L().ui.season.add + ': ' + (state.lang === 'de' ? o.label.de : o.label.en)) + '</option>').join('') + '</select>';
+
     function status(q, eng) {
       if (!isActive(q)) return { k: 'inactive' };
       if (q.r) return { k: q.r[eng][0], p: q.r[eng][1], s: q.share ? q.share[eng] || null : null };
@@ -1088,7 +1132,8 @@
       const l = L();
       const CI = Array.isArray(D.demo.trend_ci) && D.demo.trend_ci.length ? D.demo.trend_ci : null;
       const values = CI ? CI.map(w => w.rate) : D.demo.trend.length ? D.demo.trend.slice(0, -1).concat([ctx.nowPct]) : [ctx.nowPct];
-      const labels = values.map((_, i) => CI ? CI[i].week.slice(5) : l.ui.week(i + 1));
+      // "2026-W52" reads "KW52" in German, "W52" in English.
+      const labels = values.map((_, i) => CI ? l.ui.week(Number(String(CI[i].week).split('W').pop()) || i + 1) : l.ui.week(i + 1));
       const markers = {};
       // Own pages carry a date; place them in the week of their check history.
       const weekOf = p => p.week || (p.date && CI ? CI.findIndex(w => w.week === MONITOR.isoWeek(new Date(p.date + 'T12:00:00Z'))) + 1 : 0);
@@ -1124,6 +1169,7 @@
       const T = trendData(ctx);
       const vals = T.values;
       const delta = vals.length > 1 ? vals[vals.length - 1] - vals[vals.length - 2] : 0;
+      const first = vals.length < 2; // one check so far: nothing to compare with yet
       const keyQs = QUESTIONS.filter(q => q.key && !q.about);
       // Without stored ranges (demo), estimate them from this week's number of answers.
       const nAns = keyQs.length * Math.max(1, ENGINES.length);
@@ -1139,17 +1185,18 @@
       const citedPct = pct(citedTotal, keyQs.length * Math.max(1, perEngine.filter(x => x.ran).length));
       const best = perEngine.filter(x => x.ran && x.pct > 0).sort((a, b) => b.pct - a.pct)[0] || null;
       const date = dataDate();
+      const vsPrev = first ? '<span class="muted">' + esc(l.ui.firstCheck) + '</span>' : deltaBadge(delta, l, noise) + ' <span class="muted">' + esc(l.ui.vsPrev) + '</span>';
 
       const banner = '<div class="banner"><span class="pulse" aria-hidden="true"></span>' +
         (date ? '<span class="item"><b style="font-weight:600;color:var(--fg)">' + esc(l.ui.lastData(date)) + '</b></span><span class="sep"></span>' : '') +
-        '<span class="item">' + esc(l.ui.kpiVis) + ' ' + deltaBadge(delta, l, noise) + '<span class="muted">' + esc(l.ui.vsPrev) + '</span></span><span class="sep"></span>' +
+        '<span class="item">' + esc(l.ui.kpiVis) + ' ' + vsPrev + '</span><span class="sep"></span>' +
         '<span class="item">' + esc(l.ui.bannerGaps(ctx.gapQs.length)) + '</span>' +
         (ctx.fullGapCount ? '<span class="sep"></span><span class="item warn">' + esc(l.ui.bannerKeyFull(keyQs.filter(isFullGap).length)) + '</span>' : '') + '</div>';
 
       const tile = (label, tip, value, sub, side) => '<div class="kpi-tile" data-xt="' + esc(tip) + '"><div class="top"><span>' + esc(label) + ' ' + infoTip(tip) + '</span></div>' +
         '<div class="mid"><span class="n">' + value + '</span>' + (side || '') + '</div><span class="l">' + sub + '</span></div>';
       const kpis = '<div class="kpis">' +
-        tile(l.ui.kpiVis, l.ui.kpiVisTip, ctx.nowPct + '<span style="font-size:18px;color:var(--muted)">%</span>', deltaBadge(delta, l, noise) + ' <span>' + esc(l.ui.vsPrev) + '</span>', CH.sparkline(vals, { w: 104, h: 34 })) +
+        tile(l.ui.kpiVis, l.ui.kpiVisTip, ctx.nowPct + '<span style="font-size:18px;color:var(--muted)">%</span>', vsPrev, CH.sparkline(vals, { w: 104, h: 34 })) +
         tile(l.ui.kpiCited, l.ui.kpiCitedTip, citedPct + '<span style="font-size:18px;color:var(--muted)">%</span>', esc(l.ui.kpiCitedSub), '<div style="width:110px">' + CH.stackBar([{ value: citedTotal, color: 'var(--st-cited)', label: l.dot.cited }, { value: perEngine.reduce((a, x) => a + x.c.mentioned, 0), color: 'var(--st-mentioned)', label: l.dot.mentioned }, { value: perEngine.reduce((a, x) => a + x.c.absent, 0), color: 'var(--st-absent)', label: l.dot.absent }]) + '</div>') +
         tile(l.ui.kpiGaps, l.ui.kpiGapsTip, '<span class="warn">' + ctx.gapQs.length + '</span>', esc(l.fullGap(ctx.fullGapCount)),
           '<span class="small muted" style="white-space:nowrap">' + esc(l.ui.gapSplit(ctx.gapQs.filter(q => q.key).length, ctx.gapQs.filter(q => !q.key).length)) + '</span>') +
@@ -1160,7 +1207,7 @@
 
       const trend = '<div class="panel"><div class="panel-h"><div><h2 data-x="trend">' + esc(l.ui.trendTitle) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div>' +
         '<button class="link" ' + click(() => set({ tab: 'impact' })) + '>' + esc(l.tabs.impact) + ic('arrow', 14) + '</button></div>' +
-        '<div class="panel-b">' + CH.lineChart({ values: vals, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(vals[0], ctx.nowPct) }, { w: 660, h: 260 }) +
+        '<div class="panel-b">' + (first ? '<p class="trend-first"><span class="n">' + ctx.nowPct + '%</span><span class="muted">' + esc(l.ui.trendFirst) + '</span></p>' : CH.lineChart({ values: vals, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(vals[0], ctx.nowPct) }, { w: 660, h: 260 })) +
         (Object.keys(T.markers).length ? '<div class="legend" style="margin-top:6px"><span>' + esc(l.ui.trendMarkers) + '</span></div>' : '') + '</div></div>';
 
       const engines = '<div class="panel"><div class="panel-h"><div><h2 data-x="engines">' + esc(l.ui.enginesTitle) + '</h2><span class="sub">' + esc(l.ui.enginesSub) + '</span></div></div>' +
@@ -1422,7 +1469,7 @@
         (mode === 'own' ? '<section><h2>' + esc(R.hDone) + '</h2>' + (done.length ? '<ul>' + done.join('') + '</ul>' : '<p>' + esc(R.doneNone) + '</p>') + '</section>' : '');
     }
     function reportNext(R, b) {
-      const qText = id => { const q = QUESTIONS.find(x => x.id === id); return q ? q.text : ''; };
+      const qText = id => { const q = QUESTIONS.find(x => x.id === id); return q ? qShown(q) : ''; };
       const todo = INS.findings.filter(f => R.todo[f.kind]).slice(0, 3).map(f => {
         const t = f.kind === 'personaZero' ? R.todo.personaZero(f.name, f.question ? qText(f.question) : '')
           : f.kind === 'siteUnnamed' ? R.todo.siteUnnamed(BRAND.domain, b)
@@ -1495,7 +1542,7 @@
       const words = state.qSearch.toLowerCase().split(/\s+/).filter(Boolean);
       const scoped = allQ().filter(inScope);
       let rows = scoped.filter(q => (!state.onlyGaps || isGap(q)) && (state.qTopic === 'all' || q.tags.indexOf(state.qTopic) !== -1) && (state.qPersona === 'all' || (q.persona || '') === state.qPersona) &&
-        words.every(w => (q.text + ' ' + catLabels(q.tags)).toLowerCase().indexOf(w) !== -1));
+        words.every(w => (q.text + ' ' + (q.tr || '') + ' ' + catLabels(q.tags)).toLowerCase().indexOf(w) !== -1));
       const dir = state.qDir;
       const sorters = {
         text: (a, b) => a.text.localeCompare(b.text) * dir,
@@ -1527,7 +1574,7 @@
         return '<div class="row qgrid qrow' + (sel ? ' sel' : '') + '" ' + click(e => { if (!e.target.closest('input, button')) { state.qSel = n; openQuestion(q.id); } }) + '>' +
           '<input type="checkbox"' + (act ? ' checked' : '') + ' aria-label="' + esc((act ? l.ariaOff : l.ariaOn) + q.text) + '" ' + attr('change', () => toggleActive(q)) + '>' +
           '<div style="display:flex;flex-direction:column;gap:2px;min-width:0"><button class="link qt" style="color:' + (act ? 'var(--fg)' : 'var(--muted)') + ';font-weight:500;text-align:left;min-height:0;display:block" ' + click(() => { state.qSel = n; openQuestion(q.id); }) + '>' + esc(qShown(q)) + '</button>' + qAsked(q) +
-          '<span class="small muted">' + esc(meta) + (groupOf(q) ? ' ' : '') + '</span>' + (groupOf(q) ? '<span style="align-self:flex-start">' + proofGroupBadge(q) + '</span>' : '') + '</div>' +
+          '<span class="small muted">' + esc(meta) + (groupOf(q) ? ' ' : '') + '</span>' + (q.season ? '<span class="small season-line" data-x="season" style="color:' + (inSeasonNow(q) ? 'var(--fg2)' : 'var(--muted)') + '">' + esc(seasonLine(q)) + '</span>' : '') + (groupOf(q) ? '<span style="align-self:flex-start">' + proofGroupBadge(q) + '</span>' : '') + '</div>' +
           ENGINES.map(e => '<div>' + chip(status(q, e.id), true) + '</div>').join('') +
           '<div style="display:flex;justify-content:flex-end"><button class="btn sm ' + cls + '"' + (fn ? ' ' + click(fn) : ' disabled') + '>' + esc(label) + '</button></div></div>';
       }).join('');
@@ -1551,7 +1598,7 @@
         (proofKeyQs().length ? proofSplitCard() : '') +
         '<div class="card" style="gap:10px"><h2>' + esc(l.newQLabel) + '</h2><div class="form">' +
         '<label for="newq" class="sr">' + esc(l.newQLabel) + '</label><input id="newq" type="text" maxlength="300" value="' + esc(state.newQ) + '" placeholder="' + esc(l.newQPh) + '" ' + attr('input', e => { state.newQ = e.target.value; }) + ' ' + attr('keydown', e => { if (e.key === 'Enter') addQuestion(); }) + '>' +
-        '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + opts + '</select>' +
+        '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + opts + '</select>' + seasonPicker() +
         '<button class="btn" ' + click(() => addQuestion()) + '>' + esc(l.save) + '</button></div>' +
         '<span class="small" style="color:' + (state.formMsg === 'short' ? 'var(--warn)' : C.muted) + '">' + esc(state.formMsg === 'short' ? l.msg.short : l.formHint) + '</span></div></section>';
     }
@@ -1591,7 +1638,8 @@
       const text = state.newQ.trim();
       if (text.length < 8) { set({ formMsg: 'short' }); return; }
       const q = { id: 'c' + Date.now().toString(36), text: text.slice(0, 300), tags: [state.newCat], key: false, custom: true, createdAt: new Date().toISOString() };
-      set(Object.assign({ custom: state.custom.concat([q]), newQ: '', formMsg: '' }, stay === true ? {} : { scope: 'custom', onlyGaps: false }));
+      if (state.newOcc) q.season = { occasion: state.newOcc };
+      set(Object.assign({ custom: state.custom.concat([q]), newQ: '', newOcc: '', formMsg: '' }, stay === true ? {} : { scope: 'custom', onlyGaps: false }));
       toast(L().ui.toastQAdded);
     }
 
@@ -1673,7 +1721,7 @@
           '<span class="count-note">' + esc(l.ui.shown(rows.length, S.length)) + '</span></div>' : '') +
         (S.length ? '<div class="table-wrap"><div class="scroll"><div style="min-width:860px"><div class="sgrid h thead"><span>' + esc(l.colSource) + '</span><span>' + esc(l.colType) + '</span><span>' + esc(l.colCites) + '</span><span>' + esc(l.colPresent) + '</span><span>' + esc(l.colNext) + '</span></div>' +
           (rows.length ? body : empty) + '</div></div></div>'
-          : mode === 'own' ? noChecksCard(l.ui.noChecks.sources) : '<div class="empty">' + esc(l.noRows) + '</div>') +
+          : mode === 'own' ? (RUN_ROWS.length ? noLinksCard() : noChecksCard(l.ui.noChecks.sources)) : '<div class="empty">' + esc(l.noRows) + '</div>') +
         sovSection() +
         '<span class="small muted">' + esc(mode === 'own' ? l.srcNoteOwn : l.srcNote) + '</span></section>';
     }
@@ -1702,6 +1750,15 @@
         '<p class="s13" style="margin:0;color:var(--fg2)">' + esc(text) + '</p>' +
         '<div><button class="btn" ' + click(() => set({ tab: 'runs' })) + '>' + esc(N.btn) + ic('arrow', 15) + '</button></div></div></div>' +
         (IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(N.dev) + '</summary>' + loadMonitoringCard() + '</details>' : '');
+    }
+    // Checked, but no answer carried a link: say why, and what brings sources.
+    function noLinksCard() {
+      const N = L().ui.noLinks;
+      const onlyGemini = RUN_ROWS.every(r => r.engine === 'gemini');
+      return '<div class="panel"><div class="check-card"><div class="check-h">' + ic('sources', 18) + '<h2>' + esc(N.title) + '</h2></div>' +
+        '<p class="s13" style="margin:0;color:var(--fg2)">' + esc(onlyGemini ? N.gemini : N.other) + '</p>' +
+        (onlyGemini ? '<div><button class="btn" ' + click(() => set({ tab: 'runs' })) + '>' + esc(N.btn) + ic('arrow', 15) + '</button></div>' : '') + '</div></div>' +
+        (IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(L().ui.noChecks.dev) + '</summary>' + loadMonitoringCard() + '</details>' : '');
     }
     function loadMonitoringCard() {
       const l = L();
@@ -1917,7 +1974,7 @@
           p = Object.assign({}, p, { before: pct(eff.before.named, eff.before.total), after: eff.after.total ? pct(eff.after.named, eff.after.total) : null, eff });
         }
         const ago = trend.length - (p.week || 0); const early = p.date ? !p.eff.after.total : ago < 4;
-        const qs = p.qs.map(id => { const q = QUESTIONS.find(x => x.id === id); return q ? q.text : id; }).join(' · ');
+        const qs = p.qs.map(id => { const q = QUESTIONS.find(x => x.id === id); return q ? qShown(q) : id; }).join(' · ');
         const d = p.after - p.before;
         return '<div class="row igrid"><span class="mark">' + p.mark + '</span><div style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-weight:500">' + esc(p[state.lang]) + '</span><span class="small muted">' + (p.date ? esc(l.ui.pub.meta(p.date)) + (p.url ? ' · <a class="link" target="_blank" rel="noopener noreferrer" href="' + esc(p.url) + '">' + esc(p.url.replace(/^https?:\/\//, '').slice(0, 60)) + '</a>' : '') : esc(l.pieceMeta(l.ptypes[p.type], ago))) + '</span></div>' +
           '<span class="s13" style="color:var(--fg2)">' + esc(qs) + '</span><span class="mono s13">' + (p.eff ? esc(l.ui.pub.ba(p.eff.before.named, p.eff.before.total, p.eff.after.named, p.eff.after.total)) : p.before + '% → ' + p.after + '%') + '</span>' +
@@ -2087,6 +2144,12 @@
     }
     // What the assistants answer to this question today (TASKS.md I5): who
     // they name, which sources they read, so the draft closes the real gap.
+    // The start of an answer: whole words, and "…" only when something was cut.
+    const excerpt = (t, n) => {
+      const s = String(t || '').replace(/\s+/g, ' ').trim();
+      if (s.length <= n) return s;
+      return s.slice(0, n).replace(/\s+\S*$/, '').replace(/[\s.,;:!?–-]+$/, '') + ' …';
+    };
     function todayAnswers(q) {
       if (!RUN_ROWS.length) return '';
       const W = L().ui.today;
@@ -2100,11 +2163,12 @@
         const plain = CORE.textFromMarkdown ? CORE.textFromMarkdown(r.answer_text) : r.answer_text;
         return '<div class="today-item"><div class="small" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-weight:600">' + esc(e ? e.name : r.engine) + '</b>' +
           '<span class="' + (m.mentioned ? 'good' : 'warn') + '">' + esc(m.mentioned ? W.named(BRAND.short) : W.notNamed(BRAND.short)) + '</span></div>' +
-          (others.length ? '<span class="s13">' + esc(W.instead(others.join(', '))) + '</span>' : '') +
+          (others.length ? '<span class="s13">' + esc((m.mentioned ? W.also : W.instead)(others.join(', '))) + '</span>' : '') +
           (src.length ? '<span class="s13 muted">' + esc(W.sources(src.join(', '))) + '</span>' : '') +
-          '<span class="s13 muted today-ex">' + esc(String(plain).replace(/\s+/g, ' ').slice(0, 260)) + '…</span></div>';
+          '<span class="s13 muted today-ex">' + esc(excerpt(plain, 260)) + '</span></div>';
       };
-      return '<details class="panel today"><summary class="panel-h" style="cursor:pointer"><div><h2 data-x="today">' + esc(W.title) + '</h2><span class="sub">' + esc(W.sub(BRAND.short)) + '</span></div></summary>' +
+      return '<details class="panel today"><summary class="panel-h" style="cursor:pointer"><div><h2 data-x="today">' + esc(W.title) + '</h2><span class="sub">' + esc(W.sub(BRAND.short)) + '</span></div>' +
+        '<span class="today-open s13 muted">' + esc(W.open(rows.length)) + ic('down', 16) + '</span></summary>' +
         '<div class="panel-b" style="display:flex;flex-direction:column;gap:12px">' + rows.map(item).join('') + '</div></details>';
     }
 
@@ -2244,7 +2308,7 @@
         '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link s13" ' + click(() => set({ allBlocks: !state.allBlocks })) + '>' + esc(state.allBlocks ? l.onlyMatching : l.showAll) + '</button>' +
         '<button class="link s13" ' + click(() => set({ tab: 'library' })) + '>' + esc(W.addBlock) + '</button></div></div>';
 
-      const opts = writeQuestions(ctx, sel).map(q => '<option value="' + esc(q.id) + '"' + (q.id === sel.id ? ' selected' : '') + '>' + esc(q.text + (isGap(q) ? ' · ' + l.missingShort(absentCount(q), answeredCount(q)) : '')) + '</option>').join('');
+      const opts = writeQuestions(ctx, sel).map(q => '<option value="' + esc(q.id) + '"' + (q.id === sel.id ? ' selected' : '') + '>' + esc(qShown(q) + (isGap(q) ? ' · ' + l.missingShort(absentCount(q), answeredCount(q)) : '')) + '</option>').join('');
       const statusLine = ENGINES.map(e => e.name + ' ' + l.dot[status(sel, e.id).k]).join(' · ');
       return '<section class="wpage"><div class="head"><label for="wq" class="s13 muted">' + esc(W.question) + '</label>' +
         '<select id="wq" class="wq" ' + attr('change', e => set({ selectedQ: e.target.value, editBlock: null, noteOpen: null })) + '>' + opts + '</select>' +
@@ -2814,7 +2878,9 @@
         '<span class="small muted">' + esc(R.generated(date(RD.generated))) + '</span></section>';
     }
 
-    const runListNow = () => allQ().filter(isActive);
+    // Switched on questions as saved to a file (a seasonal one stays in it) vs. what a check asks now (only questions in season).
+    const runListSaved = () => allQ().filter(isActive);
+    const runListNow = () => runListSaved().filter(inSeasonNow);
 
     // Connect a key: one tiny request to prove it works before it's stored.
     async function connectKey(id) {
@@ -2857,6 +2923,48 @@
       own.demo = Object.assign({}, own.demo, MONITOR.summarize(own.runs || [], own.brand, allCompetitors(), aboutIdsOf(own)), { competitors: ownCompetitors() });
     }
     const repeats = () => (own && [1, 2, 3].includes(own.repeats)) ? own.repeats : 1;
+    // Who answers what (monitoring/assistant_plan.py): how often each assistant is
+    // asked, and a question's own assistants. Saves money where an assistant matters less.
+    const assistantPlan = () => MONITOR.cleanPlan(own && own.assistants);
+    // Past results per question and assistant: answers that stayed the same four checks
+    // in a row wait up to four weeks (MONITOR.settled); key questions are always asked.
+    const answerHistory = () => MONITOR.historyFromRows((own && own.runs) || [], own && own.brand && own.brand.domain);
+    function setCadence(id, cadence) {
+      if (!own) return;
+      const p = assistantPlan();
+      if (cadence === 'weekly') delete p[id]; else p[id] = cadence;
+      if (Object.keys(p).length) own.assistants = p; else delete own.assistants;
+      saveOwn(own); render();
+    }
+    function toggleQuestionEngine(qid, id) {
+      const q = own && (own.questions || []).find(x => x.id === qid);
+      if (!q) return;
+      const cur = MONITOR.cleanEngines(q.engines) || ENGINES.map(e => e.id);
+      const next = cur.indexOf(id) !== -1 ? cur.filter(x => x !== id) : cur.concat([id]);
+      if (!next.length) return; // a question needs at least one assistant
+      if (next.length === ENGINES.length) delete q.engines; else q.engines = MONITOR.cleanEngines(next);
+      saveOwn(own); boot({ tab: state.tab, drawerQ: qid });
+    }
+    // Gemini with Google Search names the pages it read; a key without billing refuses
+    // the search (HTTP 429 on 2026-11-19). A check tries it; on a refusal it asks the
+    // same question without search and remembers that for this key (stored as a short
+    // hash, never the key).
+    const SEARCH_OFF = 'geo-engine:gemini-search-off';
+    const keyTag = k => { let h = 5381; for (let i = 0; i < String(k).length; i++) h = ((h << 5) + h + String(k).charCodeAt(i)) | 0; return String(h >>> 0); };
+    const geminiSearchOff = () => { try { return !!KEYS.gemini && window.localStorage.getItem(SEARCH_OFF) === keyTag(KEYS.gemini); } catch (e) { return false; } };
+    const markGeminiSearchOff = () => { try { window.localStorage.setItem(SEARCH_OFF, keyTag(KEYS.gemini)); } catch (e) { /* storage unavailable */ } };
+    const checkCfg = e => e === 'gemini' ? Object.assign({}, engineCfg(e), { grounding: !geminiSearchOff() }) : engineCfg(e);
+    async function askForCheck(e, text) {
+      const cfg = checkCfg(e);
+      try {
+        return await aiCall(e, cfg, text, KEYS[e]);
+      } catch (err) {
+        if (e !== 'gemini' || !cfg.grounding || [400, 403, 429].indexOf(err.status) === -1) throw err;
+        const ans = await aiCall(e, Object.assign({}, cfg, { grounding: false }), text, KEYS[e]);
+        markGeminiSearchOff();
+        return ans;
+      }
+    }
     async function startCheck() {
       if (RUN.status === 'running' || mode !== 'own') return;
       const engines = connected().map(e => e.id);
@@ -2866,18 +2974,20 @@
       const aliases = brand.aliases && brand.aliases.length ? brand.aliases : [brand.name];
       const comps = allCompetitors();
       const reps = repeats();
+      const HIST = answerHistory();
       Object.assign(RUN, { status: 'running', q: 0, qTotal: qs.length, current: '', errors: {}, hits: 0, answers: 0, cancel: false, started: new Date().toISOString() });
       own.runs = own.runs || [];
       const dead = {};
       set({ tab: 'runs', setup: false });
       for (const q of qs) {
         if (RUN.cancel || engines.every(e => dead[e])) break;
-        RUN.q++; RUN.current = q.text; render();
-        await Promise.all(engines.filter(e => !dead[e]).map(async e => {
+        RUN.q++; RUN.current = qShown(q); render();
+        const askNow = MONITOR.enginesFor(q, engines, assistantPlan(), new Date(), HIST[q.id]);
+        await Promise.all(askNow.filter(e => !dead[e]).map(async e => {
           // Repeats of one engine go one after the other; engines run side by side.
           for (let i = 0; i < reps && !dead[e] && !RUN.cancel; i++) {
             try {
-              const ans = await aiCall(e, engineCfg(e), q.text, KEYS[e]);
+              const ans = await askForCheck(e, q.text);
               const row = MONITOR.makeRow(q, e, engineCfg(e).model, q.text, ans, aliases, comps, null, reps > 1 ? { check: RUN.started, run_index: i } : null);
               own.runs.push(row);
               RUN.answers++; if (row.mentioned) RUN.hits++;
@@ -2901,11 +3011,17 @@
     function connectPanel() {
       const l = L(); const R = l.ui.runs;
       const ext = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS.external + '</svg>';
+      const cadenceSelect = e => {
+        if (mode !== 'own' || !own) return '';
+        const cur = assistantPlan()[e.id] || 'weekly';
+        return '<label for="cad-' + e.id + '" class="sr">' + esc(R.cadenceLabel(e.name)) + '</label><select id="cad-' + e.id + '" class="cadence" ' +
+          attr('change', ev => setCadence(e.id, ev.target.value)) + '>' + MONITOR.CADENCES.map(c => '<option value="' + c + '"' + (c === cur ? ' selected' : '') + '>' + esc(R.cadence[c]) + '</option>').join('') + '</select>';
+      };
       const row = (e, i) => {
         const on = !!KEYS[e.id]; const msg = state.keyMsg[e.id] || '';
         return '<div class="key-row"><div class="key-top"><span class="swatch" style="background:var(--viz-' + (i + 1) + ')"></span><b>' + esc(e.name) + '</b>' +
           '<span class="small muted">' + esc(R.price[e.id]) + '</span>' +
-          (on ? '<span class="chip cited" style="margin-left:auto">' + ic('check', 13) + esc(R.connected) + '</span><button class="link s13" ' + click(() => removeKey(e.id)) + '>' + esc(R.remove) + '</button>'
+          (on ? '<span class="chip cited" style="margin-left:auto">' + ic('check', 13) + esc(R.connected) + '</span>' + cadenceSelect(e) + '<button class="link s13" ' + click(() => removeKey(e.id)) + '>' + esc(R.remove) + '</button>'
             : '<a class="link s13" style="margin-left:auto" target="_blank" rel="noopener noreferrer" href="' + KEY_LINKS[e.id] + '">' + esc(R.getKey) + ext + '</a>') + '</div>' +
           (on ? '' : '<div class="key-in"><label for="key-' + e.id + '" class="sr">' + esc(R.paste(e.name)) + '</label>' +
             '<input id="key-' + e.id + '" type="password" autocomplete="off" spellcheck="false" placeholder="' + esc(R.paste(e.name)) + '" value="' + esc(state.keyDraft[e.id] || '') + '" ' +
@@ -2944,13 +3060,22 @@
           '<button class="btn sm" style="margin-left:auto" ' + click(() => { RUN.status = 'idle'; set({ tab: 'overview' }); }) + '>' + esc(R.seeResults) + '</button></div>' + runErrors()
         : lastDay ? '<span class="s13 muted">' + esc(R.last(lastDay, lastRows.filter(r => r.mentioned).length, lastRows.length)) + ' <button class="link s13" ' + click(() => set({ tab: 'overview' })) + '>' + esc(R.seeResults) + '</button></span>' : '';
       const reps = repeats();
-      const cost = checkCost(qs.length * reps);
+      // With an assistant plan, each assistant costs only for the questions it answers today.
+      const now = new Date();
+      const hist = mode === 'own' ? answerHistory() : {};
+      const asks = (q, id, h) => MONITOR.enginesFor(q, [id], assistantPlan(), now, h ? hist[q.id] : null).length;
+      const cost = mode === 'own' ? connected().reduce((a, e) => a + (engineCfg(e.id).usd_per_call || 0) * reps *
+        qs.filter(q => asks(q, e.id, true)).length, 0) : checkCost(qs.length * reps);
+      const waiting = mode === 'own' ? connected().reduce((a, e) => a + qs.filter(q => asks(q, e.id, false) && !asks(q, e.id, true)).length, 0) : 0;
+      const planned = Object.keys(assistantPlan()).filter(id => connected().some(e => e.id === id));
+      const planLine = mode === 'own' && planned.length ? '<span class="s13 muted">' + esc(planned.map(id => R.planNote(engineName(id), R.cadence[assistantPlan()[id]])).join(' · ')) + '</span>' : '';
+      const waitLine = waiting ? '<span class="s13 muted" data-tt="' + esc(R.settledTip) + '">' + esc(R.settled(waiting)) + '</span>' : '';
       const repSeg = '<div class="rep-row"><span class="s13" style="color:var(--fg2)">' + esc(R.repLabel) + '</span><div class="seg" role="group" aria-label="' + esc(R.repLabel) + '">' +
         [1, 2, 3].map(n => '<button class="' + (reps === n ? 'on' : '') + '" aria-pressed="' + (reps === n) + '" ' + click(() => { own.repeats = n; saveOwn(own); render(); }) + '>' + n + '</button>').join('') + '</div>' +
         '<span class="s13 muted">' + esc(reps > 1 ? R.repMore : R.repOne) + '</span></div>';
       return '<div class="check-card"><h2 class="check-title">' + esc(R.hero(BRAND.short)) + '</h2>' +
         (con.length ? '<span class="s14" style="color:var(--fg2)">' + esc(R.plan(qs.length, con.map(e => e.name).join(', '))) + '</span>' + repSeg +
-          '<span class="s13 muted">' + esc(R.estimate(cost ? money(cost) : R.free, checkMinutes(qs.length * reps))) + '</span>' +
+          '<span class="s13 muted">' + esc(R.estimate(cost ? money(cost) : R.free, checkMinutes(qs.length * reps))) + '</span>' + planLine + waitLine +
           '<button class="btn big" ' + (qs.length ? '' : 'disabled ') + click(startCheck) + '>' + ic('runs', 18) + esc(R.checkNow) + '</button>'
           : '<span class="s14" style="color:var(--fg2)">' + esc(R.needKey) + '</span>') +
         after + '</div>';
@@ -2986,7 +3111,7 @@
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.listTitle(list.length)) + '</h2><span class="sub">' + esc(R.listSub) + '</span></div></div>' +
         '<div>' + list.map(row).join('') + off.map(row).join('') + '</div>' +
         '<div class="panel-b" style="border-top:1px solid var(--line2)"><div class="form"><label for="newq" class="sr">' + esc(l.newQLabel) + '</label><input id="newq" type="text" maxlength="300" value="' + esc(state.newQ) + '" placeholder="' + esc(l.newQPh) + '" ' + attr('input', e => { state.newQ = e.target.value; }) + ' ' + attr('keydown', e => { if (e.key === 'Enter') addQuestion(true); }) + '>' +
-        '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + CATS.map(c => '<option value="' + c.id + '"' + (state.newCat === c.id ? ' selected' : '') + '>' + esc(catLabel(c.id)) + '</option>').join('') + '</select>' +
+        '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + CATS.map(c => '<option value="' + c.id + '"' + (state.newCat === c.id ? ' selected' : '') + '>' + esc(catLabel(c.id)) + '</option>').join('') + '</select>' + seasonPicker() +
         '<button class="btn plain" ' + click(() => addQuestion(true)) + '>' + esc(l.save) + '</button></div>' +
         (state.formMsg === 'short' ? '<span class="small warn">' + esc(l.msg.short) + '</span>' : '') + '</div></div></section>';
     }
@@ -2995,11 +3120,11 @@
     const SETUP_KEY = 'geo-engine:setup-later';
     // Ids a GitHub run asks (run_list.json), compared with the current selection.
     function saveRunList() {
-      const qs = runListNow();
+      const qs = runListSaved();
       const file = {
         _comment: 'Questions monitoring/run.py asks, saved from the GEO Engine app. Keep it in the target folder; delete it to go back to the settings.',
         saved: new Date().toISOString().slice(0, 10),
-        questions: qs.map(q => Object.assign({ id: q.id, text: q.text, categories: q.tags }, q.custom ? { custom: true } : {}))
+        questions: qs.map(q => Object.assign({ id: q.id, text: q.text, categories: q.tags }, q.custom ? { custom: true } : {}, q.season ? { season: q.season } : {}))
       };
       downloadFile('run_list.json', JSON.stringify(file, null, 2) + '\n', 'application/json');
       own.runList = qs.map(q => q.id);
@@ -3010,14 +3135,15 @@
     // Everything a scheduled GitHub run needs to check this brand, in one file
     // (scripts/import_target.py unpacks it; docs/WEEKLY_CHECKS.md). No keys.
     function saveTargetFile() {
-      const run = runListNow();
+      const run = runListSaved();
       // Proof mode: the split made in the app wins over the groups the data brought.
       const groups = state.proof ? state.proof.groups || {} : {};
       const groupFor = q => { const g = state.proof ? groups[q.id] : q.group; return g === 'work' || g === 'hold' ? { group: g } : {}; };
       const start = state.proof ? state.proof.start : own.proof && own.proof.start;
-      const qs = (own.questions || []).map(q => Object.assign({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}, groupFor(q)));
+      const qs = (own.questions || []).map(q => Object.assign({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}, q.season ? { season: q.season } : {}, groupFor(q),
+        MONITOR.cleanEngines(q.engines) ? { engines: MONITOR.cleanEngines(q.engines) } : {}));
       const known = new Set(qs.map(q => q.id));
-      run.forEach(q => { if (!known.has(q.id)) qs.push({ id: q.id, text: q.text, categories: q.tags || [], key: true }); });
+      run.forEach(q => { if (!known.has(q.id)) qs.push(Object.assign({ id: q.id, text: q.text, categories: q.tags || [], key: true }, q.season ? { season: q.season } : {})); });
       const file = {
         _comment: 'Brand setup saved from the GEO Engine app for scheduled checks on GitHub. Put it in the root of your copy of the repository (docs/WEEKLY_CHECKS.md). Holds no API keys.',
         format: 'geo-engine-target/1', saved: new Date().toISOString().slice(0, 10),
@@ -3027,6 +3153,7 @@
         competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),
       };
       if (start) file.proof = { start: start };
+      if (Object.keys(assistantPlan()).length) file.assistants = assistantPlan();
       downloadFile('target.json', JSON.stringify(file, null, 2) + '\n', 'application/json');
       toast(L().ui.setup.toastTarget);
     }
@@ -3285,7 +3412,11 @@
       const cards = ENGINES.map(e => '<div class="eng-card"><span class="name"><span class="swatch" style="background:var(--viz-' + (ENGINES.indexOf(e) + 1) + ')"></span>' + esc(e.name) + '</span>' + chip(status(q, e.id)) + '</div>').join('');
       const meta = '<dl class="kv"><dt>' + esc(l.ui.topics) + '</dt><dd>' + esc(catLabels(q.tags)) + '</dd>' +
         '<dt>' + esc(l.ui.kind) + '</dt><dd>' + esc(q.key ? l.metaKey : q.custom ? l.metaCustom : l.metaManual) + '</dd>' +
-        (q.comp ? '<dt>' + esc(l.ui.compInstead) + '</dt><dd>' + esc(q.comp) + '</dd>' : '') + '</dl>';
+        (q.comp ? '<dt>' + esc(l.ui.compInstead) + '</dt><dd>' + esc(q.comp) + '</dd>' : '') +
+        (mode === 'own' && (own.questions || []).some(x => x.id === q.id) ? '<dt>' + esc(l.ui.runs.askedBy) + '</dt><dd class="q-engines">' + ENGINES.map(e => {
+          const on = !q.engines || q.engines.indexOf(e.id) !== -1;
+          return '<button class="tag-btn' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + click(() => toggleQuestionEngine(q.id, e.id)) + '>' + esc(e.name) + '</button>';
+        }).join('') + '</dd>' : '') + '</dl>';
       const gap = isGap(q);
       return '<div class="scrim' + (enter ? ' enter' : '') + '" ' + click(() => set({ drawerQ: null })) + '></div>' +
         '<aside class="drawer' + (enter ? ' enter' : '') + '" role="dialog" aria-modal="true" aria-labelledby="drawer-title">' +
@@ -3323,11 +3454,11 @@
         { icon: 'keyboard', label: l.ui.actHelp, hint: '?', run: () => set({ palette: false, help: true, fx: 'help' }) },
       ].filter(Boolean).map(a => Object.assign({ group: l.ui.palActions }, a));
       const qs = allQ().map(q => ({
-        group: l.ui.palQuestions, icon: 'questions', label: q.text, hint: isGap(q) ? l.missingShort(absentCount(q), answeredCount(q)) : '', warn: isGap(q),
+        group: l.ui.palQuestions, icon: 'questions', label: qShown(q), also: q.text, hint: isGap(q) ? l.missingShort(absentCount(q), answeredCount(q)) : '', warn: isGap(q),
         run: () => set({ tab: 'questions', drawerQ: q.id, palette: false, fx: 'drawer' })
       }));
       const out = pages.concat(actions).filter(x => hit(x.label + ' ' + (x.hint || '')));
-      return out.concat(qs.filter(x => words.length ? hit(x.label) : false).slice(0, 12));
+      return out.concat(qs.filter(x => words.length ? hit(x.label + ' ' + x.also) : false).slice(0, 12));
     }
     function paletteHtml(enter) {
       const l = L();

@@ -1,0 +1,14 @@
+[
+  {"id": "christmas", "label": {"en": "Christmas", "de": "Weihnachten"}, "from": "10-15", "to": "12-24", "fits": ["consumer", "local"]},
+  {"id": "easter", "label": {"en": "Easter", "de": "Ostern"}, "easter_offset": {"from": -28, "to": 0}, "fits": ["consumer", "local"]},
+  {"id": "mothers_day", "label": {"en": "Mother's Day", "de": "Muttertag"}, "from": "04-20", "to": "05-14", "fits": ["consumer", "local"]},
+  {"id": "fathers_day", "label": {"en": "Father's Day", "de": "Vatertag"}, "from": "05-25", "to": "06-21", "fits": ["consumer", "local"]},
+  {"id": "valentines_day", "label": {"en": "Valentine's Day", "de": "Valentinstag"}, "from": "01-25", "to": "02-14", "fits": ["consumer", "local"]},
+  {"id": "school_start", "label": {"en": "School start", "de": "Einschulung"}, "from": "07-15", "to": "09-15", "fits": ["consumer", "local"]},
+  {"id": "summer_holidays", "label": {"en": "Summer holidays", "de": "Sommerferien"}, "from": "04-15", "to": "08-15", "fits": ["consumer", "local"]},
+  {"id": "black_friday", "label": {"en": "Black Friday", "de": "Black Friday"}, "from": "11-01", "to": "11-30", "fits": ["consumer"]},
+  {"id": "back_to_work", "label": {"en": "Back to work in January", "de": "Jahresstart im Januar"}, "from": "12-27", "to": "01-31", "fits": ["b2b", "consumer"]},
+  {"id": "budget_planning", "label": {"en": "Annual budget planning", "de": "Jahresbudgetplanung"}, "from": "09-15", "to": "12-15", "fits": ["b2b"]},
+  {"id": "tax_return", "label": {"en": "Tax return season", "de": "Steuererklärung"}, "from": "01-15", "to": "07-31", "fits": ["consumer", "b2b"]},
+  {"id": "trade_fairs", "label": {"en": "Trade-fair season", "de": "Messesaison"}, "from": "02-01", "to": "06-30", "fits": ["b2b"]}
+]

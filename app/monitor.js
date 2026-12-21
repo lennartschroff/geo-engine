@@ -1035,7 +1035,64 @@
     return { generated: day, source: 'ai', candidates, topics };
   }
 
+  // ---------- Assistant plan (mirrors monitoring/assistant_plan.py) ----------
+  // How often each assistant is asked ("weekly", "monthly" = first seven days of a
+  // month, "off") and a question's own assistants. Without either, everyone answers.
+  const PLAN_ENGINES = ['claude', 'gpt', 'gemini'];
+  const CADENCES = ['weekly', 'monthly', 'off'];
+  function cleanPlan(v) {
+    const out = {};
+    if (v && typeof v === 'object') PLAN_ENGINES.forEach(e => { if (CADENCES.indexOf(v[e]) !== -1) out[e] = v[e]; });
+    return out;
+  }
+  function cleanEngines(v) {
+    if (!Array.isArray(v)) return null;
+    const picked = PLAN_ENGINES.filter(e => v.indexOf(e) !== -1);
+    return picked.length ? picked : null;
+  }
+  function planDue(cadence, today) {
+    if (cadence === 'off') return false;
+    if (cadence === 'monthly') return today.getUTCDate() <= 7;
+    return true;
+  }
+  // Self-adjusting (settled() in assistant_plan.py): the same result four checks in a
+  // row means the assistant waits up to four weeks for that question; key questions never wait.
+  const STABLE_CHECKS = 4, RECHECK_DAYS = 28;
+  function outcome(mentioned, citedUrls, domain) {
+    const d = String(domain || '').toLowerCase().replace(/^www\./, '');
+    const own = !!d && (citedUrls || []).some(u => { const h = String(u).toLowerCase().replace(/^www\./, ''); return h === d || h.endsWith('.' + d); });
+    return (mentioned ? 1 : 0) + '|' + (mentioned && own ? 1 : 0);
+  }
+  function settled(history, today) {
+    if (!history || history.length < STABLE_CHECKS) return false;
+    const last = history.slice(-STABLE_CHECKS);
+    if (last.some(h => h.o !== last[0].o)) return false;
+    const day = new Date(history[history.length - 1].day + 'T00:00:00Z');
+    const now = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+    return Math.round((now - day.getTime()) / 86400000) < RECHECK_DAYS;
+  }
+  function historyFromRows(rows, domain) {
+    const latest = {};
+    (rows || []).forEach(r => {
+      if (r.variant) return;
+      const k = r.question_id + '\u0000' + r.engine + '\u0000' + String(r.timestamp).slice(0, 10);
+      if (!latest[k] || String(r.timestamp) > latest[k].ts) latest[k] = { ts: String(r.timestamp), o: outcome(r.mentioned, r.cited_urls, domain) };
+    });
+    const out = {};
+    Object.keys(latest).map(k => k.split('\u0000')).sort((a, b) => a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0).forEach(([q, e, day]) => {
+      ((out[q] = out[q] || {})[e] = out[q][e] || []).push({ day, o: latest[q + '\u0000' + e + '\u0000' + day].o });
+    });
+    return out;
+  }
+  function enginesFor(q, engines, plan, today, history) {
+    const own = cleanEngines(q && q.engines);
+    const p = cleanPlan(plan);
+    const out = engines.filter(e => (!own || own.indexOf(e) !== -1) && planDue(p[e] || 'weekly', today));
+    return history && !(q && q.key) ? out.filter(e => !settled(history[e], today)) : out;
+  }
+
   return {
+    cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows,
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,

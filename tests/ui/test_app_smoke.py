@@ -195,6 +195,23 @@ def test_write_ticks_blocks_and_counts_them(browser, base_url):
         ctx.close()
 
 
+def test_write_shows_todays_answers_as_a_fold_that_says_what_is_inside(browser, base_url):
+    """Closed, the panel says how many answers it holds; open, a named brand gets "Also names", not "instead"."""
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(7).click()  # Write
+        assert "3 answers" in page.locator(".today summary").inner_text()
+        page.locator(".today summary").click()
+        items = page.locator(".today-item")
+        for i in range(items.count()):
+            text = items.nth(i).inner_text()
+            assert ("Also names" in text) == ("names Contoso" in text and "doesn't name" not in text)
+            assert "…." not in text
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
 def test_explain_mode_explains_on_hover_and_turns_off(browser, base_url):
     ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
     try:
@@ -552,6 +569,46 @@ def test_setup_file_carries_the_proof_groups_and_start(browser, base_url):
         ctx.close()
 
 
+def test_seasonal_question_shows_its_occasion_and_window(browser, base_url):
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(1).click()  # Questions
+        page.get_by_role("button", name="All", exact=False).first.click()
+        line = page.locator(".season-line").first
+        line.wait_for()
+        text = line.inner_text()
+        assert "Annual budget planning" in text and ("running now" in text or "paused until" in text)
+        # Add a seasonal question from the calendar
+        page.fill("#newq", "Which Christmas gift fits a five-year-old?")
+        page.select_option("#newocc", "christmas")
+        page.get_by_role("button", name="Add question").click()
+        page.locator(".season-line", has_text="Christmas").wait_for()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_the_setup_guide_loads_a_backup_from_another_browser(browser, base_url, tmp_path):
+    """Set up before elsewhere: the first step of the guide takes the backup and opens the company."""
+    backup = tmp_path / "testdach-backup.json"
+    backup.write_text(json.dumps({"kind": "geo-engine-backup", "version": 1, "company": OWN,
+                                  "state": {"customBlocks": []}}), encoding="utf-8")
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script("localStorage.setItem('geo-engine:lang', 'en');")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    try:
+        page.goto(base_url)
+        page.get_by_role("button", name="Check my company").click()
+        page.locator("#ob-backup").set_input_files(str(backup))
+        page.locator(".nav-item").first.wait_for()
+        assert "Testdach" in page.locator(".side-brand").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
 def test_a_first_visit_follows_the_browser_language(browser, base_url):
     """Before a visitor picks a language, a German browser gets German, any other English."""
     for locale, button in (("de-DE", "Meine Firma prüfen"), ("fr-FR", "Check my company")):
@@ -562,3 +619,253 @@ def test_a_first_visit_follows_the_browser_language(browser, base_url):
             page.get_by_role("button", name=button).wait_for()
         finally:
             ctx.close()
+
+
+def test_demo_questions_read_in_the_interface_language_everywhere(browser, base_url):
+    """German interface: an English demo question shows in German, with the question asked beneath it."""
+    ctx, page, errors = open_app(browser, base_url, "demo", "de", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(1).click()  # Questions
+        assert "Die besten Beratungen für KI-Agenten im Produktivbetrieb" in page.locator("main").inner_text()
+        assert "Best consultancies for building production AI agents" in page.locator(".asked").first.inner_text()
+        page.locator(".nav-item").nth(5).click()  # Impact
+        assert "Wie führe ich ein Red-Teaming für ein LLM-Produkt durch?" in page.locator("main").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_the_setup_guide_survives_a_reload(browser, base_url):
+    """Halfway through the guide, a reload comes back to the same step with the answers kept; finishing clears it."""
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script("localStorage.setItem('geo-engine:lang', 'en');")
+    page = ctx.new_page()
+    try:
+        page.goto(base_url)
+        page.get_by_role("button", name="Check my company").click()
+        page.fill("#ob-name", "Testdach GmbH")
+        page.fill("#ob-offer", "roof repair")
+        page.get_by_role("button", name="Continue").click()
+        page.get_by_role("button", name="Skip").click()
+        page.get_by_role("heading", name="Who asks?").wait_for()
+        page.reload()
+        page.get_by_role("heading", name="Who asks?").wait_for()
+        page.get_by_role("button", name="Back").click()
+        page.get_by_role("button", name="Back").click()
+        assert page.input_value("#ob-name") == "Testdach GmbH"
+        page.get_by_role("button", name="Continue").click()
+        page.get_by_role("button", name="Skip").click()
+        page.get_by_role("button", name="Continue").click()
+        page.get_by_role("button", name="Continue").click()
+        page.get_by_role("button", name="Open the app").click()
+        page.locator(".nav-item").first.wait_for()
+        assert page.evaluate("localStorage.getItem('geo-engine:guide-draft')") is None
+    finally:
+        ctx.close()
+
+
+def test_sources_after_a_check_without_links_says_why(browser, base_url, tmp_path):
+    """Checked with Gemini only: not 'no check yet', but why there are no links and what brings them."""
+    import zipfile
+
+    answer = {"engine": "gemini", "variant": 0, "model": "m", "date": "2026-12-01", "prompt": None,
+              "text": "Schmidt Bau deckt Dächer in Ulm.", "cited": [], "named": False}
+    export = {"results": {"q1": {"competitor": "Schmidt Bau", "r": "a a a"}}, "answers": {"q1": [answer]},
+              "cited_sources": [], "trend": [0], "competitors": ["Schmidt Bau"]}
+    path = tmp_path / "results.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("runs.sqlite", b"\0" * 64)
+        z.writestr("monitoring_export.json", json.dumps(export))
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(4).click()  # Sources
+        page.locator("#src-monitoring-file").set_input_files(str(path))
+        page.locator(".kpis").wait_for()
+        page.locator(".nav-item").nth(4).click()
+        main = page.locator("main").inner_text()
+        assert "No links in the answers yet" in main and "No check yet" not in main
+        page.get_by_role("button", name="Connect Claude or ChatGPT").click()
+        page.get_by_role("heading", name="Checks").wait_for()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("lang,first,week", [("en", "first check", "W49"), ("de", "erste Prüfung", "KW49")])
+def test_overview_after_one_check_and_after_two(browser, base_url, tmp_path, lang, first, week):
+    """One check: no 'vs. previous week' and no empty line. Two: the line, weeks labelled per language."""
+    import zipfile
+
+    answer = {"engine": "claude", "variant": 0, "model": "m", "date": "2026-12-01", "prompt": None,
+              "text": "Schmidt Bau deckt Dächer in Ulm.", "cited": [], "named": False}
+
+    def load(weeks):
+        export = {"results": {"q1": {"competitor": "Schmidt Bau", "r": "a a a"}}, "answers": {"q1": [answer]},
+                  "cited_sources": [], "trend": [w["rate"] for w in weeks], "competitors": ["Schmidt Bau"],
+                  "trend_ci": weeks}
+        path = tmp_path / f"results-{len(weeks)}.zip"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("runs.sqlite", b"\0" * 64)
+            z.writestr("monitoring_export.json", json.dumps(export))
+        page.locator(".nav-item").nth(4).click()  # Sources
+        page.locator("#src-monitoring-file").set_input_files(str(path))
+        page.locator(".kpis").wait_for()
+
+    w48 = {"week": "2026-W48", "n": 2, "k": 0, "rate": 0, "lo": 0, "hi": 66}
+    w49 = {"week": "2026-W49", "n": 2, "k": 1, "rate": 50, "lo": 9, "hi": 91}
+    ctx, page, errors = open_app(browser, base_url, "own", lang, {"width": 1280, "height": 800})
+    try:
+        load([w48])
+        assert first in page.locator(".banner").inner_text()
+        assert page.locator(".trend-first").count() == 1
+        load([w48, w49])
+        assert first not in page.locator(".banner").inner_text()
+        assert page.locator(".trend-first").count() == 0
+        assert week in page.locator("main").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_checkboxes_keep_their_size_next_to_long_text(browser, base_url):
+    """A checkbox in a flex row beside two lines of text must not be squeezed (guide, question step)."""
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script("localStorage.setItem('geo-engine:lang', 'en');")
+    page = ctx.new_page()
+    try:
+        page.goto(base_url)
+        page.get_by_role("button", name="Check my company").click()
+        page.fill("#ob-name", "Testdach GmbH")
+        page.fill("#ob-offer", "roof repair, roof insulation and solar roofs for old buildings")
+        page.fill("#ob-where", "Regensburg")
+        page.get_by_role("button", name="Continue").click()
+        page.get_by_role("button", name="Skip").click()
+        page.get_by_role("button", name="Continue").click()
+        page.locator(".ob-q").first.wait_for()
+        widths = page.eval_on_selector_all(".ob-q input[type=checkbox]",
+                                           "els => els.map(e => e.getBoundingClientRect().width)")
+        assert widths and min(widths) == max(widths), widths
+    finally:
+        ctx.close()
+
+
+def test_assistant_plan_decides_who_answers_and_goes_into_target_json(browser, base_url):
+    """Mocked providers, no real calls: Claude off, one question only for Gemini; the setup file carries both."""
+    asked: list[str] = []
+
+    def answer(route):
+        url = route.request.url
+        asked.append("gemini" if "googleapis" in url else "claude" if "anthropic" in url else "gpt")
+        if "googleapis" in url:
+            body = {"candidates": [{"content": {"parts": [{"text": "Testdach GmbH."}]}}],
+                    "usageMetadata": {"promptTokenCount": 1, "candidatesTokenCount": 1}}
+        elif "anthropic" in url:
+            body = {"content": [{"type": "text", "text": "Testdach GmbH."}],
+                    "usage": {"input_tokens": 1, "output_tokens": 1}}
+        else:
+            body = {"output": [{"type": "message", "content": [{"type": "output_text", "text": "Testdach GmbH."}]}],
+                    "usage": {"input_tokens": 1, "output_tokens": 1}}
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        for host in ("generativelanguage.googleapis.com", "api.anthropic.com", "api.openai.com"):
+            page.route(f"https://{host}/**", answer)
+        page.evaluate("localStorage.setItem('geo-engine:keys', JSON.stringify({gemini: 'g', claude: 'c', gpt: 'o'}))")
+        page.reload()
+        page.locator(".nav-item").nth(3).click()  # Checks
+        page.select_option("#cad-claude", "off")
+        assert "Claude: Off" in page.locator(".check-card").inner_text()
+        # The first question goes to Gemini only.
+        first = page.evaluate("JSON.parse(localStorage.getItem('geo-engine:own:v1')).questions[0].text")
+        page.locator(".nav-item").nth(1).click()  # Questions
+        page.get_by_text(first).first.click()
+        page.locator(".q-engines button", has_text="ChatGPT").click()
+        assert page.locator(".q-engines button.on").count() == 2  # Claude and Gemini; the plan still keeps Claude off
+        page.keyboard.press("Escape")
+        page.locator(".nav-item").nth(3).click()
+        page.get_by_role("button", name="Check now").click()
+        page.wait_for_function("document.querySelector('.check-done')", timeout=20000)
+        assert "claude" not in asked
+        n_questions = page.evaluate("JSON.parse(localStorage.getItem('geo-engine:own:v1')).questions.length")
+        assert asked.count("gemini") == n_questions and asked.count("gpt") == n_questions - 1
+        page.locator(".side-hint, .setup-hint, button", has_text="Settings").first.click()
+        page.get_by_text("Weekly checks on autopilot").click()
+        with page.expect_download() as dl:
+            page.get_by_role("button", name="Save setup for GitHub").click()
+        target = json.loads(Path(dl.value.path()).read_text(encoding="utf-8"))
+        assert target["assistants"] == {"claude": "off"}
+        assert target["questions"][0]["engines"] == ["claude", "gemini"]
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_a_check_asks_gemini_with_google_search_and_falls_back_for_a_key_without_billing(browser, base_url):
+    """No real calls: Gemini is mocked. Search refused (429) -> same question without search, remembered."""
+    seen: list[bool] = []
+
+    def gemini(route):
+        grounded = "google_search" in (route.request.post_data or "")
+        seen.append(grounded)
+        if grounded:
+            route.fulfill(status=429, content_type="application/json",
+                          body=json.dumps({"error": {"code": 429, "message": "Search needs billing"}}))
+            return
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({
+            "candidates": [{"content": {"parts": [{"text": "Testdach GmbH repairs roofs."}]}}],
+            "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5}}))
+
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        page.route("https://generativelanguage.googleapis.com/**", gemini)
+        page.evaluate("localStorage.setItem('geo-engine:keys', JSON.stringify({gemini: 'test-key'}))")
+        page.reload()
+        page.locator(".nav-item").nth(3).click()  # Checks
+        page.get_by_role("button", name="Check now").click()
+        page.wait_for_function("!document.body.innerText.includes('Check running')", timeout=20000)
+        assert seen[0] is True and seen[1] is False  # tried with search, then asked without
+        assert page.evaluate("localStorage.getItem('geo-engine:gemini-search-off')")
+        assert not any(seen[2:]), seen  # the rest of the check goes without search right away
+        assert not [e for e in errors if "429" not in e], "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_settled_answers_wait_by_themselves(browser, base_url):
+    """Claude said the same four checks in a row: the next check skips it for that question, no setting needed."""
+    asked: list[str] = []
+
+    def answer(route):
+        url = route.request.url
+        asked.append("gemini" if "googleapis" in url else "claude")
+        gemini = {"candidates": [{"content": {"parts": [{"text": "Schmidt Bau."}]}}],
+                  "usageMetadata": {"promptTokenCount": 1, "candidatesTokenCount": 1}}
+        claude = {"content": [{"type": "text", "text": "Schmidt Bau."}],
+                  "usage": {"input_tokens": 1, "output_tokens": 1}}
+        body = gemini if "googleapis" in url else claude
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        for host in ("generativelanguage.googleapis.com", "api.anthropic.com"):
+            page.route(f"https://{host}/**", answer)
+        page.add_init_script("""(() => {
+            const o = JSON.parse(localStorage.getItem('geo-engine:own:v1'));
+            o.questions[0].key = false; o.runList = [o.questions[0].id];  // still in the check, just no key question
+            const day = n => new Date(Date.now() - n * 7 * 86400000).toISOString();
+            o.runs = [4, 3, 2, 1].map(n => ({ question_id: o.questions[0].id, engine: 'claude', model: 'm',
+              timestamp: day(n), mentioned: 0, position: null, cited_urls: [], answer_text: 'Schmidt Bau.',
+              variant: 0 }));
+            localStorage.setItem('geo-engine:own:v1', JSON.stringify(o));
+            localStorage.setItem('geo-engine:keys', JSON.stringify({ gemini: 'g', claude: 'c' }));
+        })()""")  # after the fixture's own init script, so a reload keeps it
+        page.reload()
+        page.locator(".nav-item").nth(3).click()  # Checks
+        assert "1 answer stays the same" in page.locator(".check-card").inner_text()
+        page.get_by_role("button", name="Check now").click()
+        page.wait_for_function("document.querySelector('.check-done')", timeout=20000)
+        assert asked == ["gemini"]
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

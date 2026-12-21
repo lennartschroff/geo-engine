@@ -614,3 +614,48 @@ test('German template questions put the offer only after "für", so it stays gra
   assert.ok(qs.includes('Welche Preise sind für Laufschuhe und Laufanalyse in München üblich?'));
   assert.ok(qs.every(q => !/\bbei Laufschuhe/.test(q)));
 });
+
+describe('assistant plan (parity with monitoring/assistant_plan.py)', () => {
+  const ALL = ['claude', 'gpt', 'gemini'];
+  const FIRST_WEEK = new Date('2027-01-04T12:00:00Z'), LATER = new Date('2027-01-11T12:00:00Z');
+  test('without a plan everyone answers everything', () => {
+    assert.deepEqual(M.enginesFor({ id: 'q1' }, ALL, {}, LATER), ALL);
+  });
+  test('monthly only in the first check of the month, off never', () => {
+    const plan = { claude: 'monthly', gpt: 'off' };
+    assert.deepEqual(M.enginesFor({ id: 'q1' }, ALL, plan, FIRST_WEEK), ['claude', 'gemini']);
+    assert.deepEqual(M.enginesFor({ id: 'q1' }, ALL, plan, LATER), ['gemini']);
+  });
+  test('a question names its own assistants and the plan still applies', () => {
+    const q = { id: 'q1', engines: ['gemini', 'claude'] };
+    assert.deepEqual(M.enginesFor(q, ALL, {}, LATER), ['claude', 'gemini']);
+    assert.deepEqual(M.enginesFor(q, ALL, { claude: 'monthly' }, LATER), ['gemini']);
+  });
+  test('cleaning drops unknown values', () => {
+    assert.deepEqual(M.cleanPlan({ claude: 'monthly', gpt: 'daily', bard: 'weekly' }), { claude: 'monthly' });
+    assert.equal(M.cleanEngines([]), null);
+  });
+});
+
+describe('self-adjusting assistant plan (parity with assistant_plan.settled)', () => {
+  const ALL = ['claude', 'gpt', 'gemini'];
+  const row = (q, e, day, mentioned, cited) => ({ question_id: q, engine: e, timestamp: day + 'T05:00:00Z', mentioned, cited_urls: cited || [], variant: 0 });
+  const weeks = ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'];
+  const rows = weeks.map(d => row('q1', 'claude', d, 0)).concat(weeks.map((d, i) => row('q1', 'gemini', d, i === 3 ? 1 : 0)));
+  const h = M.historyFromRows(rows, 'acme.example');
+  const today = new Date('2027-02-01T05:00:00Z');
+  test('four equal results let an assistant wait; a change keeps it weekly', () => {
+    assert.deepEqual(M.enginesFor({ id: 'q1' }, ALL, {}, today, h.q1), ['gpt', 'gemini']);
+  });
+  test('key questions never wait', () => {
+    assert.deepEqual(M.enginesFor({ id: 'q1', key: true }, ALL, {}, today, h.q1), ALL);
+  });
+  test('after four weeks a settled answer is asked again', () => {
+    assert.deepEqual(M.enginesFor({ id: 'q1' }, ALL, {}, new Date('2027-02-22T05:00:00Z'), h.q1), ALL);
+  });
+  test('the own site linked counts as a different result; other variants and older answers of a day are ignored', () => {
+    const r = [row('q2', 'gpt', '2027-01-04', 1, ['acme.example']), Object.assign(row('q2', 'gpt', '2027-01-04', 1), { timestamp: '2027-01-04T04:00:00Z' }),
+      Object.assign(row('q2', 'gpt', '2027-01-11', 0), { variant: 1 }), row('q2', 'gpt', '2027-01-11', 1, ['shop.acme.example'])];
+    assert.deepEqual(M.historyFromRows(r, 'www.acme.example').q2.gpt, [{ day: '2027-01-04', o: '1|1' }, { day: '2027-01-11', o: '1|1' }]);
+  });
+});

@@ -23,6 +23,7 @@ SOURCES = (
     ("brand", "brand.json"),
     ("categories", "categories.json"),
     ("questions", "questions.json"),
+    ("occasions", "occasions.json"),
     ("blocks", "blocks.json"),
     ("audit", "audit_actions.json"),
     ("pages", "page_scores.json"),
