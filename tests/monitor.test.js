@@ -679,3 +679,30 @@ test('missed competitors: names in italics count too (Gemini writes product name
     { question_id: 'q2', engine: 'gpt', timestamp: '2027-01-04', answer_text: 'See *ToysReloved*; *Puzzles* help. 2 * 3 * 4', cited_urls: [], variant: 0 }];
   assert.deepEqual(M.missedCompetitors(rows, ['Acme'], []).map(c => c.name), ['ToysReloved']);
 });
+
+describe('company type: seasonal occasions and the default plan', () => {
+  const occ = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'data', 'occasions.json'), 'utf8'));
+  test('occasionsFor: consumer gets consumer occasions, everyone else business ones', () => {
+    const ids = t => M.occasionsFor(occ, t, 'en').map(o => o.id);
+    assert.ok(ids('consumer').includes('christmas') && !ids('consumer').includes('budget_planning'));
+    assert.ok(ids('small').includes('budget_planning') && !ids('small').includes('christmas'));
+    assert.ok(ids('').includes('trade_fairs'));
+    assert.equal(M.occasionsFor(occ, 'consumer', 'de').find(o => o.id === 'christmas').label, 'Weihnachten');
+  });
+  test('the prompt lists the occasions and parseQuestions keeps the season', () => {
+    const c = { name: 'Bunte Bahn', offer: 'wooden toys' };
+    const ps = [{ id: 'p1', name: 'Parents', lang: 'en' }];
+    const p = M.questionsPrompt(c, ps, [], [], { occasions: M.occasionsFor(occ, 'consumer', 'en') });
+    assert.match(p, /- christmas: Christmas/);
+    assert.doesNotMatch(M.questionsPrompt(c, ps, [], [], {}), /Seasonal occasions/);
+    const qs = M.parseQuestions('{"questions":[{"text":"Which wooden toys make a good Christmas gift?","persona":"p1","season":"christmas"}]}', ps);
+    assert.equal(qs[0].season, 'christmas');
+  });
+  test('defaultPlan: Claude once a month for consumers only, and it is a valid plan', () => {
+    assert.deepEqual(M.defaultPlan('consumer'), { claude: 'monthly' });
+    assert.deepEqual(M.cleanPlan(M.defaultPlan('consumer')), { claude: 'monthly' });
+    ['startup', 'small', 'large', '', undefined].forEach(t => assert.deepEqual(M.defaultPlan(t), {}));
+    assert.deepEqual(M.enginesFor({}, ['claude', 'gemini'], M.defaultPlan('consumer'), new Date(Date.UTC(2026, 11, 14))), ['gemini']);
+    assert.deepEqual(M.enginesFor({}, ['claude', 'gemini'], M.defaultPlan('consumer'), new Date(Date.UTC(2026, 11, 3))), ['claude', 'gemini']);
+  });
+});
