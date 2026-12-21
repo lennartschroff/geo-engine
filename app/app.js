@@ -1418,7 +1418,7 @@
         (mode === 'own' ? '<section><h2>' + esc(R.hDone) + '</h2>' + (done.length ? '<ul>' + done.join('') + '</ul>' : '<p>' + esc(R.doneNone) + '</p>') + '</section>' : '');
     }
     function reportNext(R, b) {
-      const qText = id => { const q = QUESTIONS.find(x => x.id === id); return q ? q.text : ''; };
+      const qText = id => { const q = QUESTIONS.find(x => x.id === id); return q ? qShown(q) : ''; };
       const todo = INS.findings.filter(f => R.todo[f.kind]).slice(0, 3).map(f => {
         const t = f.kind === 'personaZero' ? R.todo.personaZero(f.name, f.question ? qText(f.question) : '')
           : f.kind === 'siteUnnamed' ? R.todo.siteUnnamed(BRAND.domain, b)
@@ -1491,7 +1491,7 @@
       const words = state.qSearch.toLowerCase().split(/\s+/).filter(Boolean);
       const scoped = allQ().filter(inScope);
       let rows = scoped.filter(q => (!state.onlyGaps || isGap(q)) && (state.qTopic === 'all' || q.tags.indexOf(state.qTopic) !== -1) && (state.qPersona === 'all' || (q.persona || '') === state.qPersona) &&
-        words.every(w => (q.text + ' ' + catLabels(q.tags)).toLowerCase().indexOf(w) !== -1));
+        words.every(w => (q.text + ' ' + (q.tr || '') + ' ' + catLabels(q.tags)).toLowerCase().indexOf(w) !== -1));
       const dir = state.qDir;
       const sorters = {
         text: (a, b) => a.text.localeCompare(b.text) * dir,
@@ -1913,7 +1913,7 @@
           p = Object.assign({}, p, { before: pct(eff.before.named, eff.before.total), after: eff.after.total ? pct(eff.after.named, eff.after.total) : null, eff });
         }
         const ago = trend.length - (p.week || 0); const early = p.date ? !p.eff.after.total : ago < 4;
-        const qs = p.qs.map(id => { const q = QUESTIONS.find(x => x.id === id); return q ? q.text : id; }).join(' · ');
+        const qs = p.qs.map(id => { const q = QUESTIONS.find(x => x.id === id); return q ? qShown(q) : id; }).join(' · ');
         const d = p.after - p.before;
         return '<div class="row igrid"><span class="mark">' + p.mark + '</span><div style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-weight:500">' + esc(p[state.lang]) + '</span><span class="small muted">' + (p.date ? esc(l.ui.pub.meta(p.date)) + (p.url ? ' · <a class="link" target="_blank" rel="noopener noreferrer" href="' + esc(p.url) + '">' + esc(p.url.replace(/^https?:\/\//, '').slice(0, 60)) + '</a>' : '') : esc(l.pieceMeta(l.ptypes[p.type], ago))) + '</span></div>' +
           '<span class="s13" style="color:var(--fg2)">' + esc(qs) + '</span><span class="mono s13">' + (p.eff ? esc(l.ui.pub.ba(p.eff.before.named, p.eff.before.total, p.eff.after.named, p.eff.after.total)) : p.before + '% → ' + p.after + '%') + '</span>' +
@@ -2247,7 +2247,7 @@
         '<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link s13" ' + click(() => set({ allBlocks: !state.allBlocks })) + '>' + esc(state.allBlocks ? l.onlyMatching : l.showAll) + '</button>' +
         '<button class="link s13" ' + click(() => set({ tab: 'library' })) + '>' + esc(W.addBlock) + '</button></div></div>';
 
-      const opts = writeQuestions(ctx, sel).map(q => '<option value="' + esc(q.id) + '"' + (q.id === sel.id ? ' selected' : '') + '>' + esc(q.text + (isGap(q) ? ' · ' + l.missingShort(absentCount(q), answeredCount(q)) : '')) + '</option>').join('');
+      const opts = writeQuestions(ctx, sel).map(q => '<option value="' + esc(q.id) + '"' + (q.id === sel.id ? ' selected' : '') + '>' + esc(qShown(q) + (isGap(q) ? ' · ' + l.missingShort(absentCount(q), answeredCount(q)) : '')) + '</option>').join('');
       const statusLine = ENGINES.map(e => e.name + ' ' + l.dot[status(sel, e.id).k]).join(' · ');
       return '<section class="wpage"><div class="head"><label for="wq" class="s13 muted">' + esc(W.question) + '</label>' +
         '<select id="wq" class="wq" ' + attr('change', e => set({ selectedQ: e.target.value, editBlock: null, noteOpen: null })) + '>' + opts + '</select>' +
@@ -2875,7 +2875,7 @@
       set({ tab: 'runs', setup: false });
       for (const q of qs) {
         if (RUN.cancel || engines.every(e => dead[e])) break;
-        RUN.q++; RUN.current = q.text; render();
+        RUN.q++; RUN.current = qShown(q); render();
         await Promise.all(engines.filter(e => !dead[e]).map(async e => {
           // Repeats of one engine go one after the other; engines run side by side.
           for (let i = 0; i < reps && !dead[e] && !RUN.cancel; i++) {
@@ -3326,11 +3326,11 @@
         { icon: 'keyboard', label: l.ui.actHelp, hint: '?', run: () => set({ palette: false, help: true, fx: 'help' }) },
       ].filter(Boolean).map(a => Object.assign({ group: l.ui.palActions }, a));
       const qs = allQ().map(q => ({
-        group: l.ui.palQuestions, icon: 'questions', label: q.text, hint: isGap(q) ? l.missingShort(absentCount(q), answeredCount(q)) : '', warn: isGap(q),
+        group: l.ui.palQuestions, icon: 'questions', label: qShown(q), also: q.text, hint: isGap(q) ? l.missingShort(absentCount(q), answeredCount(q)) : '', warn: isGap(q),
         run: () => set({ tab: 'questions', drawerQ: q.id, palette: false, fx: 'drawer' })
       }));
       const out = pages.concat(actions).filter(x => hit(x.label + ' ' + (x.hint || '')));
-      return out.concat(qs.filter(x => words.length ? hit(x.label) : false).slice(0, 12));
+      return out.concat(qs.filter(x => words.length ? hit(x.label + ' ' + x.also) : false).slice(0, 12));
     }
     function paletteHtml(enter) {
       const l = L();
