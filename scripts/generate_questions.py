@@ -36,7 +36,7 @@ TEMPLATES: list[tuple[str, str]] = [
     ("What is {kw}?", "Was ist {kw}?"),
     ("What are the benefits of {label}?", "Was sind die Vorteile von {label}?"),
     ("How much does {label} typically cost?", "Was kostet {label} normalerweise?"),
-    ("Which companies specialize in {kw}?", "Welche Unternehmen sind auf {kw} spezialisiert?"),
+    ("Which companies specialize in {label}?", "Welche Unternehmen sind auf {label} spezialisiert?"),
 ]
 
 
@@ -68,11 +68,42 @@ KIND_TEMPLATES: dict[str, list[tuple[str, str]]] = {
 }
 
 
-def starter_questions(cats: list[dict], lang: str = "en", count: int = 15) -> list[dict]:
+# The same kinds for offers bought by private people (company_type "consumer"):
+# no "small business", no "team", no "agency".
+CONSUMER_KIND_TEMPLATES: dict[str, list[tuple[str, str]]] = {
+    "use case": [
+        ("How do I choose {label}?", "Wie wähle ich {label} richtig aus?"),
+        ("What should I look for when buying {label}?", "Worauf sollte ich beim Kauf von {label} achten?"),
+        ("Where can I buy good {label}?", "Wo kann ich gute {label} kaufen?"),
+    ],
+    "alternative": [
+        ("Which brands are well known for {label}?", "Welche Marken sind für {label} bekannt?"),
+        ("What are good alternatives for {label}?", "Welche guten Alternativen gibt es für {label}?"),
+        ("Which shops do you recommend for {label}?", "Welche Shops empfiehlst du für {label}?"),
+    ],
+    "constraint": [
+        ("Which {label} is good value for a small budget?", "Welche {label} sind bei kleinem Budget gut?"),
+        ("Which {label} is the easiest to start with?", "Welche {label} sind für den Einstieg am einfachsten?"),
+        ("Where do I get {label} with fast delivery?", "Wo bekomme ich {label} mit schneller Lieferung?"),
+    ],
+    "cost": [
+        TEMPLATES[4],
+        ("What affects the price of {label}?", "Wovon hängt der Preis für {label} ab?"),
+        ("Is {label} worth the money?", "Lohnt sich {label} finanziell?"),
+    ],
+}
+
+
+def starter_questions(
+    cats: list[dict], lang: str = "en", count: int = 15, company_type: str | None = None
+) -> list[dict]:
     """About `count` distinct questions for `cats`, rotating through the kinds
     (use case, alternative, constraint, cost) and the topics. lang is "en",
-    "de" or "both" (alternating). Deterministic; no brand name involved."""
-    kinds = list(KIND_TEMPLATES.values())
+    "de" or "both" (alternating). Deterministic; no brand name involved.
+    company_type "consumer" uses phrases for private buyers, not B2B ones.
+    The topic label is used as written (never lower-cased into the middle of a
+    sentence); only a topic without label falls back to its first keyword."""
+    kinds = list((CONSUMER_KIND_TEMPLATES if company_type == "consumer" else KIND_TEMPLATES).values())
     out: list[dict] = []
     seen: set[str] = set()
     for rnd in range(max(len(t) for t in kinds)):
@@ -83,7 +114,8 @@ def starter_questions(cats: list[dict], lang: str = "en", count: int = 15) -> li
                 en_t, de_t = templates[(rnd + ci) % len(templates)]
                 kw = cat["keywords"][0] if cat.get("keywords") else cat["label_en"]
                 de = lang == "de" or (lang == "both" and len(out) % 2 == 1)
-                text = (de_t if de else en_t).format(label=cat["label_de" if de else "label_en"], kw=kw)
+                label = cat.get("label_de" if de else "label_en") or kw
+                text = (de_t if de else en_t).format(label=label, kw=kw)
                 if text not in seen:
                     seen.add(text)
                     out.append({"text": text, "categories": [cat["id"]]})

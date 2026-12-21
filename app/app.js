@@ -551,14 +551,20 @@
     let qs = null;
     const ps = activePersonas();
     try {
-      const r = await aiCall(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), MONITOR.questionsPrompt(company(), ps, OB.topics, OB.comps, uiLang()), KEYS[id]);
+      // What the website check found, when it ran before: page names (a first look; the check keeps no page text).
+      const site = MONITOR.siteDigest(((own && own.pages) || []).map(pg => ({ title: pg.en || pg.path })));
+      const r = await aiCall(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), MONITOR.questionsPrompt(company(), ps, OB.topics, OB.comps, { site, shown: uiLang() }), KEYS[id]);
       qs = MONITOR.parseQuestions(r.answer_text, ps);
     } catch (e) { /* falls back to simple questions below */ }
     if (!OB || token !== OB.token) return;
     if (!qs) return obSimpleQuestions(T.aiFailed);
     OB.busy = false;
+    // Weak questions (names the company, too short or long, near-duplicate, copied text) stay unticked, with the reason shown.
+    const c = company();
+    qs = MONITOR.checkQuestions(qs, { brandNames: [c.name], description: c.offer, topics: OB.topics });
     OB.sugg = { questions: qs };
-    OB.picked = qs.map(() => true);
+    OB.picked = qs.map(q => !q.issues.length);
+    if (!OB.picked.some(Boolean)) OB.picked = qs.map(() => true);
     OB.qFor = personaSig();
     renderOnboarding();
   }
@@ -755,7 +761,7 @@
         const group = p => {
           const idx = qs.map((q, i) => i).filter(i => qs[i].persona === p.id);
           return '<div class="ob-group"><div class="ob-group-h"><b>' + esc(p.name) + '</b><span class="chip">' + esc(T.langs[p.lang] || p.lang) + '</span></div>' +
-            '<div class="ob-list">' + idx.map(i => '<label class="ob-q"><input type="checkbox"' + (OB.picked[i] ? ' checked' : '') + ' ' + attr('change', () => { OB.picked[i] = !OB.picked[i]; OB.err = ''; renderOnboarding(); }) + '><span lang="' + esc(qs[i].lang || '') + '">' + esc(qs[i].text) + '</span></label>').join('') + '</div>' +
+            '<div class="ob-list">' + idx.map(i => '<label class="ob-q"><input type="checkbox"' + (OB.picked[i] ? ' checked' : '') + ' ' + attr('change', () => { OB.picked[i] = !OB.picked[i]; OB.err = ''; renderOnboarding(); }) + '><span lang="' + esc(qs[i].lang || '') + '">' + esc(qs[i].text) + '</span>' + (qs[i].issues && qs[i].issues.length ? '<span class="small muted">' + esc(T.issues(qs[i].issues)) + '</span>' : '') + '</label>').join('') + '</div>' +
             '<div class="key-in"><label for="ob-newq-' + esc(p.id) + '" class="sr">' + esc(T.addPh) + '</label><input id="ob-newq-' + esc(p.id) + '" type="text" maxlength="300" placeholder="' + esc(T.addFor(p.name)) + '" value="' + esc(OB.newQ[p.id] || '') + '" ' + attr('input', e => { OB.newQ[p.id] = e.target.value; }) + ' ' +
             attr('keydown', e => { if (e.key === 'Enter') addQ(p); }) + '><button class="btn plain" ' + click(() => addQ(p)) + '>' + esc(T.add) + '</button></div></div>';
         };

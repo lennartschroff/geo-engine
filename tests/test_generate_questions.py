@@ -50,3 +50,27 @@ class TestGenerateForCategory:
         a = generate_for_category(CATEGORY, count=1, start_index=0)
         b = generate_for_category(CATEGORY, count=1, start_index=1)
         assert a[0]["text"] != b[0]["text"]
+
+
+class TestStarterQuestions:
+    CATS = [{"id": "toy", "label_en": "Wooden toys", "label_de": "Holzspielzeug", "keywords": ["wooden toys"]}]
+
+    def test_no_b2b_phrases_for_consumer_offers(self):
+        from generate_questions import starter_questions
+        text = " ".join(q["text"] for q in starter_questions(self.CATS, "both", 12, company_type="consumer")).lower()
+        for phrase in ("small business", "kleine unternehmen", "team", "agenc", "agentur"):
+            assert phrase not in text
+
+    def test_topic_is_never_lower_cased_into_a_sentence(self):
+        from generate_questions import starter_questions
+        cats = [{"id": "toy", "label_en": "Wooden Toys", "label_de": "Lernspielzeug",
+                 "keywords": ["lernspielzeug mit bewegung"]}]
+        for ct in (None, "consumer"):
+            for q in starter_questions(cats, "both", 12, company_type=ct):
+                assert "mit bewegung" not in q["text"]
+                assert "lernspielzeug" not in q["text"].replace("Lernspielzeug", "")
+
+    def test_default_templates_unchanged_for_b2b(self):
+        from generate_questions import starter_questions
+        texts = [q["text"] for q in starter_questions(self.CATS, "both", 12)]
+        assert any("small business" in t or "kleine" in t for t in texts)

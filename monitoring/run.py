@@ -157,7 +157,7 @@ def call_claude(question_text: str, cfg: dict | None = None) -> dict:
     client = anthropic.Anthropic(api_key=api_key)
     response = client.messages.create(
         model=cfg["model"],
-        max_tokens=1024,
+        max_tokens=cfg.get("max_tokens", 1024),
         # Thinking defaults to on (adaptive) on claude-sonnet-5 when omitted, and
         # thinking tokens are billed as output tokens even though never shown --
         # a real cost driver for a simple "ask, maybe search, check the answer"

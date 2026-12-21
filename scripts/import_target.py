@@ -32,7 +32,7 @@ from monitoring.assistant_plan import FILENAME as PLAN_FILE  # noqa: E402
 from monitoring.assistant_plan import clean_engines, clean_plan  # noqa: E402
 
 FORMAT = "geo-engine-target/1"
-COMPANY_TYPES = ("startup", "small", "large")
+COMPANY_TYPES = ("startup", "small", "large", "consumer")
 
 
 def slug(name: str) -> str:
