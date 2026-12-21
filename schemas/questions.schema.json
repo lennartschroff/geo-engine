@@ -18,6 +18,18 @@
       "key": { "type": "boolean" },
       "schedule": { "type": "string", "enum": ["weekly", "manual"] },
       "about_brand": { "type": "boolean" },
+      "season": {
+        "type": "object",
+        "required": ["occasion"],
+        "additionalProperties": false,
+        "description": "Seasonal question: asked only inside this window (month-day, inclusive; may wrap the year end). Without from/to the window of the occasion in data/occasions.json is used.",
+        "properties": {
+          "occasion": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "from": { "type": "string", "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+          "to": { "type": "string", "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" }
+        },
+        "dependencies": { "from": ["to"], "to": ["from"] }
+      },
       "group": { "type": "string", "enum": ["work", "hold"], "description": "Proof mode: \"work\" = we act on this question, \"hold\" = deliberately left alone as the comparison." }
     }
   }

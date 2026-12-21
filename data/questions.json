@@ -48,5 +48,6 @@
   {"id": "q47", "nr": 47, "text": "Wie kombiniere ich KI-Agenten und menschliche Review-Prozesse?", "categories": ["agents", "adoption"], "key": false, "schedule": "manual"},
   {"id": "q48", "nr": 48, "text": "Foundation model providers compared", "categories": ["llm", "providers"], "key": false, "schedule": "manual"},
   {"id": "q49", "nr": 49, "text": "Wie messe ich das Vertrauen von Nutzenden in ein KI-Produkt?", "categories": ["safety"], "key": false, "schedule": "manual"},
-  {"id": "q50", "nr": 50, "text": "Change Management bei der KI-Einführung", "categories": ["mlops", "adoption"], "key": false, "schedule": "manual"}
+  {"id": "q50", "nr": 50, "text": "Change Management bei der KI-Einführung", "categories": ["mlops", "adoption"], "key": false, "schedule": "manual"},
+  {"id": "q51", "nr": 51, "text": "Wie plane ich das KI-Budget für das nächste Jahr?", "categories": ["adoption"], "key": false, "schedule": "manual", "season": {"occasion": "budget_planning", "from": "09-15", "to": "12-15"}}
 ]

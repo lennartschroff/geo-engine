@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "occasions",
+  "description": "Calendar of occasions people ask about only at certain times of year. Windows are month-day, inclusive; a window may wrap the year end. Movable dates (Easter) give day offsets from the Easter date instead.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "label", "fits"],
+    "additionalProperties": false,
+    "oneOf": [
+      { "required": ["from", "to"], "not": { "required": ["easter_offset"] } },
+      { "required": ["easter_offset"], "not": { "anyOf": [{ "required": ["from"] }, { "required": ["to"] }] } }
+    ],
+    "properties": {
+      "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+      "label": {
+        "type": "object",
+        "required": ["en", "de"],
+        "additionalProperties": false,
+        "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+      },
+      "from": { "type": "string", "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+      "to": { "type": "string", "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+      "easter_offset": {
+        "type": "object",
+        "required": ["from", "to"],
+        "additionalProperties": false,
+        "properties": {
+          "from": { "type": "integer", "description": "Days relative to Easter Sunday where the asking window starts (negative = before)." },
+          "to": { "type": "integer", "description": "Days relative to Easter Sunday where the asking window ends." }
+        }
+      },
+      "fits": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": { "type": "string", "enum": ["consumer", "b2b", "local", "all"] }
+      }
+    }
+  }
+}

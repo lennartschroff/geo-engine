@@ -9,7 +9,10 @@ monitored. Delete the file to go back to the settings.
 Format:
     {"saved": "2026-11-23",
      "questions": [{"id": "q1", "text": "...", "categories": ["..."]},
-                   {"id": "c1a2b3", "text": "...", "categories": ["..."], "custom": true}]}
+                   {"id": "c1a2b3", "text": "...", "categories": ["..."], "custom": true,
+                    "season": {"occasion": "christmas", "from": "10-15", "to": "12-24"}}]}
+
+A question with "season" is asked only inside its window (monitoring/seasons.py).
 """
 from __future__ import annotations
 
@@ -40,6 +43,9 @@ def load_run_list(target_dir: Path) -> list[dict] | None:
             raise ValueError(f"{path}: question id {q['id']!r} appears twice")
         seen.add(q["id"])
         cats = q.get("categories") or []
-        out.append({"id": q["id"], "text": q["text"].strip(), "categories": list(cats),
-                    "key": bool(q.get("key", False)), "custom": bool(q.get("custom", False))})
+        item = {"id": q["id"], "text": q["text"].strip(), "categories": list(cats),
+                "key": bool(q.get("key", False)), "custom": bool(q.get("custom", False))}
+        if isinstance(q.get("season"), dict) and q["season"].get("occasion"):
+            item["season"] = q["season"]  # asked only inside its window (monitoring/seasons.py)
+        out.append(item)
     return out
