@@ -454,7 +454,8 @@ window.makeStrings = (b) => {
       },
       today: {
         title: 'What the assistants answer today', sub: b => 'Make ' + b + ' the obvious provider behind the answer, and cover what they already bring up.',
-        named: b => 'names ' + b, notNamed: b => 'doesn\'t name ' + b, instead: n => 'Names instead: ' + n, sources: s => 'Reads: ' + s,
+        open: n => n + (n === 1 ? ' answer' : ' answers'),
+        named: b => 'names ' + b, notNamed: b => 'doesn\'t name ' + b, instead: n => 'Names instead: ' + n, also: n => 'Also names: ' + n, sources: s => 'Reads: ' + s,
       },
       find: {
         title: 'What stands out', sub: 'From your latest answers, most useful first',
@@ -1257,7 +1258,8 @@ window.makeStrings = (b) => {
       },
       today: {
         title: 'Was die Assistenten heute antworten', sub: b => 'Ziel: ' + b + ' als klarer Anbieter hinter der Antwort. Was die Assistenten heute schon bringen, gehört in den Text.',
-        named: b => 'nennt ' + b, notNamed: b => 'nennt ' + b + ' nicht', instead: n => 'Nennt stattdessen: ' + n, sources: s => 'Liest: ' + s,
+        open: n => n + (n === 1 ? ' Antwort' : ' Antworten'),
+        named: b => 'nennt ' + b, notNamed: b => 'nennt ' + b + ' nicht', instead: n => 'Nennt stattdessen: ' + n, also: n => 'Nennt außerdem: ' + n, sources: s => 'Liest: ' + s,
       },
       find: {
         title: 'Was auffällt', sub: 'Aus den letzten Antworten, Wichtigstes zuerst',

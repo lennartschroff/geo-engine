@@ -914,6 +914,10 @@ button.ins-row:hover { background: var(--hover); }
 .today { margin-bottom: 16px; }
 .today summary { list-style: none; }
 .today summary::-webkit-details-marker { display: none; }
+.today > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.today-open { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.today-open svg { transition: transform .15s ease; }
+.today[open] .today-open svg { transform: rotate(180deg); }
 .today-item { display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line2); }
 .today-item:last-child { border-bottom: 0; padding-bottom: 0; }
 
