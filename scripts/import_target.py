@@ -130,8 +130,8 @@ def write(parts: dict, settings_path: Path, repo: str | None, root: Path = ROOT)
     run = [{"id": i, "text": by_id[i]["text"], "categories": by_id[i]["categories"]} for i in parts["run_ids"]]
     dump("run_list.json", {"_comment": note, "questions": run})
     if parts.get("proof"):
-        dump("proof.json", {"_comment": "Proof mode: the work and comparison groups (group in questions.json) count from this day.",
-                            "start": parts["proof"]["start"]})
+        why = "Proof mode: the work and comparison groups (group in questions.json) count from this day."
+        dump("proof.json", {"_comment": why, "start": parts["proof"]["start"]})
 
     settings = json.loads(settings_path.read_text(encoding="utf-8"))
     settings["target"] = tdir.relative_to(root).as_posix()
