@@ -614,3 +614,24 @@ def test_demo_questions_read_in_the_interface_language_everywhere(browser, base_
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_checkboxes_keep_their_size_next_to_long_text(browser, base_url):
+    """A checkbox in a flex row beside two lines of text must not be squeezed (guide, question step)."""
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script("localStorage.setItem('geo-engine:lang', 'en');")
+    page = ctx.new_page()
+    try:
+        page.goto(base_url)
+        page.get_by_role("button", name="Check my company").click()
+        page.fill("#ob-name", "Testdach GmbH")
+        page.fill("#ob-offer", "roof repair, roof insulation and solar roofs for old buildings")
+        page.fill("#ob-where", "Regensburg")
+        page.get_by_role("button", name="Continue").click()
+        page.get_by_role("button", name="Skip").click()
+        page.get_by_role("button", name="Continue").click()
+        page.locator(".ob-q").first.wait_for()
+        widths = page.eval_on_selector_all(".ob-q input[type=checkbox]", "els => els.map(e => e.getBoundingClientRect().width)")
+        assert widths and min(widths) == max(widths), widths
+    finally:
+        ctx.close()
