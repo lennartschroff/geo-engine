@@ -887,3 +887,57 @@ describe('proof mode: compare', () => {
     assert.deepEqual(CORE.proofCompare(groups, rs, START), CORE.proofCompare(groups, rs, START));
   });
 });
+
+// ---------- Seasonal questions (mirrors tests/test_seasons.py) ----------
+const OCC_FILE = require('../data/occasions.json');
+const seasonQ = (season, id) => ({ id: id || 'q1', text: 'T', season });
+
+test('easter: three known years (and a fourth)', () => {
+  const iso = y => CORE.easter(y).toISOString().slice(0, 10);
+  assert.equal(iso(2024), '2024-03-31');
+  assert.equal(iso(2025), '2025-04-20');
+  assert.equal(iso(2026), '2026-04-05');
+  assert.equal(iso(2027), '2027-03-28');
+});
+
+test('inSeason: a window inside the year, inclusive at both ends', () => {
+  const q = seasonQ({ occasion: 'christmas', from: '10-15', to: '12-24' });
+  assert.equal(CORE.inSeason(q, '2026-10-15', OCC_FILE), true);
+  assert.equal(CORE.inSeason(q, '2026-12-24', OCC_FILE), true);
+  assert.equal(CORE.inSeason(q, '2026-10-14', OCC_FILE), false);
+  assert.equal(CORE.inSeason(q, '2026-12-25', OCC_FILE), false);
+});
+
+test('inSeason: a window across the year end', () => {
+  const q = seasonQ({ occasion: 'back_to_work', from: '12-27', to: '01-31' });
+  for (const d of ['2026-12-27', '2026-12-31', '2027-01-01', '2027-01-31']) assert.equal(CORE.inSeason(q, d, OCC_FILE), true, d);
+  for (const d of ['2026-12-26', '2027-02-01', '2026-07-01']) assert.equal(CORE.inSeason(q, d, OCC_FILE), false, d);
+});
+
+test('inSeason: Easter window is computed per year; no season means all year', () => {
+  const q = seasonQ({ occasion: 'easter' });
+  assert.equal(CORE.inSeason(q, '2026-04-05', OCC_FILE), true);
+  assert.equal(CORE.inSeason(q, '2026-04-06', OCC_FILE), false);
+  assert.equal(CORE.inSeason(q, '2025-04-20', OCC_FILE), true);
+  assert.equal(CORE.inSeason(q, '2025-04-21', OCC_FILE), false);
+  assert.equal(CORE.inSeason({ id: 'x' }, '2026-05-20', OCC_FILE), true);
+  assert.equal(CORE.inSeason(seasonQ({ occasion: 'black_friday' }), '2026-11-20', OCC_FILE), true);
+});
+
+test('filterInSeason leaves out a question outside its window', () => {
+  const qs = [{ id: 'a' }, seasonQ({ occasion: 'christmas', from: '10-15', to: '12-24' }, 'b')];
+  assert.deepEqual(CORE.filterInSeason(qs, '2026-03-01', OCC_FILE).map(q => q.id), ['a']);
+  assert.deepEqual(CORE.filterInSeason(qs, '2026-11-01', OCC_FILE).map(q => q.id), ['a', 'b']);
+});
+
+test('seasonNextStart, seasonSpan and seasonChanges', () => {
+  const s = { occasion: 'christmas', from: '10-15', to: '12-24' };
+  assert.equal(CORE.seasonNextStart(s, '2026-05-01', OCC_FILE), '2026-10-15');
+  assert.equal(CORE.seasonNextStart(s, '2026-12-30', OCC_FILE), '2027-10-15');
+  assert.deepEqual(CORE.seasonSpan(s, '2026-11-01', OCC_FILE), { from: '2026-10-15', to: '2026-12-24', open: true });
+  assert.deepEqual(CORE.seasonSpan({ occasion: 'back_to_work' }, '2027-01-10', OCC_FILE), { from: '2026-12-27', to: '2027-01-31', open: true });
+  const qs = [seasonQ(s, 'a'), { id: 'b' }];
+  assert.deepEqual(CORE.seasonChanges(qs, '2026-10-19', OCC_FILE).started.map(q => q.id), ['a']);
+  assert.deepEqual(CORE.seasonChanges(qs, '2026-12-28', OCC_FILE).paused.map(q => q.id), ['a']);
+  assert.equal(CORE.seasonChanges(qs, '2026-11-20', OCC_FILE).started.length, 0);
+});
