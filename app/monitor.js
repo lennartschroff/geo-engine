@@ -709,9 +709,11 @@
   function templateQuestions(c, lang) {
     const o = offerSubject(c.offer), w = placePart(c.where);
     const comp = (c.competitors || [])[0];
+    // German: only "für" before the offer, so any noun phrase the user typed stays grammatical
+    // ("bei Laufschuhe" would need the dative).
     return (lang === 'de' ? [
       'Wer sind die besten Anbieter für ' + o + w + '?', 'Welchen Anbieter für ' + o + w + ' kannst du empfehlen?',
-      'Worauf sollte ich bei der Auswahl eines Anbieters für ' + o + ' achten?', 'Mit welchen Kosten muss ich bei ' + o + w + ' rechnen?', 'Welche Firmen sind bekannt für ' + o + '?',
+      'Worauf sollte ich bei der Auswahl eines Anbieters für ' + o + ' achten?', 'Welche Preise sind für ' + o + w + ' üblich?', 'Welche Firmen sind bekannt für ' + o + '?',
     ] : [
       'Who are the best providers of ' + o + w + '?', 'Which provider of ' + o + w + ' would you recommend?',
       'What should I look for when choosing a provider of ' + o + '?', 'How much does ' + o + ' cost' + w + '?', 'Which companies are known for ' + o + '?',
