@@ -561,13 +561,14 @@
   // Everything the app's monitoring views read, from stored rows.
   function summarize(rows, brand, competitors, aboutIds) {
     const counted = excludeAbout(rows, aboutIds);
-    const trend = buildTrend(counted);
+    const forTrend = withSettled(counted, brand.domain || '');
+    const trend = buildTrend(forTrend);
     return {
       results: buildResults(rows, brand.domain || '', brand.aliases || [], competitors || []),
       cited_sources: buildCitedSources(counted, brand.domain),
       trend: trend.map(w => w.rate),
       trend_ci: trend,
-      trend_engines: buildTrendEngines(counted),
+      trend_engines: buildTrendEngines(forTrend),
       answers: mergeAnswers(buildAnswers(rows), buildHistory(rows)),
       competitors: competitors || [],
     };
@@ -1084,6 +1085,31 @@
     });
     return out;
   }
+  // Trend rows: a settled answer that waited a week counts with its last result
+  // (mirrors with_settled in assistant_plan.py), so a week doesn't look better than it is.
+  function withSettled(rows, domain) {
+    rows = rows || [];
+    const originals = rows.filter(r => !r.variant);
+    const hist = historyFromRows(originals, domain);
+    const weeks = {};
+    rows.forEach(r => { const w = isoWeek(new Date(r.timestamp)); if (!weeks[w] || String(r.timestamp) > weeks[w]) weeks[w] = String(r.timestamp); });
+    const present = new Set(originals.map(r => r.question_id + '|' + r.engine + '|' + isoWeek(new Date(r.timestamp))));
+    const byPair = {};
+    originals.slice().sort((a, b) => String(a.timestamp) < String(b.timestamp) ? -1 : 1).forEach(r => { (byPair[r.question_id + '|' + r.engine] = byPair[r.question_id + '|' + r.engine] || []).push(r); });
+    const extra = [];
+    Object.keys(byPair).forEach(k => {
+      const pairRows = byPair[k]; const q = pairRows[0].question_id, e = pairRows[0].engine;
+      Object.keys(weeks).sort().forEach(w => {
+        if (present.has(q + '|' + e + '|' + w)) return;
+        const ts = weeks[w]; const day = ts.slice(0, 10);
+        const past = ((hist[q] || {})[e] || []).filter(h => h.day < day);
+        if (!settled(past, new Date(day + 'T00:00:00Z'))) return;
+        const prev = pairRows.filter(r => String(r.timestamp) < ts).pop();
+        extra.push({ question_id: q, engine: e, timestamp: ts, mentioned: prev.mentioned, variant: 0, cited_urls: prev.cited_urls || [], carried: true });
+      });
+    });
+    return rows.concat(extra);
+  }
   function enginesFor(q, engines, plan, today, history) {
     const own = cleanEngines(q && q.engines);
     const p = cleanPlan(plan);
@@ -1092,7 +1118,7 @@
   }
 
   return {
-    cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows,
+    cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,

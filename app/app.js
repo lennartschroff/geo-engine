@@ -851,8 +851,9 @@
     if (Array.isArray(all.runs) && all.runs.length) {
       out.runs = all.runs.filter(r => ids.has(r.question_id));
       const counted = MONITOR.excludeAbout(out.runs, aboutIdsOf(all));
-      const t = MONITOR.buildTrend(counted);
-      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, trend_engines: MONITOR.buildTrendEngines(counted), cited_sources: MONITOR.buildCitedSources(counted, (all.brand && all.brand.domain) || '') });
+      const forTrend = MONITOR.withSettled(counted, all.brand && all.brand.domain);
+      const t = MONITOR.buildTrend(forTrend);
+      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, trend_engines: MONITOR.buildTrendEngines(forTrend), cited_sources: MONITOR.buildCitedSources(counted, (all.brand && all.brand.domain) || '') });
     }
     return out;
   }

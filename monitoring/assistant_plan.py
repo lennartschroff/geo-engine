@@ -109,3 +109,57 @@ def history_from_rows(rows, domain: str) -> dict[str, dict[str, list]]:
     for (qid, engine, day), (_, o) in sorted(latest.items(), key=lambda kv: kv[0][2]):
         out.setdefault(qid, {}).setdefault(engine, []).append((date.fromisoformat(day), o))
     return out
+
+
+def _get(row, key, default=None):
+    try:
+        return row[key]
+    except (KeyError, IndexError):
+        return default
+
+
+def with_settled(rows: list, domain: str) -> list:
+    """Rows for the weekly trend: the stored answers plus, for every check week in
+    which a settled answer waited (see settled()), its last result again, marked
+    "carried". Without that, a week would lose its steady answers (mostly "not
+    named") and look better than it is. Original wording only; never for sources."""
+    rows = list(rows)
+    originals = [r for r in rows if not _get(r, "variant", 0)]
+    hist = history_from_rows([(r["question_id"], r["engine"], r["timestamp"], r["mentioned"],
+                               _cited_list(_get(r, "cited_urls")), 0) for r in originals], domain)
+
+    def week(ts: str) -> str:
+        iso = date.fromisoformat(str(ts)[:10]).isocalendar()
+        return f"{iso.year}-W{iso.week:02d}"
+
+    weeks: dict[str, str] = {}
+    for r in rows:
+        w = week(r["timestamp"])
+        weeks[w] = max(weeks.get(w, ""), str(r["timestamp"]))
+    present = {(r["question_id"], r["engine"], week(r["timestamp"])) for r in originals}
+    by_pair: dict[tuple, list] = {}
+    for r in sorted(originals, key=lambda r: str(r["timestamp"])):
+        by_pair.setdefault((r["question_id"], r["engine"]), []).append(r)
+    extra = []
+    for (qid, engine), pair_rows in by_pair.items():
+        for w, ts in sorted(weeks.items()):
+            if (qid, engine, w) in present:
+                continue
+            day = date.fromisoformat(ts[:10])
+            past = [h for h in hist[qid][engine] if h[0] < day]
+            if not settled(past, day):
+                continue
+            prev = [r for r in pair_rows if str(r["timestamp"]) < ts][-1]
+            extra.append({"question_id": qid, "engine": engine, "timestamp": ts, "mentioned": prev["mentioned"],
+                          "variant": 0, "cited_urls": _get(prev, "cited_urls", "[]"), "carried": True})
+    return rows + extra
+
+
+def _cited_list(value) -> list:
+    if isinstance(value, list):
+        return value
+    try:
+        out = json.loads(value or "[]")
+    except (TypeError, ValueError):
+        return []
+    return out if isinstance(out, list) else []
