@@ -536,3 +536,9 @@ test('geminiSource: a Google grounding redirect becomes the site named in the ti
   assert.equal(M.geminiSource(r, 'Not a domain'), r);
   assert.equal(M.geminiSource('https://b.org/x', 'other.com'), 'https://b.org/x');
 });
+
+test('German template questions put the offer only after "für", so it stays grammatical', () => {
+  const qs = M.templateQuestions({ offer: 'Laufschuhe und Laufanalyse', where: 'München' }, 'de').map(q => q.text);
+  assert.ok(qs.includes('Welche Preise sind für Laufschuhe und Laufanalyse in München üblich?'));
+  assert.ok(qs.every(q => !/\bbei Laufschuhe/.test(q)));
+});

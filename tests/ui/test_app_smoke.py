@@ -278,6 +278,20 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         page.locator("#rp-logo").set_input_files(str(png))
         report.locator("img.rp-logo").wait_for()
         assert "Prepared by Example Consulting · hello@example.org" in report.inner_text()
+        # The same report as slides: arrow keys move, the end slide names who prepared it.
+        page.get_by_role("button", name="As a presentation").click()
+        page.locator(".dk-slide.on").wait_for()
+        total = page.locator(".dk-slide").count()
+        assert total >= 4 and "Testdach" in page.locator(".dk-slide.on").inner_text()
+        page.keyboard.press("ArrowRight")  # the result: its bars per assistant are drawn
+        bars = page.locator(".dk-slide.on .dk-bar")
+        assert bars.count() >= 1 and bars.first.is_visible()
+        page.keyboard.press("Control+f")  # the browser's search, not a slide action
+        page.keyboard.press("ArrowLeft")
+        for _ in range(total - 1):
+            page.keyboard.press("ArrowRight")
+        assert "Prepared by Example Consulting" in page.locator(".dk-slide.on").inner_text()
+        page.get_by_role("button", name="Back to the report").click()
         # Impact works from the loaded results too, not only from checks run in the browser.
         page.get_by_role("button", name="Back to the app").click()
         page.locator(".nav-item", has_text="Impact").click()
@@ -555,3 +569,15 @@ def test_seasonal_question_shows_its_occasion_and_window(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_a_first_visit_follows_the_browser_language(browser, base_url):
+    """Before a visitor picks a language, a German browser gets German, any other English."""
+    for locale, button in (("de-DE", "Meine Firma prüfen"), ("fr-FR", "Check my company")):
+        ctx = browser.new_context(locale=locale)
+        page = ctx.new_page()
+        try:
+            page.goto(base_url)
+            page.get_by_role("button", name=button).wait_for()
+        finally:
+            ctx.close()
