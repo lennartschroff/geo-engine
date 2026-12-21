@@ -661,8 +661,9 @@ def main(argv: list[str] | None = None) -> int:
         config, categories, qwords = load_target(data_dir)
         if args.command == "collect":
             if not config.get("terms"):
-                print(f"No {data_dir}/radar.json with terms; nothing to collect.", file=sys.stderr)
-                return 1
+                # Not set up is no failure: the weekly run calls this for every target.
+                print(f"No {data_dir}/radar.json with terms; nothing to collect.")
+                return 0
             from monitoring.radar_sources import collect
             print(f"Target: {data_dir}. Collecting {len(config['terms'])} terms from public sources (free)...")
             summary = collect(conn, config, now)
