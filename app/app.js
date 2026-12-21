@@ -896,7 +896,7 @@
     RUN_ROWS.forEach(r => { if (r.variant) return; const k = r.question_id + '|' + r.engine; if (!LATEST_ROW[k] || r.timestamp > LATEST_ROW[k].timestamp) LATEST_ROW[k] = r; });
     const QUESTIONS = D.questions.map(q => {
       const res = D.demo.results[q.id];
-      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, group: q.group || '', persona: q.persona || null, lang: q.lang || '', comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
+      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, group: q.group || '', season: q.season || null, persona: q.persona || null, lang: q.lang || '', comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
     });
     const BASE_BLOCKS = D.blocks.map(b => ({ id: b.id, type: b.type, tags: b.categories, de: b.text_de, en: b.text_en, source: b.source, placeholder: b.placeholder }));
     // Like allQ() for questions: content blocks added in-browser (no terminal, no
@@ -914,7 +914,7 @@
     const state = Object.assign({
       lang: 'en', tab: 'overview', scope: 'key', onlyGaps: false, srcFilter: 'all',
       libCat: 'all', libType: 'all', allBlocks: false, selectedQ: DEFAULT_Q,
-      newQ: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
+      newQ: '', newOcc: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
       importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, polishedFrom: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, aiFile: null, claims: {}, noteOpen: null, products: null,
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
@@ -989,6 +989,25 @@
     // Questions about the brand itself ("What is <brand>?") expect it to be named:
     // they stay out of gaps, hits and the visibility rate.
     const isCounted = q => isActive(q) && !q.about;
+
+    // ---------- Seasonal questions: asked only inside their window (core.js, mirrors monitoring/seasons.py) ----------
+    const OCCASIONS = D.occasions || [];
+    const todayIso = () => new Date().toISOString().slice(0, 10);
+    const inSeasonNow = q => CORE.inSeason(q, todayIso(), OCCASIONS);
+    const occasionLabel = id => { const o = OCCASIONS.find(x => x.id === id); return o ? (state.lang === 'de' ? o.label.de : o.label.en) : id; };
+    const dayLabel = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString(state.lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: state.lang === 'de' ? '2-digit' : 'short', timeZone: 'UTC' });
+    // "Christmas · 15 Oct–24 Dec, running now" / "... paused until 15 Oct"
+    function seasonLine(q) {
+      if (!q.season) return '';
+      try {
+        const sp = CORE.seasonSpan(q.season, todayIso(), OCCASIONS);
+        return L().ui.season.line(occasionLabel(q.season.occasion), dayLabel(sp.from), dayLabel(sp.to), sp.open, dayLabel(sp.from));
+      } catch (e) { return occasionLabel(q.season.occasion); }
+    }
+    // The occasion picker next to "new question": all year, or one occasion from the calendar.
+    const seasonPicker = () => '<label for="newocc" class="sr">' + esc(L().ui.season.pick) + '</label><select id="newocc" data-x="season" ' + attr('change', e => { state.newOcc = e.target.value; }) + '>' +
+      '<option value="">' + esc(L().ui.season.allYear) + '</option>' +
+      OCCASIONS.map(o => '<option value="' + esc(o.id) + '"' + (state.newOcc === o.id ? ' selected' : '') + '>' + esc(L().ui.season.add + ': ' + (state.lang === 'de' ? o.label.de : o.label.en)) + '</option>').join('') + '</select>';
 
     function status(q, eng) {
       if (!isActive(q)) return { k: 'inactive' };
@@ -1429,7 +1448,7 @@
         return '<div class="row qgrid qrow' + (sel ? ' sel' : '') + '" ' + click(e => { if (!e.target.closest('input, button')) { state.qSel = n; openQuestion(q.id); } }) + '>' +
           '<input type="checkbox"' + (act ? ' checked' : '') + ' aria-label="' + esc((act ? l.ariaOff : l.ariaOn) + q.text) + '" ' + attr('change', () => toggleActive(q)) + '>' +
           '<div style="display:flex;flex-direction:column;gap:2px;min-width:0"><button class="link qt" style="color:' + (act ? 'var(--fg)' : 'var(--muted)') + ';font-weight:500;text-align:left;min-height:0;display:block" ' + click(() => { state.qSel = n; openQuestion(q.id); }) + '>' + esc(q.text) + '</button>' +
-          '<span class="small muted">' + esc(meta) + (groupOf(q) ? ' ' : '') + '</span>' + (groupOf(q) ? '<span style="align-self:flex-start">' + proofGroupBadge(q) + '</span>' : '') + '</div>' +
+          '<span class="small muted">' + esc(meta) + (groupOf(q) ? ' ' : '') + '</span>' + (q.season ? '<span class="small season-line" data-x="season" style="color:' + (inSeasonNow(q) ? 'var(--fg2)' : 'var(--muted)') + '">' + esc(seasonLine(q)) + '</span>' : '') + (groupOf(q) ? '<span style="align-self:flex-start">' + proofGroupBadge(q) + '</span>' : '') + '</div>' +
           ENGINES.map(e => '<div>' + chip(status(q, e.id), true) + '</div>').join('') +
           '<div style="display:flex;justify-content:flex-end"><button class="btn sm ' + cls + '"' + (fn ? ' ' + click(fn) : ' disabled') + '>' + esc(label) + '</button></div></div>';
       }).join('');
@@ -1453,7 +1472,7 @@
         (proofKeyQs().length ? proofSplitCard() : '') +
         '<div class="card" style="gap:10px"><h2>' + esc(l.newQLabel) + '</h2><div class="form">' +
         '<label for="newq" class="sr">' + esc(l.newQLabel) + '</label><input id="newq" type="text" maxlength="300" value="' + esc(state.newQ) + '" placeholder="' + esc(l.newQPh) + '" ' + attr('input', e => { state.newQ = e.target.value; }) + ' ' + attr('keydown', e => { if (e.key === 'Enter') addQuestion(); }) + '>' +
-        '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + opts + '</select>' +
+        '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + opts + '</select>' + seasonPicker() +
         '<button class="btn" ' + click(() => addQuestion()) + '>' + esc(l.save) + '</button></div>' +
         '<span class="small" style="color:' + (state.formMsg === 'short' ? 'var(--warn)' : C.muted) + '">' + esc(state.formMsg === 'short' ? l.msg.short : l.formHint) + '</span></div></section>';
     }
@@ -1493,7 +1512,8 @@
       const text = state.newQ.trim();
       if (text.length < 8) { set({ formMsg: 'short' }); return; }
       const q = { id: 'c' + Date.now().toString(36), text: text.slice(0, 300), tags: [state.newCat], key: false, custom: true, createdAt: new Date().toISOString() };
-      set(Object.assign({ custom: state.custom.concat([q]), newQ: '', formMsg: '' }, stay === true ? {} : { scope: 'custom', onlyGaps: false }));
+      if (state.newOcc) q.season = { occasion: state.newOcc };
+      set(Object.assign({ custom: state.custom.concat([q]), newQ: '', newOcc: '', formMsg: '' }, stay === true ? {} : { scope: 'custom', onlyGaps: false }));
       toast(L().ui.toastQAdded);
     }
 
@@ -2716,7 +2736,9 @@
         '<span class="small muted">' + esc(R.generated(date(RD.generated))) + '</span></section>';
     }
 
-    const runListNow = () => allQ().filter(isActive);
+    // Switched on questions as saved to a file (a seasonal one stays in it) vs. what a check asks now (only questions in season).
+    const runListSaved = () => allQ().filter(isActive);
+    const runListNow = () => runListSaved().filter(inSeasonNow);
 
     // Connect a key: one tiny request to prove it works before it's stored.
     async function connectKey(id) {
@@ -2888,7 +2910,7 @@
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.listTitle(list.length)) + '</h2><span class="sub">' + esc(R.listSub) + '</span></div></div>' +
         '<div>' + list.map(row).join('') + off.map(row).join('') + '</div>' +
         '<div class="panel-b" style="border-top:1px solid var(--line2)"><div class="form"><label for="newq" class="sr">' + esc(l.newQLabel) + '</label><input id="newq" type="text" maxlength="300" value="' + esc(state.newQ) + '" placeholder="' + esc(l.newQPh) + '" ' + attr('input', e => { state.newQ = e.target.value; }) + ' ' + attr('keydown', e => { if (e.key === 'Enter') addQuestion(true); }) + '>' +
-        '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + CATS.map(c => '<option value="' + c.id + '"' + (state.newCat === c.id ? ' selected' : '') + '>' + esc(catLabel(c.id)) + '</option>').join('') + '</select>' +
+        '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + CATS.map(c => '<option value="' + c.id + '"' + (state.newCat === c.id ? ' selected' : '') + '>' + esc(catLabel(c.id)) + '</option>').join('') + '</select>' + seasonPicker() +
         '<button class="btn plain" ' + click(() => addQuestion(true)) + '>' + esc(l.save) + '</button></div>' +
         (state.formMsg === 'short' ? '<span class="small warn">' + esc(l.msg.short) + '</span>' : '') + '</div></div></section>';
     }
@@ -2897,11 +2919,11 @@
     const SETUP_KEY = 'geo-engine:setup-later';
     // Ids a GitHub run asks (run_list.json), compared with the current selection.
     function saveRunList() {
-      const qs = runListNow();
+      const qs = runListSaved();
       const file = {
         _comment: 'Questions monitoring/run.py asks, saved from the GEO Engine app. Keep it in the target folder; delete it to go back to the settings.',
         saved: new Date().toISOString().slice(0, 10),
-        questions: qs.map(q => Object.assign({ id: q.id, text: q.text, categories: q.tags }, q.custom ? { custom: true } : {}))
+        questions: qs.map(q => Object.assign({ id: q.id, text: q.text, categories: q.tags }, q.custom ? { custom: true } : {}, q.season ? { season: q.season } : {}))
       };
       downloadFile('run_list.json', JSON.stringify(file, null, 2) + '\n', 'application/json');
       own.runList = qs.map(q => q.id);
@@ -2912,14 +2934,14 @@
     // Everything a scheduled GitHub run needs to check this brand, in one file
     // (scripts/import_target.py unpacks it; docs/WEEKLY_CHECKS.md). No keys.
     function saveTargetFile() {
-      const run = runListNow();
+      const run = runListSaved();
       // Proof mode: the split made in the app wins over the groups the data brought.
       const groups = state.proof ? state.proof.groups || {} : {};
       const groupFor = q => { const g = state.proof ? groups[q.id] : q.group; return g === 'work' || g === 'hold' ? { group: g } : {}; };
       const start = state.proof ? state.proof.start : own.proof && own.proof.start;
-      const qs = (own.questions || []).map(q => Object.assign({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}, groupFor(q)));
+      const qs = (own.questions || []).map(q => Object.assign({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}, q.season ? { season: q.season } : {}, groupFor(q)));
       const known = new Set(qs.map(q => q.id));
-      run.forEach(q => { if (!known.has(q.id)) qs.push({ id: q.id, text: q.text, categories: q.tags || [], key: true }); });
+      run.forEach(q => { if (!known.has(q.id)) qs.push(Object.assign({ id: q.id, text: q.text, categories: q.tags || [], key: true }, q.season ? { season: q.season } : {})); });
       const file = {
         _comment: 'Brand setup saved from the GEO Engine app for scheduled checks on GitHub. Put it in the root of your copy of the repository (docs/WEEKLY_CHECKS.md). Holds no API keys.',
         format: 'geo-engine-target/1', saved: new Date().toISOString().slice(0, 10),
