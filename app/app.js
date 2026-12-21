@@ -1672,7 +1672,7 @@
           '<span class="count-note">' + esc(l.ui.shown(rows.length, S.length)) + '</span></div>' : '') +
         (S.length ? '<div class="table-wrap"><div class="scroll"><div style="min-width:860px"><div class="sgrid h thead"><span>' + esc(l.colSource) + '</span><span>' + esc(l.colType) + '</span><span>' + esc(l.colCites) + '</span><span>' + esc(l.colPresent) + '</span><span>' + esc(l.colNext) + '</span></div>' +
           (rows.length ? body : empty) + '</div></div></div>'
-          : mode === 'own' ? noChecksCard(l.ui.noChecks.sources) : '<div class="empty">' + esc(l.noRows) + '</div>') +
+          : mode === 'own' ? (RUN_ROWS.length ? noLinksCard() : noChecksCard(l.ui.noChecks.sources)) : '<div class="empty">' + esc(l.noRows) + '</div>') +
         sovSection() +
         '<span class="small muted">' + esc(mode === 'own' ? l.srcNoteOwn : l.srcNote) + '</span></section>';
     }
@@ -1701,6 +1701,15 @@
         '<p class="s13" style="margin:0;color:var(--fg2)">' + esc(text) + '</p>' +
         '<div><button class="btn" ' + click(() => set({ tab: 'runs' })) + '>' + esc(N.btn) + ic('arrow', 15) + '</button></div></div></div>' +
         (IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(N.dev) + '</summary>' + loadMonitoringCard() + '</details>' : '');
+    }
+    // Checked, but no answer carried a link: say why, and what brings sources.
+    function noLinksCard() {
+      const N = L().ui.noLinks;
+      const onlyGemini = RUN_ROWS.every(r => r.engine === 'gemini');
+      return '<div class="panel"><div class="check-card"><div class="check-h">' + ic('sources', 18) + '<h2>' + esc(N.title) + '</h2></div>' +
+        '<p class="s13" style="margin:0;color:var(--fg2)">' + esc(onlyGemini ? N.gemini : N.other) + '</p>' +
+        (onlyGemini ? '<div><button class="btn" ' + click(() => set({ tab: 'runs' })) + '>' + esc(N.btn) + ic('arrow', 15) + '</button></div>' : '') + '</div></div>' +
+        (IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(L().ui.noChecks.dev) + '</summary>' + loadMonitoringCard() + '</details>' : '');
     }
     function loadMonitoringCard() {
       const l = L();
