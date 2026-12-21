@@ -706,3 +706,17 @@ describe('company type: seasonal occasions and the default plan', () => {
     assert.deepEqual(M.enginesFor({}, ['claude', 'gemini'], M.defaultPlan('consumer'), new Date(Date.UTC(2026, 11, 3))), ['claude', 'gemini']);
   });
 });
+
+describe('starting questions: replacing a silent one', () => {
+  const c = { name: 'Bunte Bahn', offer: 'wooden toys', where: '' };
+  const ctx = { brandNames: ['Bunte Bahn'], description: 'wooden toys', topics: [] };
+  test('suggests a plain question that is not asked yet, in the question\'s language', () => {
+    const r = M.replacementQuestion({ lang: 'en' }, c, ['Who are the best providers of wooden toys?'], ctx);
+    assert.ok(r && r.lang === 'en' && r.text !== 'Who are the best providers of wooden toys?');
+    assert.equal(M.replacementQuestion({ lang: 'de' }, c, [], ctx).lang, 'de');
+  });
+  test('null when every plain question is taken', () => {
+    const all = M.templateQuestions(c, 'en').map(t => t.text);
+    assert.equal(M.replacementQuestion({ lang: 'en' }, c, all, ctx), null);
+  });
+});

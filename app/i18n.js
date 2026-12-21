@@ -506,6 +506,11 @@ window.makeStrings = (b) => {
       topics: 'Topics', kind: 'Type', compInstead: 'Named instead', position: 'Rank',
       prevQ: 'Previous question', nextQ: 'Next question',
       filterQ: 'Filter questions…', filterSrc: 'Filter sources…', filterLib: 'Filter blocks…', allTopics: 'All topics',
+      silent: {
+        title: 'Questions that show nothing',
+        text: 'No assistant named any provider here, and none linked a source, in at least 3 answers. Replace the question, or keep it if it matters to you.',
+        with: 'Suggested', replace: 'Replace', none: 'No suggestion left', toast: 'Question replaced',
+      },
       season: {
         pick: 'Season', allYear: 'All year', add: 'Seasonal question',
         line: (label, from, to, open, next) => label + ' · ' + from + '–' + to + ', ' + (open ? 'running now' : 'paused until ' + next),
@@ -1330,6 +1335,11 @@ window.makeStrings = (b) => {
       topics: 'Themen', kind: 'Art', compInstead: 'Stattdessen genannt', position: 'Rang',
       prevQ: 'Vorige Frage', nextQ: 'Nächste Frage',
       filterQ: 'Fragen filtern…', filterSrc: 'Quellen filtern…', filterLib: 'Bausteine filtern…', allTopics: 'Alle Themen',
+      silent: {
+        title: 'Fragen, die nichts zeigen',
+        text: 'Bei mindestens 3 Antworten hat kein Assistent einen Anbieter genannt und keine Quelle verlinkt. Frage ersetzen, oder behalten, wenn sie Ihnen wichtig ist.',
+        with: 'Vorschlag', replace: 'Ersetzen', none: 'Kein Vorschlag mehr', toast: 'Frage ersetzt',
+      },
       season: {
         pick: 'Saison', allYear: 'Ganzjährig', add: 'Saison-Frage',
         line: (label, from, to, open, next) => label + ' · ' + from + '–' + to + ', ' + (open ? 'läuft gerade' : 'pausiert bis ' + next),

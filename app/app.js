@@ -785,7 +785,7 @@
         const group = p => {
           const idx = qs.map((q, i) => i).filter(i => qs[i].persona === p.id);
           return '<div class="ob-group"><div class="ob-group-h"><b>' + esc(p.name) + '</b><span class="chip">' + esc(T.langs[p.lang] || p.lang) + '</span></div>' +
-            '<div class="ob-list">' + idx.map(i => '<label class="ob-q"><input type="checkbox"' + (OB.picked[i] ? ' checked' : '') + ' ' + attr('change', () => { OB.picked[i] = !OB.picked[i]; OB.err = ''; renderOnboarding(); }) + '><span lang="' + esc(qs[i].lang || '') + '">' + esc(qs[i].text) + '</span>' + (qs[i].issues && qs[i].issues.length ? '<span class="small muted">' + esc(T.issues(qs[i].issues)) + '</span>' : '') + (qs[i].season && OCCASIONS_ALL.some(o => o.id === qs[i].season) ? '<span class="small muted" data-x="ob-season">' + esc(T.seasonTag(obOccasionLabel(qs[i].season))) + '</span>' : '') + '</label>').join('') + '</div>' +
+            '<div class="ob-list">' + idx.map(i => '<label class="ob-q"><input type="checkbox"' + (OB.picked[i] ? ' checked' : '') + ' ' + attr('change', () => { OB.picked[i] = !OB.picked[i]; OB.err = ''; renderOnboarding(); }) + '><span lang="' + esc(qs[i].lang || '') + '">' + esc(qs[i].text) + '</span>' + (qs[i].issues && qs[i].issues.length ? '<span class="small muted">' + esc(T.issues(qs[i].issues)) + '</span>' : '') + (qs[i].season && OCCASIONS_ALL.some(o => o.id === qs[i].season) ? '<span class="small muted" data-ob="season">' + esc(T.seasonTag(obOccasionLabel(qs[i].season))) + '</span>' : '') + '</label>').join('') + '</div>' +
             '<div class="key-in"><label for="ob-newq-' + esc(p.id) + '" class="sr">' + esc(T.addPh) + '</label><input id="ob-newq-' + esc(p.id) + '" type="text" maxlength="300" placeholder="' + esc(T.addFor(p.name)) + '" value="' + esc(OB.newQ[p.id] || '') + '" ' + attr('input', e => { OB.newQ[p.id] = e.target.value; }) + ' ' +
             attr('keydown', e => { if (e.key === 'Enter') addQ(p); }) + '><button class="btn plain" ' + click(() => addQ(p)) + '>' + esc(T.add) + '</button></div></div>';
         };
@@ -1620,7 +1620,7 @@
         '<div class="legend">' +
         ['cited', 'mentioned', 'absent'].map(k => '<span>' + chip({ k }, true) + esc(l.dot[k]) + '</span>').join('') +
         '<span>' + esc(l.legendNote) + '</span><span style="margin-left:auto">' + '<kbd>J</kbd><kbd>K</kbd> · <kbd>↵</kbd> · <kbd>/</kbd></span></div>' +
-        (proofKeyQs().length ? proofSplitCard() : '') +
+        silentHint() + (proofKeyQs().length ? proofSplitCard() : '') +
         '<div class="card" style="gap:10px"><h2>' + esc(l.newQLabel) + '</h2><div class="form">' +
         '<label for="newq" class="sr">' + esc(l.newQLabel) + '</label><input id="newq" type="text" maxlength="300" value="' + esc(state.newQ) + '" placeholder="' + esc(l.newQPh) + '" ' + attr('input', e => { state.newQ = e.target.value; }) + ' ' + attr('keydown', e => { if (e.key === 'Enter') addQuestion(); }) + '>' +
         '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + opts + '</select>' + seasonPicker() +
@@ -1658,6 +1658,30 @@
         '<div class="panel-b" style="padding-top:6px;padding-bottom:6px">' + CH.barList(rows) + '</div></div>';
     }
 
+    // Questions no assistant answered with a company or a source (3+ answers): offered for replacing.
+    // The old one is switched off (its answers stay); the new one is added as an own question.
+    function silentHint() {
+      if (!FULL_ANSWERS || !COMPETITORS) return '';
+      const l = L(); const S = l.ui.silent;
+      const ids = new Set(MONITOR.silentQuestions(RUN_ROWS.filter(r => !r.variant), BRAND_NAMES, COMPETITORS));
+      const items = allQ().filter(q => ids.has(q.id) && isActive(q)).map(q => {
+        const c = { name: BRAND.short || BRAND.name, offer: ((own && own.about && own.about.offer) || catLabel((q.tags || [])[0] || '')), where: (own && own.about && own.about.where) || '', competitors: COMPETITORS };
+        const rep = MONITOR.replacementQuestion(q, c, allQ().map(x => x.text), { brandNames: BRAND_NAMES, description: c.offer, topics: [] });
+        return { q, rep };
+      }).slice(0, 5);
+      if (!items.length) return '';
+      return '<div class="card" data-silent="hint" style="gap:8px"><h2>' + esc(S.title) + '</h2><span class="small muted">' + esc(S.text) + '</span>' +
+        items.map(it => '<div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">' + esc(qShown(it.q)) + (it.rep ? '<span class="small muted" style="display:block">' + esc(S.with) + ': ' + esc(it.rep.text) + '</span>' : '') + '</span>' +
+          (it.rep ? '<button class="btn sm outline" data-silent="replace" ' + click(() => replaceSilent(it.q, it.rep)) + '>' + esc(S.replace) + '</button>' : '<span class="small muted">' + esc(S.none) + '</span>') + '</div>').join('') + '</div>';
+    }
+    function replaceSilent(q, rep) {
+      const a = Object.assign({}, state.active); a[q.id] = false;
+      const nq = { id: 'c' + Date.now().toString(36), text: rep.text, tags: [(q.tags || [])[0] || state.newCat], key: false, custom: true, createdAt: new Date().toISOString() };
+      if (q.persona) nq.persona = q.persona;
+      if (rep.lang) nq.lang = rep.lang;
+      set({ active: a, custom: state.custom.concat([nq]) });
+      toast(L().ui.silent.toast);
+    }
     function toggleActive(q) { const a = Object.assign({}, state.active); a[q.id] = !isActive(q); set({ active: a }); }
     function addQuestion(stay) {
       const text = state.newQ.trim();

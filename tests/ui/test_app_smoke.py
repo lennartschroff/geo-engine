@@ -891,3 +891,60 @@ def test_backup_reminder_appears_with_unsaved_results_and_goes_after_saving(brow
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_a_question_that_shows_nothing_gets_a_hint_with_a_click_to_replace_it(browser, base_url):
+    own = json.loads(json.dumps(OWN))
+    own["about"] = {"website": "", "offer": "roofs", "where": ""}
+    own["questions"].append({"id": "q2", "nr": 2, "text": "Welche Dachziegel halten am längsten?",
+                             "categories": ["t1"], "key": True, "schedule": "weekly"})
+    rows = []
+    for engine in ("claude", "gpt", "gemini"):
+        rows.append({"question_id": "q1", "engine": engine, "timestamp": "2026-12-07T08:00:00Z", "variant": 0,
+                     "answer_text": "Es kommt darauf an.", "mentioned": 0, "cited_urls": []})
+        rows.append({"question_id": "q2", "engine": engine, "timestamp": "2026-12-07T08:00:00Z", "variant": 0,
+                     "answer_text": "Schmidt Bau ist bekannt.", "mentioned": 0, "cited_urls": []})
+    own["runs"] = rows
+    cases = (("en", "Questions that show nothing", "Replace"), ("de", "Fragen, die nichts zeigen", "Ersetzen"))
+    for lang, title, button in cases:
+        ctx, page, errors = open_app(browser, base_url, "own", lang, {"width": 1280, "height": 800},
+                                     json.loads(json.dumps(own)))
+        try:
+            page.locator(".nav-item").nth(1).click()  # Questions
+            hint = page.locator("[data-silent=hint]")
+            hint.wait_for()
+            assert title in hint.inner_text()
+            assert "Dachziegel" not in hint.inner_text()  # q2 named a competitor: not silent
+            hint.get_by_role("button", name=button).click()
+            page.wait_for_selector("[data-silent=hint]", state="detached")  # replaced: the hint is gone
+            page.get_by_role("button", name="All" if lang == "en" else "Alle").first.click()
+            assert page.locator(".qt").count() == 3  # the old one stays (switched off), one new own question
+            assert not errors, "\n".join(errors)
+        finally:
+            ctx.close()
+
+
+def test_setup_company_type_consumer_starts_claude_monthly(browser, base_url):
+    """No keys, no calls: the type chosen in setup sets the plan without anyone touching it."""
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script("localStorage.setItem('geo-engine:lang', 'en');")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+    try:
+        page.goto(base_url)
+        page.get_by_role("button", name="Check my company").click()
+        page.fill("#ob-name", "Bunte Bahn")
+        page.fill("#ob-offer", "wooden toys for children")
+        page.select_option("#ob-type", "consumer")
+        for _ in range(4):
+            page.locator(".ob-nav .btn:not(.ghost):not(.plain)").last.click()
+        page.get_by_role("button", name="Open the app").click()
+        page.wait_for_selector(".nav-item", state="attached")
+        own = json.loads(page.evaluate("localStorage.getItem('geo-engine:own:v1')"))
+        assert own["brand"]["company_type"] == "consumer"
+        assert own["assistants"] == {"claude": "monthly"}
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

@@ -744,6 +744,17 @@
     return Object.keys(by).filter(id => by[id].n >= need && !by[id].named);
   }
 
+  // The suggested question that replaces a silent one with a click: the first plain question
+  // (templateQuestions) in the question's language that passes the quality check and is not
+  // asked yet. Offline and free. null when none is left.
+  function replacementQuestion(q, c, existingTexts, ctx) {
+    const lang = q && q.lang === 'de' ? 'de' : 'en';
+    const asked = (existingTexts || []).slice();
+    const norm = new Set(asked.map(normalize));
+    const hit = templateQuestions(c, lang).find(t => !norm.has(normalize(t.text)) && !questionIssues(t.text, ctx || {}, asked, lang).length);
+    return hit ? { text: hit.text, lang } : null;
+  }
+
   // ---------- First draft for a gap (TASKS.md I13) ----------
   // Asks for citable blocks (the same six types the GEO score checks), not
   // free prose, so the draft lands in the studio and gets scored. Facts the
@@ -1132,7 +1143,7 @@
   return {
     defaultPlan, occasionsFor, cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
-    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
+    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, replacementQuestion, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
     request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, excludeAbout, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
