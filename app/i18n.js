@@ -682,6 +682,7 @@ window.makeStrings = (b) => {
         s4Btn: 'Start the check', s4Later: 'Not now, open the app',
         s4NoKey: 'No assistant connected yet. Connect one any time under Checks.',
         s4Open: 'Open the app',
+        restore: 'Set up before, in another browser?', restoreLink: 'Load a backup',
         devTarget: 'Developer: use the project target', devExport: 'Developer: load a results file',
       },
       runs: {
@@ -1490,6 +1491,7 @@ window.makeStrings = (b) => {
         s4Btn: 'Prüfung starten', s4Later: 'Später, zur App',
         s4NoKey: 'Noch kein Assistent verbunden. Das geht jederzeit unter „Prüfungen“.',
         s4Open: 'App öffnen',
+        restore: 'Schon einmal eingerichtet, in einem anderen Browser?', restoreLink: 'Sicherung laden',
         devTarget: 'Entwickler: Projektziel verwenden', devExport: 'Entwickler: Ergebnisdatei laden',
       },
       runs: {
