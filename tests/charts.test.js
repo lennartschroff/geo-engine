@@ -89,3 +89,21 @@ describe('radarChart', () => {
     assert.match(CH.radarChart([], []), /^<svg[\s\S]*<\/svg>$/);
   });
 });
+
+describe('compareChart', () => {
+  const data = { labels: ['10-05', '10-12', '10-19'], series: [{ name: 'Work', color: 'red', values: [10, 40, 60] }, { name: 'Hold', color: 'blue', values: [10, null, 12] }], mark: 1, tips: ['a', 'b', 'c'], alt: 'alt text' };
+  test('draws both lines, the start marker and a hover column per week', () => {
+    const svg = CH.compareChart(data, { w: 600, h: 200 });
+    assert.equal((svg.match(/<path /g) || []).length, 2);
+    assert.ok(svg.includes('class="evline"'));
+    assert.equal((svg.match(/class="hx"/g) || []).length, 3);
+    assert.ok(svg.includes('aria-label="alt text"'));
+  });
+  test('a gap in a series breaks the line instead of drawing to zero', () => {
+    const svg = CH.compareChart(data);
+    assert.equal((svg.match(/M/g) || []).length, 3);
+  });
+  test('empty data gives an empty string', () => {
+    assert.equal(CH.compareChart({ labels: [], series: [] }), '');
+  });
+});

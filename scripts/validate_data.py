@@ -9,6 +9,7 @@ Usage:
 """
 from __future__ import annotations
 
+import datetime
 import json
 import sys
 from pathlib import Path
@@ -90,6 +91,15 @@ def reference_errors() -> list[str]:
         if qid not in question_ids:
             errors.append(f"demo_monitoring.json/results/{qid}: no matching question id in questions.json")
 
+    proof = demo.get("proof")
+    if proof:
+        for qid, flags in proof["hits"].items():
+            if qid not in question_ids:
+                errors.append(f"demo_monitoring.json/proof/hits/{qid}: no matching question id in questions.json")
+            if len(flags) != len(proof["weeks"]):
+                n = len(proof["weeks"])
+                errors.append(f"demo_monitoring.json/proof/hits/{qid}: {len(flags)} entries for {n} weeks")
+
     key_ids = {q["id"] for q in questions if q.get("key")}
     result_ids = set(demo.get("results", {}))
     missing_key_results = key_ids - result_ids
@@ -157,12 +167,27 @@ def target_errors() -> list[str]:
             unknown = set(q["categories"]) - cats
             if unknown:
                 errors.append(f"{rel}/{RUN_LIST_FILE}/{q['id']}: unknown category id(s) {sorted(unknown)}")
+        errors += proof_errors(tdir, rel, loaded["questions"])
         aliases = {a.lower() for a in loaded["brand"]["aliases"]}
         overlap = {n for n in loaded["competitors"]["names"] if n.lower() in aliases}
         if overlap:
             errors.append(f"{rel}/competitors.json: {sorted(overlap)} are also brand aliases")
         errors += radar_errors(tdir, rel, aliases)
     return errors
+
+
+def proof_errors(tdir: Path, rel: str, questions: list[dict]) -> list[str]:
+    """Optional proof.json: a start date, used when questions carry a group."""
+    path = tdir / "proof.json"
+    grouped = [q for q in questions if q.get("group")]
+    if not path.exists():
+        return [f"{rel}/proof.json: missing, but questions have a group"] if grouped else []
+    start = json.loads(path.read_text(encoding="utf-8")).get("start", "")
+    try:
+        datetime.date.fromisoformat(start)
+    except (TypeError, ValueError):
+        return [f"{rel}/proof.json/start: {start!r} is not a date (YYYY-MM-DD)"]
+    return []
 
 
 def radar_errors(tdir: Path, rel: Path, aliases: set[str]) -> list[str]:

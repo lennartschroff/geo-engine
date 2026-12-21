@@ -17,7 +17,8 @@
       },
       "key": { "type": "boolean" },
       "schedule": { "type": "string", "enum": ["weekly", "manual"] },
-      "about_brand": { "type": "boolean" }
+      "about_brand": { "type": "boolean" },
+      "group": { "type": "string", "enum": ["work", "hold"], "description": "Proof mode: \"work\" = we act on this question, \"hold\" = deliberately left alone as the comparison." }
     }
   }
 }

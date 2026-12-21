@@ -305,17 +305,27 @@ def build_cited_sources(rows: list[sqlite3.Row], own_domain: str = "") -> list[d
     return sources
 
 
-def build_setup(brand: dict, categories: list[dict], questions: list[dict], run_list: list[dict] | None) -> dict:
+def build_setup(brand: dict, categories: list[dict], questions: list[dict], run_list: list[dict] | None,
+                proof: dict | None = None) -> dict:
     """Brand, topics and questions for the app. Custom questions from the run
     list (added on the app's Run page) are appended, and run_list names the ids
-    a run asks, so the app shows them switched on."""
+    a run asks, so the app shows them switched on. proof is the target's
+    proof.json (start date of the work / comparison group split)."""
     known = {q["id"] for q in questions}
     extra = [{"id": q["id"], "text": q["text"], "categories": q["categories"], "key": False, "custom": True}
              for q in run_list or [] if q["id"] not in known]
     setup = {"brand": brand, "categories": categories, "questions": questions + extra}
     if run_list is not None:
         setup["run_list"] = [q["id"] for q in run_list]
+    if proof and proof.get("start"):
+        setup["proof"] = {"start": proof["start"]}
     return setup
+
+
+def load_proof(target: Path) -> dict | None:
+    """The target's proof.json, or None when there is none."""
+    path = Path(target) / "proof.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def build_radar(db_path: Path, data_dir: str) -> dict | None:
@@ -392,7 +402,7 @@ def main() -> int:
         "competitors": competitors,
         # Brand, topics and questions the results refer to, so the app can
         # show them in own-brand mode (result ids only make sense with these).
-        "setup": build_setup(brand, load("categories.json"), questions, load_run_list(target)),
+        "setup": build_setup(brand, load("categories.json"), questions, load_run_list(target), load_proof(target)),
         "pieces": [],
         "audit_meta": {"date": datetime.date.today().isoformat(), "pages": 0, "posts": 0},
     }

@@ -21,9 +21,9 @@
     try { const raw = window.localStorage.getItem(OWN_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
   function saveOwn(o) { try { window.localStorage.setItem(OWN_KEY, JSON.stringify(o)); } catch (e) { /* storage unavailable */ } }
-  function emptyOwnData(brand, categories, questions) {
+  function emptyOwnData(brand, categories, questions, proof) {
     return {
-      brand, categories, questions, blocks: [], audit: [], pages: [],
+      brand, categories, questions, proof: proof || null, blocks: [], audit: [], pages: [],
       demo: { results: {}, cited_sources: [], trend: [], pieces: [], audit_meta: { date: '', pages: 0, posts: 0 } }
     };
   }
@@ -61,7 +61,7 @@
   function useTarget() {
     const T = MON && MON.target;
     if (!T) return;
-    own = emptyOwnData(T.brand, T.categories, T.questions);
+    own = emptyOwnData(T.brand, T.categories, T.questions, T.proof);
     own.runList = T.questions.filter(q => q.key).map(q => q.id);
     own.competitors = T.competitors || [];
     saveOwn(own);
@@ -767,7 +767,7 @@
       try {
         const parsed = JSON.parse(reader.result);
         if (!parsed || !parsed.results || !validSetup(parsed.setup)) throw new Error('not a monitoring export with setup');
-        own = emptyOwnData(parsed.setup.brand, parsed.setup.categories, parsed.setup.questions);
+        own = emptyOwnData(parsed.setup.brand, parsed.setup.categories, parsed.setup.questions, parsed.setup.proof);
         own.runList = runListFromSetup(parsed.setup);
         own.demo = demoFromExport(parsed, null);
         applySiteAudit(own, parsed);
@@ -896,7 +896,7 @@
     RUN_ROWS.forEach(r => { if (r.variant) return; const k = r.question_id + '|' + r.engine; if (!LATEST_ROW[k] || r.timestamp > LATEST_ROW[k].timestamp) LATEST_ROW[k] = r; });
     const QUESTIONS = D.questions.map(q => {
       const res = D.demo.results[q.id];
-      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, persona: q.persona || null, lang: q.lang || '', comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
+      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, group: q.group || '', persona: q.persona || null, lang: q.lang || '', comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
     });
     const BASE_BLOCKS = D.blocks.map(b => ({ id: b.id, type: b.type, tags: b.categories, de: b.text_de, en: b.text_en, source: b.source, placeholder: b.placeholder }));
     // Like allQ() for questions: content blocks added in-browser (no terminal, no
@@ -918,7 +918,7 @@
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
       importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, polishedFrom: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, aiFile: null, claims: {}, noteOpen: null, products: null,
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
-      radarFilter: 'all', radarShowHidden: false,
+      radarFilter: 'all', radarShowHidden: false, proof: null, proofStart: '',
       // Redesign: overlays, filters, sorting. Not persisted.
       drawerQ: null, palette: false, palQuery: '', palSel: 0, help: false, navOpen: false, qSel: -1, setup: false, setupOpen: null, resetAsk: false, report: false, reportEdit: false, logoMsg: '', editBlock: null, pubFor: null,
       qSearch: '', qTopic: 'all', qPersona: 'all', qSort: 'default', qDir: 1, srcSearch: '', srcSort: 'cites', libSearch: '',
@@ -940,14 +940,15 @@
           polished: v.polished && typeof v.polished === 'object' ? v.polished : {}, polishedFrom: v.polishedFrom && typeof v.polishedFrom === 'object' ? v.polishedFrom : {}, factConfirm: v.factConfirm && typeof v.factConfirm === 'object' ? v.factConfirm : {},
           radarHidden: v.radarHidden && typeof v.radarHidden === 'object' ? v.radarHidden : {}, radarTracked: v.radarTracked && typeof v.radarTracked === 'object' ? v.radarTracked : {},
           rewrites: v.rewrites && typeof v.rewrites === 'object' ? v.rewrites : {},
-          claims: v.claims && typeof v.claims === 'object' ? v.claims : {}
+          claims: v.claims && typeof v.claims === 'object' ? v.claims : {},
+          proof: v.proof && typeof v.proof === 'object' && v.proof.groups ? v.proof : null
         };
       } catch (e) { return {}; }
     }
     function persist() {
       try {
         window.localStorage.setItem('geo-engine:lang', state.lang);
-        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, importCands: state.importCands, importSource: state.importSource, polished: state.polished, polishedFrom: state.polishedFrom, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites, claims: state.claims }));
+        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, importCands: state.importCands, importSource: state.importSource, polished: state.polished, polishedFrom: state.polishedFrom, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites, claims: state.claims, proof: state.proof }));
       } catch (e) { /* storage unavailable – state stays in memory */ }
     }
     // fx names the one element that should play its entrance animation on
@@ -1428,7 +1429,7 @@
         return '<div class="row qgrid qrow' + (sel ? ' sel' : '') + '" ' + click(e => { if (!e.target.closest('input, button')) { state.qSel = n; openQuestion(q.id); } }) + '>' +
           '<input type="checkbox"' + (act ? ' checked' : '') + ' aria-label="' + esc((act ? l.ariaOff : l.ariaOn) + q.text) + '" ' + attr('change', () => toggleActive(q)) + '>' +
           '<div style="display:flex;flex-direction:column;gap:2px;min-width:0"><button class="link qt" style="color:' + (act ? 'var(--fg)' : 'var(--muted)') + ';font-weight:500;text-align:left;min-height:0;display:block" ' + click(() => { state.qSel = n; openQuestion(q.id); }) + '>' + esc(q.text) + '</button>' +
-          '<span class="small muted">' + esc(meta) + '</span></div>' +
+          '<span class="small muted">' + esc(meta) + (groupOf(q) ? ' ' : '') + '</span>' + (groupOf(q) ? '<span style="align-self:flex-start">' + proofGroupBadge(q) + '</span>' : '') + '</div>' +
           ENGINES.map(e => '<div>' + chip(status(q, e.id), true) + '</div>').join('') +
           '<div style="display:flex;justify-content:flex-end"><button class="btn sm ' + cls + '"' + (fn ? ' ' + click(fn) : ' disabled') + '>' + esc(label) + '</button></div></div>';
       }).join('');
@@ -1449,6 +1450,7 @@
         '<div class="legend">' +
         ['cited', 'mentioned', 'absent'].map(k => '<span>' + chip({ k }, true) + esc(l.dot[k]) + '</span>').join('') +
         '<span>' + esc(l.legendNote) + '</span><span style="margin-left:auto">' + '<kbd>J</kbd><kbd>K</kbd> · <kbd>↵</kbd> · <kbd>/</kbd></span></div>' +
+        (proofKeyQs().length ? proofSplitCard() : '') +
         '<div class="card" style="gap:10px"><h2>' + esc(l.newQLabel) + '</h2><div class="form">' +
         '<label for="newq" class="sr">' + esc(l.newQLabel) + '</label><input id="newq" type="text" maxlength="300" value="' + esc(state.newQ) + '" placeholder="' + esc(l.newQPh) + '" ' + attr('input', e => { state.newQ = e.target.value; }) + ' ' + attr('keydown', e => { if (e.key === 'Enter') addQuestion(); }) + '>' +
         '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + opts + '</select>' +
@@ -1520,7 +1522,7 @@
         // An export with a setup section brings its own questions; result ids
         // refer to those, so they replace the current ones.
         if (validSetup(parsed.setup)) {
-          own.brand = parsed.setup.brand; own.categories = parsed.setup.categories; own.questions = parsed.setup.questions;
+          own.brand = parsed.setup.brand; own.categories = parsed.setup.categories; own.questions = parsed.setup.questions; own.proof = parsed.setup.proof || null;
           own.runList = runListFromSetup(parsed.setup);
         }
         own.demo = demoFromExport(parsed, own.demo);
@@ -1729,6 +1731,79 @@
         '</div></div>';
     }
 
+    // ---------- Proof mode: work group vs. comparison group ----------
+    // Groups come from the data (question "group", start date from the
+    // target's proof.json or the demo) unless the visitor split the questions
+    // in the app (state.proof, saved in the browser).
+    const DATA_PROOF_START = (mode === 'own' ? own && own.proof && own.proof.start : D.demo.proof && D.demo.proof.start) || '';
+    const proofKeyQs = () => QUESTIONS.filter(q => q.key && !q.about);
+    function proofGroups() {
+      const g = {};
+      proofKeyQs().forEach(q => { const v = state.proof ? state.proof.groups[q.id] : q.group; if (v === 'work' || v === 'hold') g[q.id] = v; });
+      return g;
+    }
+    const groupOf = q => proofGroups()[q.id] || '';
+    const proofStart = () => (state.proof ? state.proof.start : DATA_PROOF_START) || '';
+    // The answer history the comparison reads: the saved rows, or the demo's weekly history.
+    const PROOF_ROWS = (() => {
+      const P = mode === 'demo' && D.demo.proof;
+      if (!P) return RUN_ROWS;
+      const rows = [];
+      Object.keys(P.hits).forEach(qid => P.hits[qid].forEach((flags, w) => flags.split('').forEach((c, e) => rows.push({ question_id: qid, engine: ENG_CODE_ORDER[e], timestamp: P.weeks[w] + 'T06:00:00Z', mentioned: +c, variant: 0 }))));
+      return rows;
+    })();
+    function proofResult() {
+      const groups = proofGroups(), start = proofStart();
+      if (!start || !Object.keys(groups).length) return null;
+      return CORE.proofCompare(groups, PROOF_ROWS, start);
+    }
+    const proofToday = () => new Date().toISOString().slice(0, 10);
+    function proofSplit() {
+      const l = L();
+      const start = (state.proofStart || proofStart() || proofToday());
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return;
+      const qs = proofKeyQs().map(q => ({ id: q.id, tags: q.tags }));
+      const groups = CORE.splitGroups(qs, { rates: CORE.baselineRates(PROOF_ROWS, start) });
+      set({ proof: { start, groups } });
+      toast(l.ui.proof.splitDone);
+    }
+    function proofClear() { set({ proof: { start: '', groups: {} } }); toast(L().ui.proof.cleared); }
+    function proofGroupBadge(q) {
+      const g = groupOf(q);
+      return g ? '<span class="badge" data-x="proofGroup" style="background:' + (g === 'work' ? 'var(--ok-soft, var(--line2))' : 'var(--line2)') + ';color:var(--fg2)" data-tt="' + esc(L().ui.proof.groupTip) + '">' + esc(g === 'work' ? L().ui.proof.groupWork : L().ui.proof.groupHold) + '</span>' : '';
+    }
+    function proofSplitCard() {
+      const P = L().ui.proof;
+      const has = Object.keys(proofGroups()).length > 0;
+      return '<div class="card" style="gap:10px" data-x="proofSplit"><h2>' + esc(P.splitTitle) + '</h2><span class="small muted">' + esc(P.splitText) + '</span><div class="form">' +
+        '<label for="proof-start" class="s13">' + esc(P.start) + '</label><input id="proof-start" type="date" value="' + esc(state.proofStart || proofStart() || proofToday()) + '" ' + attr('change', e => { state.proofStart = e.target.value; }) + '>' +
+        '<button class="btn" id="proof-split" ' + click(proofSplit) + '>' + esc(has ? P.resplit : P.split) + '</button>' +
+        (has ? '<button class="btn plain" ' + click(proofClear) + '>' + esc(P.clear) + '</button>' : '') + '</div></div>';
+    }
+    function proofPanel() {
+      const l = L(), P = l.ui.proof;
+      const r = proofResult();
+      if (!r) return '';
+      const rr = x => Math.round(x * 100);
+      const sd = r.series.weeks.map(w => w.slice(5));
+      const startIdx = r.series.weeks.findIndex(w => w >= CORE.weekStart(r.start));
+      const tips = r.series.weeks.map((w, i) => w + '\n' + P.chartFor(r.series.work[i] == null ? '–' : r.series.work[i] + '%', r.series.hold[i] == null ? '–' : r.series.hold[i] + '%'));
+      const chart = r.series.weeks.length ? CH.compareChart({ labels: sd, mark: startIdx, tips, alt: P.chartAlt, series: [
+        { name: P.work, color: 'var(--viz-1)', values: r.series.work }, { name: P.hold, color: 'var(--viz-2)', values: r.series.hold }] }, { w: 1080, h: 240 }) : '';
+      const legend = '<div class="legend" style="margin-top:6px"><span><span class="swatch" style="background:var(--viz-1)"></span>' + esc(P.work) + ' (' + r.n.work + ')</span>' +
+        '<span><span class="swatch" style="background:var(--viz-2)"></span>' + esc(P.hold) + ' (' + r.n.hold + ')</span><span>' + esc(P.startLine + ': ' + r.start) + '</span></div>';
+      const sentence = r.verdict === 'unclear' ? P.reason[r.reason] || P.reason.nodata : P.sentence[r.verdict](rr(r.workChange), rr(r.holdChange));
+      const pct1 = x => Math.round(x * 1000) / 10;
+      // For "not clear" no effect number is shown, only how much data there is.
+      const rowsHtml = [[P.rowN, P.n(r.n.work, r.n.hold)], [P.rowDays, P.days(r.days)]].concat(r.verdict === 'unclear' ? [] : [
+        [P.rowWork, P.pp(pct1(r.workChange))], [P.rowHold, P.pp(pct1(r.holdChange))], [P.rowDiff, P.pp(pct1(r.difference))], [P.rowP, (r.exact ? '' : '≈ ') + Math.round(r.p * 1000) / 10 + '%', P.pTip]])
+        .map(x => '<div class="row" style="display:flex;justify-content:space-between;gap:12px"' + (x[2] ? ' data-tt="' + esc(x[2]) + '"' : '') + '><span class="s13 muted">' + esc(x[0]) + '</span><span class="mono s13">' + esc(x[1]) + '</span></div>').join('');
+      return '<div class="panel" id="proof-panel"><div class="panel-h"><div><h2 data-x="proofPanel">' + esc(P.title) + '</h2><span class="sub">' + esc(P.sub) + '</span></div></div><div class="panel-b" style="display:flex;flex-direction:column;gap:10px">' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="delta ' + (r.verdict === 'likely' ? 'up' : 'flat') + '" id="proof-verdict" data-verdict="' + r.verdict + '">' + esc(P.verdict[r.verdict]) + '</span><span class="s14">' + esc(sentence) + '</span></div>' +
+        (chart ? chart + legend : '<div class="empty">' + esc(P.empty) + '</div>') +
+        '<details class="proof-numbers"><summary class="s13" style="cursor:pointer">' + esc(P.numbers) + '</summary><div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">' + rowsHtml + '<span class="small muted" style="margin-top:6px">' + esc(P.method) + '</span></div></details></div></div>';
+    }
+
     function viewImpact(ctx) {
       const l = L(); const pieces = D.demo.pieces;
       if (mode === 'own' && !FULL_ANSWERS) {
@@ -1752,7 +1827,7 @@
       }).join('');
       const totalDelta = ctx.nowPct - trend[0];
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.impact) + '</h1><p>' + esc(l.impSub) + '</p></div></div>' +
-        '<div class="kpis">' +
+        proofPanel() + '<div class="kpis">' +
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatNow) + '</div><div class="mid"><span class="n">' + ctx.nowPct + '%</span>' + CH.sparkline(trend, { w: 104, h: 34 }) + '</div></div>' +
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatDelta) + '</div><div class="mid"><span class="n ' + (totalDelta >= 0 ? '' : 'warn') + '">' + esc(l.pp(totalDelta)) + '</span></div></div>' +
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatCount) + '</div><div class="mid"><span class="n">' + pieces.length + '</span><span style="display:flex;gap:4px">' + pieces.map(p => '<span class="mark">' + p.mark + '</span>').join('') + '</span></div></div></div>' +

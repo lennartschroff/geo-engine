@@ -60,6 +60,8 @@ def monitoring_info() -> dict:
 
         info["target"] = {"path": target, "brand": load("brand.json"), "categories": load("categories.json"),
                           "questions": load("questions.json"), "competitors": load("competitors.json")["names"]}
+        if (tdir / "proof.json").exists():
+            info["target"]["proof"] = {"start": load("proof.json")["start"]}
     return info
 
 
