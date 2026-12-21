@@ -609,3 +609,8 @@ describe('starting questions: shows nothing', () => {
     assert.deepEqual(M.silentQuestions(rows, ['Bunte Bahn'], ['Ravensburger']), ['q1']);
   });
 });
+test('German template questions put the offer only after "für", so it stays grammatical', () => {
+  const qs = M.templateQuestions({ offer: 'Laufschuhe und Laufanalyse', where: 'München' }, 'de').map(q => q.text);
+  assert.ok(qs.includes('Welche Preise sind für Laufschuhe und Laufanalyse in München üblich?'));
+  assert.ok(qs.every(q => !/\bbei Laufschuhe/.test(q)));
+});
