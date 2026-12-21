@@ -616,21 +616,47 @@
     if (!personas.length) return null;
     return { personas, topics, competitors };
   }
-  function questionsPrompt(c, personas, topics, competitors) {
+  // What the website says, as plain text for the prompt: title, headings and
+  // the first lines of each page, cut at `max` characters (default 2000).
+  // pages: [{ url, title, h1: [], h2: [], text }], from the website check in
+  // the app or from a crawl (scripts/audit_crawl.py).
+  const STAGES = ['discover', 'compare', 'decide'];
+  function siteDigest(pages, max) {
+    const cap = max || 2000;
+    let out = '';
+    for (const p of pages || []) {
+      if (!p || p.error) continue;
+      const heads = [].concat(p.h1 || [], p.h2 || []).map(h => str(h, 100)).filter(Boolean).slice(0, 6);
+      const lead = str(String(p.text || '').replace(/\s+/g, ' '), 200);
+      const line = '- ' + [str(p.title, 100), heads.join(' | '), lead].filter(Boolean).join(': ') + '\n';
+      if (out.length + line.length > cap) { out += line.slice(0, Math.max(0, cap - out.length)); break; }
+      out += line;
+    }
+    return out.trim();
+  }
+  // opts: { site: text from siteDigest, occasions: [{ id, label, season }] }
+  function questionsPrompt(c, personas, topics, competitors, opts) {
     const where = c.where ? ' in ' + c.where : '';
+    const o = opts || {};
+    const site = o.site ? String(o.site).slice(0, 2000) : '';
+    const occ = (o.occasions || []).filter(x => x && x.label);
     return [
       'A company wants to see how AI assistants like ChatGPT talk about it.',
       'Company: ' + c.name + (c.website ? ' (' + c.website + ')' : '') + '. It offers: ' + c.offer + where + '.',
       'Its topics: ' + ((topics || []).map(t => t.label).join('; ') || c.offer) + '.',
+      site ? 'What its website says (page: headings: first lines). Use it to see what the company really offers, and which words its customers meet:\n' + site : '',
       'People who ask about it (id: who, language):',
       personas.map(p => '- ' + p.id + ': ' + p.name + (p.who ? ' (' + p.who + ')' : '') + ', writes in ' + langName(p.lang)).join('\n'),
       (competitors && competitors.length ? 'Known competitors: ' + competitors.join(', ') + '.' : ''),
-      'Write 4 to 6 questions per person that they would type into ChatGPT when looking for such a provider or information. Write each question in that person\'s language, the way a native speaker would really ask: short, natural, grammatically correct. Ask about their need or the kind of product or service, never copy the company description above into the question. Do not name ' + c.name + ' in them.',
-      'Mix the kinds of questions, because easy ones ("who is the best provider of ...") are answered with the market leader anyway and show little: at most one broad "best provider" question per person; then a concrete problem or use case they want solved; a comparison or "alternatives to <a known competitor>" question; a question with a constraint that matters to them (budget, company size, industry, region, language); and a question about how to choose or what it costs.',
+      'Write 4 to 6 questions per person that they would type into ChatGPT when looking for such a provider or information. Write each question in that person\'s language, the way a native speaker would really ask: short, natural, grammatically correct, 5 to 25 words. Ask about their need or the kind of product or service, never copy the company description above into the question. Do not name ' + c.name + ' in them.',
+      'The buyer is not always the user: parents buy for children, a manager buys for a team. Where that applies, ask from the buyer\'s view ("what is a good gift for my 5-year-old", not "what do children like").',
+      'Cover the buying stages, with at least one question per stage for each person: "discover" (they have a problem or a wish and look for ideas), "compare" (they weigh options, or look for alternatives to a known competitor), "decide" (price, trust, fit, what to check before buying).',
+      'Prefer questions whose natural answer is a recommendation of providers or products. A question that no answer names any company for shows nothing, so avoid pure definitions and how-to questions. Easy "who is the best provider of ..." questions are answered with the market leader anyway: at most one per person. Add a concrete problem or use case, and a question with a constraint that matters to them (budget, company size, industry, region, language).',
+      occ.length ? 'Seasonal occasions: add 2 to 4 questions in total for those of the following that fit the offer, and set "season" to the id. Skip occasions that do not fit.\n' + occ.map(x => '- ' + x.id + ': ' + x.label).join('\n') : '',
       'Reply with JSON only, no other text, in this shape:',
-      '{"questions":[{"text":"...","persona":"p1","topic":"..."}]}',
+      '{"questions":[{"text":"...","persona":"p1","topic":"...","stage":"discover|compare|decide"' + (occ.length ? ',"season":"<occasion id, only for seasonal questions>"' : '') + '}]}',
       '"persona" is the person\'s id, "topic" one of the topics above.',
-    ].join('\n');
+    ].filter(Boolean).join('\n');
   }
   function parseQuestions(text, personas) {
     const j = jsonFrom(text);
@@ -639,10 +665,74 @@
     const seen = new Set();
     const questions = (Array.isArray(j.questions) ? j.questions : []).map(x => {
       const p = byId[str(x && x.persona, 12)] || (personas || [])[0] || null;
-      return { text: str(x && x.text), topic: str(x && x.topic, 60), persona: p ? p.id : null, lang: p ? p.lang : '' };
+      const q = { text: str(x && x.text), topic: str(x && x.topic, 60), persona: p ? p.id : null, lang: p ? p.lang : '' };
+      const stage = str(x && x.stage, 12).toLowerCase();
+      if (STAGES.includes(stage)) q.stage = stage;
+      const season = str(x && x.season, 40);
+      if (season) q.season = season;
+      return q;
     }).filter(x => x.text.length >= 8 && !seen.has(normalize(x.text)) && seen.add(normalize(x.text))).slice(0, 25);
     return questions.length ? questions : null;
   }
+
+  // ---------- Quality check for suggested questions ----------
+  // Mirror of scripts/question_quality.py: change both together.
+  // Reasons: brand (names the company), short (< 5 words), long (> 25 words),
+  // duplicate (nearly the same as an earlier question), copied (6 or more
+  // words in a row from the company description), topic-case (a topic label
+  // pasted in lower case in the middle of the sentence).
+  const words = s => normalize(s).split(' ').filter(Boolean);
+  function questionIssues(text, ctx, earlier) {
+    const c = ctx || {};
+    const reasons = [];
+    const w = words(text);
+    const norm = ' ' + w.join(' ') + ' ';
+    if ((c.brandNames || []).some(n => { const k = normalize(n); return k.length >= 3 && norm.includes(' ' + k + ' '); })) reasons.push('brand');
+    if (w.length < 5) reasons.push('short');
+    if (w.length > 25) reasons.push('long');
+    const set = new Set(w);
+    if ((earlier || []).some(e => {
+      const ew = new Set(words(e));
+      let both = 0; set.forEach(x => { if (ew.has(x)) both++; });
+      const union = set.size + ew.size - both;
+      return union > 0 && both / union >= 0.8;
+    })) reasons.push('duplicate');
+    const desc = ' ' + words(c.description || '').join(' ') + ' ';
+    for (let i = 0; i + 6 <= w.length; i++) {
+      if (desc.includes(' ' + w.slice(i, i + 6).join(' ') + ' ')) { reasons.push('copied'); break; }
+    }
+    if ((c.topics || []).some(t => {
+      const label = String(t.label || t || '').trim();
+      const lower = label.toLowerCase();
+      return label.length >= 4 && label !== lower && String(text).includes(lower) && !String(text).includes(label);
+    })) reasons.push('topic-case');
+    return reasons;
+  }
+  // questions: [{ text, ... }]. ctx: { brandNames: [], description: '', topics: [{label}] }.
+  // Returns every question with `issues` (empty = fine), in the same order.
+  function checkQuestions(questions, ctx) {
+    const kept = [];
+    return (questions || []).map(q => {
+      const issues = questionIssues(q.text, ctx, kept);
+      if (!issues.includes('duplicate')) kept.push(q.text);
+      return Object.assign({}, q, { issues });
+    });
+  }
+  // The question page's hint: a question with at least 3 answers (rows, as
+  // stored) where none named a company (the brand, or a competitor from the
+  // list) and none cited a source shows nothing. Returns those question ids.
+  function silentQuestions(rows, brandAliases, competitors, minAnswers) {
+    const need = minAnswers || 3;
+    const by = {};
+    (rows || []).forEach(r => {
+      const b = by[r.question_id] || (by[r.question_id] = { n: 0, named: false });
+      b.n++;
+      const m = detectMention(r.answer_text, brandAliases, competitors);
+      if (m.providers.length || (r.cited_urls || []).length) b.named = true;
+    });
+    return Object.keys(by).filter(id => by[id].n >= need && !by[id].named);
+  }
+
   // ---------- First draft for a gap (TASKS.md I13) ----------
   // Asks for citable blocks (the same six types the GEO score checks), not
   // free prose, so the draft lands in the studio and gets scored. Facts the
@@ -937,7 +1027,7 @@
 
   return {
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
-    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
+    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
     request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, excludeAbout, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };

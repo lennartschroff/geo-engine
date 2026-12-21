@@ -524,3 +524,73 @@ test('geminiSource: a Google grounding redirect becomes the site named in the ti
   assert.equal(M.geminiSource(r, 'Not a domain'), r);
   assert.equal(M.geminiSource('https://b.org/x', 'other.com'), 'https://b.org/x');
 });
+
+// ---------- Issue #70: better starting questions ----------
+describe('starting questions: prompt', () => {
+  const c = { name: 'Bunte Bahn', offer: 'Holzspielzeug für Kleinkinder', where: 'Deutschland' };
+  const P = [{ id: 'p1', name: 'Eltern', who: 'Kaufen für ihr Kind', lang: 'de' }];
+  test('contains the site text, capped at 2000 characters', () => {
+    const pages = [{ url: 'https://x.test/', title: 'Holzeisenbahn', h1: ['Spielen mit Holz'], h2: ['Ab 2 Jahren'], text: 'Unsere Bahnen sind aus Buche.' }];
+    const digest = M.siteDigest(pages);
+    assert.match(digest, /Holzeisenbahn: Spielen mit Holz \| Ab 2 Jahren: Unsere Bahnen/);
+    assert.match(M.questionsPrompt(c, P, [], [], { site: digest }), /Unsere Bahnen sind aus Buche/);
+    assert.ok(M.siteDigest(Array.from({ length: 50 }, (_, i) => ({ title: 'Seite ' + i, text: 'x'.repeat(190) }))).length <= 2000);
+    assert.ok(M.questionsPrompt(c, P, [], [], { site: '§'.repeat(5000) }).split('§').length - 1 <= 2000);
+    assert.doesNotMatch(M.questionsPrompt(c, P, [], []), /website says/);
+  });
+  test('asks for the three stages, the buyer view and recommendation questions', () => {
+    const q = M.questionsPrompt(c, P, [], []);
+    assert.match(q, /"discover"[\s\S]*"compare"[\s\S]*"decide"/);
+    assert.match(q, /at least one question per stage/);
+    assert.match(q, /The buyer is not always the user: parents buy for children/);
+    assert.match(q, /recommendation of providers or products/);
+    assert.match(q, /5 to 25 words/);
+    assert.doesNotMatch(q, /season/);
+  });
+  test('seasonal occasions are listed only when given', () => {
+    const q = M.questionsPrompt(c, P, [], [], { occasions: [{ id: 'christmas', label: 'Christmas gifts' }] });
+    assert.match(q, /- christmas: Christmas gifts/);
+    assert.match(q, /"season"/);
+  });
+  test('parseQuestions keeps a valid stage and a season, drops an invalid stage', () => {
+    const r = M.parseQuestions(JSON.stringify({ questions: [
+      { text: 'Welche Holzeisenbahn passt für ein Kind mit zwei Jahren?', persona: 'p1', stage: 'Discover' },
+      { text: 'Was kostet ein gutes Geschenk zu Weihnachten für Kleinkinder?', persona: 'p1', stage: 'later', season: 'christmas' },
+    ] }), P);
+    assert.equal(r[0].stage, 'discover');
+    assert.equal(r[1].stage, undefined);
+    assert.equal(r[1].season, 'christmas');
+  });
+});
+describe('starting questions: quality check', () => {
+  const ctx = { brandNames: ['Bunte Bahn'], description: 'Wir bauen Holzspielzeug für Kleinkinder mit viel Bewegung und Spaß', topics: [{ label: 'Lernspielzeug mit Bewegung' }] };
+  const issues = t => M.questionIssues(t, ctx, []);
+  test('flags each case', () => {
+    assert.deepEqual(issues('Ist Bunte Bahn ein guter Hersteller für Holzspielzeug?'), ['brand']);
+    assert.deepEqual(issues('Welche Holzbahn ist gut?'), ['short']);
+    assert.deepEqual(issues(Array(26).fill('wort').join(' ') + '?'), ['long']);
+    assert.deepEqual(issues('Wer verkauft Holzspielzeug für Kleinkinder mit viel Bewegung und Spaß?'), ['copied']);
+    assert.deepEqual(issues('Wer ist auf lernspielzeug mit bewegung spezialisiert und liefert schnell?'), ['topic-case']);
+    assert.deepEqual(issues('Welche Marke bietet Lernspielzeug mit Bewegung für einen Dreijährigen an?'), []);
+  });
+  test('near-duplicates are flagged, the first stays', () => {
+    const r = M.checkQuestions([
+      { text: 'Welches Holzspielzeug ist für einen Dreijährigen geeignet?' },
+      { text: 'Welches Holzspielzeug ist für einen Dreijährigen gut geeignet?' },
+      { text: 'Worauf achte ich beim Kauf einer Holzeisenbahn für Kinder?' },
+    ], ctx);
+    assert.deepEqual(r.map(x => x.issues), [[], ['duplicate'], []]);
+  });
+});
+describe('starting questions: shows nothing', () => {
+  const row = (q, text, cited) => ({ question_id: q, answer_text: text, cited_urls: cited || [] });
+  const rows = [
+    row('q1', 'Das hängt vom Kind ab.'), row('q1', 'Schwer zu sagen.'), row('q1', 'Es gibt viele Möglichkeiten.'),
+    row('q2', 'Nimm Ravensburger.'), row('q2', 'Egal.'), row('q2', 'Egal.'),
+    row('q3', 'Egal.'), row('q3', 'Egal.', ['example.org']), row('q3', 'Egal.'),
+    row('q4', 'Egal.'), row('q4', 'Egal.'),
+  ];
+  test('3+ answers, no company named, no source', () => {
+    assert.deepEqual(M.silentQuestions(rows, ['Bunte Bahn'], ['Ravensburger']), ['q1']);
+  });
+});
