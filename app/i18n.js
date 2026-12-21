@@ -119,7 +119,7 @@ window.makeStrings = (b) => {
       study: 'Publish your own data', watch: 'Keep an eye on it', paper: 'Co-author a publication', profile: 'Set up a member profile',
     },
     srcNote: 'Demo data. In real checks, this list comes from the links in the answers.',
-    srcNoteOwn: 'From the links in your check answers. Gemini answers here without Google Search, so it returns no links; Claude and ChatGPT do.',
+    srcNoteOwn: 'From the links in your check answers. Gemini names its sources only with Google Search, which needs a key with a billing account; Claude and ChatGPT always do.',
 
     // ----- website -----
     webTitle: 'Website audit',
@@ -599,7 +599,7 @@ window.makeStrings = (b) => {
         open: 'Open site',
       },
       noLinks: { title: 'No links in the answers yet', btn: 'Connect Claude or ChatGPT',
-        gemini: 'Gemini answers here without Google Search, so its answers carry no links. Claude and ChatGPT search the web and name the pages they read: those become your list of sites to be on.',
+        gemini: 'Your Gemini key has no billing account, so Gemini answered without Google Search and without links. With billing on the key, or with Claude or ChatGPT, the pages they read show up here: your list of sites to be on.',
         other: 'The assistants answered without linking pages. Sources show up as soon as an answer links one.' },
       noChecks: { title: 'No check yet', btn: 'Go to Checks', dev: 'For developers: load script results',
         sources: 'Sources come from the links in the answers. Run your first check to see them.',
@@ -929,7 +929,7 @@ window.makeStrings = (b) => {
       study: 'Eigene Daten veröffentlichen', watch: 'Beobachten', paper: 'Gemeinsam publizieren', profile: 'Mitgliedsprofil anlegen',
     },
     srcNote: 'Demo-Daten. Bei echten Prüfungen entsteht die Liste aus den Links in den Antworten.',
-    srcNoteOwn: 'Aus den Links in den Antworten Ihrer Prüfungen. Gemini antwortet hier ohne Google-Suche und liefert deshalb keine Links, Claude und ChatGPT schon.',
+    srcNoteOwn: 'Aus den Links in den Antworten Ihrer Prüfungen. Gemini nennt Quellen nur mit Google-Suche, und die braucht einen Schlüssel mit Abrechnungskonto; Claude und ChatGPT nennen sie immer.',
 
     // ----- Website -----
     webTitle: 'Website-Audit',
@@ -1407,7 +1407,7 @@ window.makeStrings = (b) => {
         open: 'Website öffnen',
       },
       noLinks: { title: 'Noch keine Links in den Antworten', btn: 'Claude oder ChatGPT verbinden',
-        gemini: 'Gemini antwortet hier ohne Google-Suche, seine Antworten enthalten deshalb keine Links. Claude und ChatGPT suchen im Netz und nennen die Seiten, die sie lesen: daraus wird Ihre Liste der Seiten, auf denen Sie stehen sollten.',
+        gemini: 'Ihr Gemini-Schlüssel hat kein Abrechnungskonto, deshalb hat Gemini ohne Google-Suche und ohne Links geantwortet. Mit Abrechnung am Schlüssel oder mit Claude oder ChatGPT erscheinen hier die Seiten, die sie lesen: Ihre Liste der Seiten, auf denen Sie stehen sollten.',
         other: 'Die Assistenten haben geantwortet, ohne Seiten zu verlinken. Quellen erscheinen, sobald eine Antwort eine Seite verlinkt.' },
       noChecks: { title: 'Noch keine Prüfung', btn: 'Zu den Prüfungen', dev: 'Für Entwickler: Skript-Ergebnisse laden',
         sources: 'Die Quellen stammen aus den Links in den Antworten. Nach der ersten Prüfung stehen sie hier.',
