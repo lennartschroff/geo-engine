@@ -571,3 +571,15 @@ def test_the_setup_guide_loads_a_backup_from_another_browser(browser, base_url, 
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_a_first_visit_follows_the_browser_language(browser, base_url):
+    """Before a visitor picks a language, a German browser gets German, any other English."""
+    for locale, button in (("de-DE", "Meine Firma prüfen"), ("fr-FR", "Check my company")):
+        ctx = browser.new_context(locale=locale)
+        page = ctx.new_page()
+        try:
+            page.goto(base_url)
+            page.get_by_role("button", name=button).wait_for()
+        finally:
+            ctx.close()
