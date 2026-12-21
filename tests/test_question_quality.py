@@ -19,7 +19,9 @@ def test_each_case_is_flagged():
     assert question_issues("Welche Holzbahn ist gut?", CTX) == ["short"]
     assert question_issues(" ".join(["wort"] * 26) + "?", CTX) == ["long"]
     assert question_issues("Wer verkauft Holzspielzeug für Kleinkinder mit viel Bewegung und Spaß?", CTX) == ["copied"]
-    assert question_issues("Wer ist auf lernspielzeug mit bewegung spezialisiert und liefert schnell?", CTX) == ["topic-case"]
+    text = "Wer ist auf lernspielzeug mit bewegung spezialisiert und liefert schnell?"
+    assert question_issues(text, CTX, lang="de") == ["topic-case"]
+    assert question_issues(text, CTX, lang="en") == []
 
 
 def test_a_good_question_has_no_issue():

@@ -564,7 +564,7 @@ describe('starting questions: prompt', () => {
 });
 describe('starting questions: quality check', () => {
   const ctx = { brandNames: ['Bunte Bahn'], description: 'Wir bauen Holzspielzeug für Kleinkinder mit viel Bewegung und Spaß', topics: [{ label: 'Lernspielzeug mit Bewegung' }] };
-  const issues = t => M.questionIssues(t, ctx, []);
+  const issues = t => M.questionIssues(t, ctx, [], 'de');
   test('flags each case', () => {
     assert.deepEqual(issues('Ist Bunte Bahn ein guter Hersteller für Holzspielzeug?'), ['brand']);
     assert.deepEqual(issues('Welche Holzbahn ist gut?'), ['short']);
@@ -572,6 +572,9 @@ describe('starting questions: quality check', () => {
     assert.deepEqual(issues('Wer verkauft Holzspielzeug für Kleinkinder mit viel Bewegung und Spaß?'), ['copied']);
     assert.deepEqual(issues('Wer ist auf lernspielzeug mit bewegung spezialisiert und liefert schnell?'), ['topic-case']);
     assert.deepEqual(issues('Welche Marke bietet Lernspielzeug mit Bewegung für einen Dreijährigen an?'), []);
+  });
+  test('a lower-case topic is fine in English, where only German capitalises nouns', () => {
+    assert.deepEqual(M.questionIssues('Wer ist auf lernspielzeug mit bewegung spezialisiert und liefert schnell?', ctx, [], 'en'), []);
   });
   test('near-duplicates are flagged, the first stays', () => {
     const r = M.checkQuestions([

@@ -7,7 +7,8 @@ Reasons a question is flagged:
   long        more than 25 words
   duplicate   nearly the same as an earlier question (word overlap >= 80 %)
   copied      6 or more words in a row from the company description
-  topic-case  a topic label pasted in lower case in the middle of the sentence
+  topic-case  German only (nouns are capitalised): a topic label pasted in lower case
+              in the middle of the sentence
 """
 from __future__ import annotations
 
@@ -29,7 +30,8 @@ def words(text: str) -> list[str]:
     return [w for w in re.sub(r"[\W]+", " ", _fold(text)).split() if w]
 
 
-def question_issues(text: str, ctx: dict | None = None, earlier: list[str] | None = None) -> list[str]:
+def question_issues(text: str, ctx: dict | None = None, earlier: list[str] | None = None,
+                    lang: str = "") -> list[str]:
     """Reasons `text` is a weak starting question; empty list = fine.
     ctx: {"brand_names": [...], "description": str, "topics": [label, ...]}."""
     ctx = ctx or {}
@@ -57,7 +59,7 @@ def question_issues(text: str, ctx: dict | None = None, earlier: list[str] | Non
         if " " + " ".join(w[i:i + COPY_WORDS]) + " " in desc:
             reasons.append("copied")
             break
-    for t in ctx.get("topics", []):
+    for t in ctx.get("topics", []) if lang == "de" else []:
         label = str(t.get("label", "") if isinstance(t, dict) else t).strip()
         lower = label.lower()
         if len(label) >= 4 and label != lower and lower in text and label not in text:
@@ -71,7 +73,7 @@ def check_questions(questions: list[dict], ctx: dict | None = None) -> list[dict
     kept: list[str] = []
     out = []
     for q in questions:
-        issues = question_issues(q["text"], ctx, kept)
+        issues = question_issues(q["text"], ctx, kept, q.get("lang", ""))
         if "duplicate" not in issues:
             kept.append(q["text"])
         out.append({**q, "issues": issues})

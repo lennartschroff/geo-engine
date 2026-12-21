@@ -679,10 +679,11 @@
   // Mirror of scripts/question_quality.py: change both together.
   // Reasons: brand (names the company), short (< 5 words), long (> 25 words),
   // duplicate (nearly the same as an earlier question), copied (6 or more
-  // words in a row from the company description), topic-case (a topic label
-  // pasted in lower case in the middle of the sentence).
+  // words in a row from the company description), topic-case (German only,
+  // where nouns are capitalised: a topic label pasted in lower case in the
+  // middle of the sentence).
   const words = s => normalize(s).split(' ').filter(Boolean);
-  function questionIssues(text, ctx, earlier) {
+  function questionIssues(text, ctx, earlier, lang) {
     const c = ctx || {};
     const reasons = [];
     const w = words(text);
@@ -701,7 +702,7 @@
     for (let i = 0; i + 6 <= w.length; i++) {
       if (desc.includes(' ' + w.slice(i, i + 6).join(' ') + ' ')) { reasons.push('copied'); break; }
     }
-    if ((c.topics || []).some(t => {
+    if (lang === 'de' && (c.topics || []).some(t => {
       const label = String(t.label || t || '').trim();
       const lower = label.toLowerCase();
       return label.length >= 4 && label !== lower && String(text).includes(lower) && !String(text).includes(label);
@@ -713,7 +714,7 @@
   function checkQuestions(questions, ctx) {
     const kept = [];
     return (questions || []).map(q => {
-      const issues = questionIssues(q.text, ctx, kept);
+      const issues = questionIssues(q.text, ctx, kept, q.lang);
       if (!issues.includes('duplicate')) kept.push(q.text);
       return Object.assign({}, q, { issues });
     });

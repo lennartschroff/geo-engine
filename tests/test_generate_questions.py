@@ -63,7 +63,8 @@ class TestStarterQuestions:
 
     def test_topic_is_never_lower_cased_into_a_sentence(self):
         from generate_questions import starter_questions
-        cats = [{"id": "toy", "label_en": "Wooden Toys", "label_de": "Lernspielzeug", "keywords": ["lernspielzeug mit bewegung"]}]
+        cats = [{"id": "toy", "label_en": "Wooden Toys", "label_de": "Lernspielzeug",
+                 "keywords": ["lernspielzeug mit bewegung"]}]
         for ct in (None, "consumer"):
             for q in starter_questions(cats, "both", 12, company_type=ct):
                 assert "mit bewegung" not in q["text"]
@@ -71,4 +72,5 @@ class TestStarterQuestions:
 
     def test_default_templates_unchanged_for_b2b(self):
         from generate_questions import starter_questions
-        assert any("small business" in q["text"] or "kleine" in q["text"] for q in starter_questions(self.CATS, "both", 12))
+        texts = [q["text"] for q in starter_questions(self.CATS, "both", 12)]
+        assert any("small business" in t or "kleine" in t for t in texts)

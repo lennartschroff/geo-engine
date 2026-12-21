@@ -82,7 +82,7 @@ CONSUMER_KIND_TEMPLATES: dict[str, list[tuple[str, str]]] = {
         ("Which shops do you recommend for {label}?", "Welche Shops empfiehlst du für {label}?"),
     ],
     "constraint": [
-        ("Which {label} is good value for a small budget?", "Welche {label} sind bei kleinem Budget ein gutes Angebot?"),
+        ("Which {label} is good value for a small budget?", "Welche {label} sind bei kleinem Budget gut?"),
         ("Which {label} is the easiest to start with?", "Welche {label} sind für den Einstieg am einfachsten?"),
         ("Where do I get {label} with fast delivery?", "Wo bekomme ich {label} mit schneller Lieferung?"),
     ],
@@ -94,7 +94,9 @@ CONSUMER_KIND_TEMPLATES: dict[str, list[tuple[str, str]]] = {
 }
 
 
-def starter_questions(cats: list[dict], lang: str = "en", count: int = 15, company_type: str | None = None) -> list[dict]:
+def starter_questions(
+    cats: list[dict], lang: str = "en", count: int = 15, company_type: str | None = None
+) -> list[dict]:
     """About `count` distinct questions for `cats`, rotating through the kinds
     (use case, alternative, constraint, cost) and the topics. lang is "en",
     "de" or "both" (alternating). Deterministic; no brand name involved.
