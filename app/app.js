@@ -3034,12 +3034,13 @@
     }
     function companySwitch() {
       const parked = parkedList();
-      if (!parked.length) return '';
+      if (!parked.length && !own) return '';  // demo without a company of one's own: the demo switch is enough
       const C = L().ui.companies;
       const cur = own ? [{ id: '', name: own.brand.short || own.brand.name }] : [];
-      return '<label for="co-switch" class="sr">' + esc(C.switchLabel) + '</label><select id="co-switch" class="co-switch" ' + attr('change', e => { if (e.target.value === '+') addCompany(); else if (e.target.value) switchCompany(e.target.value); }) + '>' +
+      return '<label for="co-switch" class="sr">' + esc(C.switchLabel) + '</label><select id="co-switch" class="co-switch" ' + attr('change', e => { if (e.target.value === '+') addCompany(); else if (e.target.value === 'load') { e.target.value = ''; const f = document.getElementById('co-load-side'); if (f) f.click(); } else if (e.target.value) switchCompany(e.target.value); }) + '>' +
         cur.concat(parked).map(x => '<option value="' + esc(x.id) + '"' + (x.id === '' && mode === 'own' ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') +
-        '<option value="+">+ ' + esc(C.add) + '</option></select>';
+        '<option value="+">+ ' + esc(C.add) + '</option><option value="load">' + esc(C.load) + '</option></select>' +
+        '<input id="co-load-side" type="file" accept="application/json,.json" class="sr" tabindex="-1" aria-hidden="true" ' + attr('change', loadBackup) + '>';
     }
     function themeClick() { const t = toggleTheme(); render(); toast(L().ui.toastTheme(t)); }
     // The menu button opens the sidebar as a drawer on small screens and
