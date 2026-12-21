@@ -541,6 +541,10 @@ def main() -> int:
         missing = [e for e in engines if not os.environ.get(API_KEY_ENV[e])]
         if missing:
             print(f"[skipping {missing}: no API key set ({', '.join(API_KEY_ENV[e] for e in missing)})]")
+            if os.environ.get("GITHUB_ACTIONS") == "true":  # a line in the log is easy to miss
+                print(f"::warning::No API key for {', '.join(missing)}: this check runs without "
+                      f"{'it' if len(missing) == 1 else 'them'}. Add {', '.join(API_KEY_ENV[e] for e in missing)} "
+                      "under Settings -> Secrets and variables -> Actions (exactly these names).")
             engines = [e for e in engines if e not in missing]
         if not engines:
             return _fail(f"No engines left to run: none of the enabled engines has an API key "
