@@ -94,3 +94,43 @@ def test_prompt_and_app_share_the_rules():
                    "recommendation of providers or products", "5 to 25 words", "What its website says",
                    "Seasonal occasions: add 2 to 4 questions"):
         assert phrase in js and phrase in py
+
+
+def _with_type(target, company_type):
+    brand = json.loads((target / "brand.json").read_text())
+    brand["company_type"] = company_type
+    (target / "brand.json").write_text(json.dumps(brand))
+
+
+def test_occasions_fit_the_company_type():
+    occ = sq.load_occasions()
+    consumer = {o["id"] for o in sq.occasions_for(occ, "consumer")}
+    business = {o["id"] for o in sq.occasions_for(occ, "small")}
+    assert "christmas" in consumer and "budget_planning" not in consumer
+    assert "budget_planning" in business and "christmas" not in business
+    assert sq.occasions_for(occ, "consumer", "de")[0]["label"] == "Weihnachten"
+
+
+def test_dry_run_prompt_lists_the_occasions_that_fit(target, capsys):
+    _with_type(target, "consumer")
+    assert sq.main(["--target", str(target), "--dry-run"], engine_call=boom, crawl=boom) == 0
+    out = capsys.readouterr().out
+    assert "- christmas: Christmas" in out and "budget_planning" not in out
+
+
+def test_seasonal_questions_are_saved_with_their_season(target, monkeypatch):
+    _with_type(target, "consumer")
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+
+    def fake(prompt, engine):
+        return json.dumps({"questions": [
+            {"text": "Which wooden toys make a good Christmas gift for a four-year-old?", "topic": "Wooden toys",
+             "stage": "discover", "season": "christmas"},
+            {"text": "Which wooden toys make a good gift for a toddler that lasts?", "topic": "Wooden toys",
+             "stage": "decide", "season": "made_up"},
+        ]})
+
+    assert sq.main(["--target", str(target), "--yes"], engine_call=fake, crawl=lambda b: []) == 0
+    qs = json.loads((target / "questions.json").read_text())
+    assert qs[0]["season"] == {"occasion": "christmas"}
+    assert "season" not in qs[1]  # an unknown occasion is dropped: asked all year

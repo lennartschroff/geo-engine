@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from question_quality import check_questions  # noqa: E402
 
 from monitoring.cost_estimate import estimate_cost  # noqa: E402
+from monitoring.seasons import load_occasions  # noqa: E402
 
 STAGES = ["discover", "compare", "decide"]
 LANG_NAMES = {"de": "German", "en": "English", "fr": "French", "es": "Spanish", "it": "Italian", "nl": "Dutch"}
@@ -101,6 +102,14 @@ def questions_prompt(company: dict, persona: dict, topics: list[str], competitor
         '"persona" is the person\'s id, "topic" one of the topics above.',
     ]
     return "\n".join(x for x in lines if x)
+
+
+def occasions_for(occasions: list[dict], company_type: str | None, lang: str = "en") -> list[dict]:
+    """Mirror of occasionsFor in app/monitor.js: {id, label} of the occasions that can fit this kind of
+    company (private buyers: consumer ones; every other type: business ones)."""
+    fit = "consumer" if company_type == "consumer" else "b2b"
+    return [{"id": o["id"], "label": (o.get("label") or {}).get(lang) or (o.get("label") or {}).get("en") or o["id"]}
+            for o in occasions if fit in (o.get("fits") or [])]
 
 
 def parse_questions(text: str) -> list[dict] | None:
@@ -207,6 +216,7 @@ def main(argv: list[str] | None = None, engine_call=call_engine, crawl=crawl_pag
         print(f"No brand.json in {target}.", file=sys.stderr)
         return 1
     company, topics, comps, brand_names = load_target(target, args)
+    brand_type = read_json(target / "brand.json", {}).get("company_type")
     if not company["offer"]:
         print("Say what the company offers: --offer \"...\" (or add categories.json).", file=sys.stderr)
         return 1
@@ -216,7 +226,9 @@ def main(argv: list[str] | None = None, engine_call=call_engine, crawl=crawl_pag
         print(f"Reading up to {MAX_PAGES} pages of {company['website']} (free) ...")
         site = site_digest(crawl(company["website"]))
     persona = {"id": "p1", "name": args.persona, "lang": args.lang}
-    prompt = questions_prompt(company, persona, topics, comps, site)
+    all_occasions = load_occasions()
+    occasions = occasions_for(all_occasions, brand_type, "en")
+    prompt = questions_prompt(company, persona, topics, comps, site, occasions)
 
     engine = pick_engine() or "gemini"
     usd = estimate_usd(engine)
@@ -247,9 +259,13 @@ def main(argv: list[str] | None = None, engine_call=call_engine, crawl=crawl_pag
     cat_ids = {(c.get("label_en") or c.get("label_de")): c["id"] for c in read_json(target / "categories.json", [])}
     old = read_json(out, [])
     n = next_id(old)
+    known_seasons = {o["id"] for o in occasions}
     for q in good:
         cat = cat_ids.get(q["topic"]) or next(iter(cat_ids.values()), "general")
-        old.append({"id": f"q{n}", "nr": n, "text": q["text"], "categories": [cat], "key": False, "schedule": "manual"})
+        item = {"id": f"q{n}", "nr": n, "text": q["text"], "categories": [cat], "key": False, "schedule": "manual"}
+        if q.get("season") in known_seasons:
+            item["season"] = {"occasion": q["season"]}  # asked only inside its window (monitoring/seasons.py)
+        old.append(item)
         n += 1
     out.write_text(json.dumps(old, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"Wrote {len(good)} question(s) to {out} ({len(checked) - len(good)} left out).")
