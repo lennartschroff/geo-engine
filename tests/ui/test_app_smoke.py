@@ -195,6 +195,23 @@ def test_write_ticks_blocks_and_counts_them(browser, base_url):
         ctx.close()
 
 
+def test_write_shows_todays_answers_as_a_fold_that_says_what_is_inside(browser, base_url):
+    """Closed, the panel says how many answers it holds; open, a named brand gets "Also names", not "instead"."""
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(7).click()  # Write
+        assert "3 answers" in page.locator(".today summary").inner_text()
+        page.locator(".today summary").click()
+        items = page.locator(".today-item")
+        for i in range(items.count()):
+            text = items.nth(i).inner_text()
+            assert ("Also names" in text) == ("names Contoso" in text and "doesn't name" not in text)
+            assert "…." not in text
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
 def test_explain_mode_explains_on_hover_and_turns_off(browser, base_url):
     ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
     try:
