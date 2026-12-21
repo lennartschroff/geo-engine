@@ -634,10 +634,14 @@
     }
     return out.trim();
   }
-  // opts: { site: text from siteDigest, occasions: [{ id, label, season }] }
+  // opts: { site: text from siteDigest, occasions: [{ id, label, season }], shown }
+  // shown: the language the app is read in (a plain string is taken as `shown`); a question in another
+  // language also gets "tr", the same question in that language, so the list reads in one language
+  // (the asked text stays the one checked).
   function questionsPrompt(c, personas, topics, competitors, opts) {
     const where = c.where ? ' in ' + c.where : '';
-    const o = opts || {};
+    const o = typeof opts === 'string' ? { shown: opts } : (opts || {});
+    const shown = o.shown || '';
     const site = o.site ? String(o.site).slice(0, 2000) : '';
     const occ = (o.occasions || []).filter(x => x && x.label);
     return [
@@ -654,8 +658,9 @@
       'Prefer questions whose natural answer is a recommendation of providers or products. A question that no answer names any company for shows nothing, so avoid pure definitions and how-to questions. Easy "who is the best provider of ..." questions are answered with the market leader anyway: at most one per person. Add a concrete problem or use case, and a question with a constraint that matters to them (budget, company size, industry, region, language).',
       occ.length ? 'Seasonal occasions: add 2 to 4 questions in total for those of the following that fit the offer, and set "season" to the id. Skip occasions that do not fit.\n' + occ.map(x => '- ' + x.id + ': ' + x.label).join('\n') : '',
       'Reply with JSON only, no other text, in this shape:',
-      '{"questions":[{"text":"...","persona":"p1","topic":"...","stage":"discover|compare|decide"' + (occ.length ? ',"season":"<occasion id, only for seasonal questions>"' : '') + '}]}',
+      '{"questions":[{"text":"...","persona":"p1","topic":"...","stage":"discover|compare|decide"' + (shown ? ',"tr":"..."' : '') + (occ.length ? ',"season":"<occasion id, only for seasonal questions>"' : '') + '}]}',
       '"persona" is the person\'s id, "topic" one of the topics above.',
+      shown ? '"tr": only for a question not written in ' + langName(shown) + ': the same question in ' + langName(shown) + ', for display. Leave it out otherwise.' : '',
     ].filter(Boolean).join('\n');
   }
   function parseQuestions(text, personas) {
@@ -670,6 +675,8 @@
       if (STAGES.includes(stage)) q.stage = stage;
       const season = str(x && x.season, 40);
       if (season) q.season = season;
+      const tr = str(x && x.tr);
+      if (tr.length >= 8 && normalize(tr) !== normalize(q.text)) q.tr = tr;
       return q;
     }).filter(x => x.text.length >= 8 && !seen.has(normalize(x.text)) && seen.add(normalize(x.text))).slice(0, 25);
     return questions.length ? questions : null;

@@ -363,6 +363,7 @@ window.makeStrings = (b) => {
       kpiBestNone: 'No assistant names ' + b + ' yet',
       shareOf: (n, k) => n + ' of ' + k + ' answers name you',
       editBlock: 'Edit block', saveBlock: 'Save', cancel: 'Cancel',
+      asked: { as: (lang, t) => 'Asked in ' + lang + ': “' + t + '”', in: lang => 'asked in ' + lang, langs: { de: 'German', en: 'English', fr: 'French', es: 'Spanish', it: 'Italian', nl: 'Dutch', pl: 'Polish' } },
       companies: {
         title: 'Companies', active: 'open', open: 'Open', add: 'Add company',
         save: 'Save backup', load: 'Load backup',
@@ -1156,6 +1157,7 @@ window.makeStrings = (b) => {
       kpiBestNone: 'Noch kein Assistent nennt ' + b,
       shareOf: (n, k) => n + ' von ' + k + ' Antworten nennen Sie',
       editBlock: 'Baustein bearbeiten', saveBlock: 'Speichern', cancel: 'Abbrechen',
+      asked: { as: (lang, t) => 'Gestellt auf ' + lang + ': „' + t + '“', in: lang => 'auf ' + lang + ' gestellt', langs: { de: 'Deutsch', en: 'Englisch', fr: 'Französisch', es: 'Spanisch', it: 'Italienisch', nl: 'Niederländisch', pl: 'Polnisch' } },
       companies: {
         title: 'Firmen', active: 'geöffnet', open: 'Öffnen', add: 'Firma hinzufügen',
         save: 'Sicherung speichern', load: 'Sicherung laden',

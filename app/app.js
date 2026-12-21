@@ -410,7 +410,7 @@
       OB.topics = (own.categories || []).map(c => ({ label: c.label_en, keywords: c.keywords || [] }));
       OB.comps = (own.competitors || []).slice();
       const catName = id => { const c = (own.categories || []).find(x => x.id === id); return c ? c.label_en : ''; };
-      OB.sugg = { questions: (own.questions || []).map(q => ({ text: q.text, topic: catName((q.categories || [])[0]), persona: q.persona || OB.personas[0].id, lang: q.lang || OB.personas[0].lang })) };
+      OB.sugg = { questions: (own.questions || []).map(q => ({ text: q.text, topic: catName((q.categories || [])[0]), persona: q.persona || OB.personas[0].id, lang: q.lang || OB.personas[0].lang, ...(q.tr ? { tr: q.tr } : {}) })) };
       OB.picked = OB.sugg.questions.map(() => true);
       OB.qFor = personaSig();
     }
@@ -524,7 +524,7 @@
     try {
       // What the website check found, when it ran before: page names (a first look; the check keeps no page text).
       const site = MONITOR.siteDigest(((own && own.pages) || []).map(pg => ({ title: pg.en || pg.path })));
-      const r = await aiCall(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), MONITOR.questionsPrompt(company(), ps, OB.topics, OB.comps, { site }), KEYS[id]);
+      const r = await aiCall(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), MONITOR.questionsPrompt(company(), ps, OB.topics, OB.comps, { site, shown: uiLang() }), KEYS[id]);
       qs = MONITOR.parseQuestions(r.answer_text, ps);
     } catch (e) { /* falls back to simple questions below */ }
     if (!OB || token !== OB.token) return;
@@ -574,7 +574,7 @@
       let id = oldIds[qKey(q.text)];
       if (!id || takenIds.has(id)) id = 'q' + (++nextNr);
       takenIds.add(id);
-      return { id, nr: i + 1, text: q.text, categories: [catFor(q.topic)], key: true, schedule: 'weekly', persona: q.persona || null, lang: q.lang || '' };
+      return { id, nr: i + 1, text: q.text, categories: [catFor(q.topic)], key: true, schedule: 'weekly', persona: q.persona || null, lang: q.lang || '', ...(q.tr ? { tr: q.tr } : {}) };
     });
     const personas = activePersonas().map(p => ({ id: p.id, name: p.name.trim(), who: p.who || '', lang: p.lang }));
     const domain = c.website.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase();
@@ -902,7 +902,7 @@
     RUN_ROWS.forEach(r => { if (r.variant) return; const k = r.question_id + '|' + r.engine; if (!LATEST_ROW[k] || r.timestamp > LATEST_ROW[k].timestamp) LATEST_ROW[k] = r; });
     const QUESTIONS = D.questions.map(q => {
       const res = D.demo.results[q.id];
-      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, group: q.group || '', persona: q.persona || null, lang: q.lang || '', comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
+      return { id: q.id, text: q.text, tags: q.categories, key: q.key, about: !!q.about_brand, custom: !!q.custom, group: q.group || '', persona: q.persona || null, lang: q.lang || '', tr: q.tr || '', comp: res ? res.competitor : null, share: res && res.share ? res.share : null, r: res ? CORE.parseResult(res.r) : null };
     });
     const BASE_BLOCKS = D.blocks.map(b => ({ id: b.id, type: b.type, tags: b.categories, de: b.text_de, en: b.text_en, source: b.source, placeholder: b.placeholder }));
     // Like allQ() for questions: content blocks added in-browser (no terminal, no
@@ -988,6 +988,16 @@
     const blockText = b => state.lang === 'de' ? b.de : b.en;
     // Questions added in the browser that an export already brought back
     // (same id) are listed once.
+    // A question asked in another language than the app is read in: shown in the app's language when a
+    // translation exists, with the question really asked beneath it; without one, the asked text and its language.
+    const otherLang = q => !!(q && q.lang && q.lang !== state.lang);
+    const qShown = q => otherLang(q) && q.tr ? q.tr : q.text;
+    const qAsked = q => {
+      if (!otherLang(q)) return '';
+      const A = L().ui.asked;
+      return '<span class="asked" ' + (q.tr ? 'lang="' + esc(q.lang) + '"' : '') + '>' + esc(q.tr ? A.as(A.langs[q.lang] || q.lang, q.text) : A.in(A.langs[q.lang] || q.lang)) + '</span>';
+    };
+    const qTip = q => otherLang(q) ? (q.tr ? q.tr + ' · ' : '') + L().ui.asked.as(L().ui.asked.langs[q.lang] || q.lang, q.text) : q.text;
     const allQ = () => QUESTIONS.concat(state.custom.filter(c => !QUESTIONS.some(q => q.id === c.id)));
     // Questions the last saved or exported run list contains start switched on.
     const SAVED_RUN = mode === 'own' && own && Array.isArray(own.runList) ? new Set(own.runList) : null;
@@ -1155,7 +1165,7 @@
           CH.stackBar([{ value: x.c.cited, color: 'var(--st-cited)', label: l.dot.cited }, { value: x.c.mentioned, color: 'var(--st-mentioned)', label: l.dot.mentioned }, { value: x.c.absent, color: 'var(--st-absent)', label: l.dot.absent }, { value: x.c.other, color: 'var(--st-none)', label: l.dot.notrun }]) + '</div>').join('') +
         '<div class="legend">' + ['cited', 'mentioned', 'absent'].map(k => '<span><span class="swatch" style="background:var(--st-' + k + ')"></span>' + esc(l.dot[k]) + '</span>').join('') + '</div></div></div>';
 
-      const heatRows = keyQs.map(q => '<button class="heat-q" data-tt="' + esc(q.text) + '" ' + click(() => openQuestion(q.id)) + '>' + esc(q.text) + '</button>' +
+      const heatRows = keyQs.map(q => '<button class="heat-q" data-tt="' + esc(qTip(q)) + '" ' + click(() => openQuestion(q.id)) + '>' + esc(qShown(q)) + '</button>' +
         ENGINES.map(e => { const st = status(q, e.id); return '<button class="heat-cell ' + st.k + '" aria-label="' + esc(e.name + ': ' + l.dot[st.k] + ' – ' + q.text) + '" data-tt="' + esc(l.ui.heatTip(q.text, e.name, l.dot[st.k] + (st.p ? ' · ' + l.ui.position + ' ' + st.p : ''))) + '" ' + click(() => openQuestion(q.id)) + '>' + (st.p ? st.p : st.k === 'absent' ? '–' : '') + '</button>'; }).join('')).join('');
       const heat = '<div class="panel"><div class="panel-h"><div><h2 data-x="heat">' + esc(l.ui.heatTitle) + '</h2><span class="sub">' + esc(l.ui.heatSub) + '</span></div>' +
         '<button class="link" ' + click(() => set({ tab: 'questions' })) + '>' + esc(l.tabs.questions) + ic('arrow', 14) + '</button></div>' +
@@ -1167,7 +1177,7 @@
       const nba = '<div class="panel"><div class="panel-h"><div><h2 data-x="nba">' + esc(l.ui.nbaTitle) + '</h2><span class="sub">' + esc(l.ui.nbaSub) + '</span></div>' +
         (allGaps.length > gaps.length ? '<button class="link" ' + click(() => set({ tab: 'questions', onlyGaps: true })) + '>' + esc(l.ui.nbaAll(allGaps.length)) + ic('arrow', 14) + '</button>' : '') + '</div>' +
         '<div class="nba">' + (gaps.length ? gaps.map((q, n) => '<div class="nba-item"><span class="nba-n">' + (n + 1) + '</span>' +
-          '<div class="t"><button class="link" style="color:var(--fg);text-align:left;min-height:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%" ' + click(() => openQuestion(q.id)) + '>' + esc(q.text) + '</button>' +
+          '<div class="t"><button class="link" style="color:var(--fg);text-align:left;min-height:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%" ' + click(() => openQuestion(q.id)) + '>' + esc(qShown(q)) + '</button>' +
           '<span class="small muted">' + esc((q.key ? l.keyQ + ' · ' : '') + catLabels(q.tags)) + '</span></div>' +
           '<span class="small warn" style="white-space:nowrap">' + esc(l.missingShort(absentCount(q), answeredCount(q))) + '</span>' +
           '<button class="btn sm outline" ' + click(() => openDraft(q.id)) + '>' + esc(l.close) + '</button></div>').join('')
@@ -1241,7 +1251,7 @@
         (P.length ? '<section><h2>' + esc(R.hPersona) + '</h2><table><thead><tr><th>' + esc(R.colGroup) + '</th><th>' + esc(R.colNamed) + '</th></tr></thead><tbody>' +
           P.map(p => '<tr><td>' + esc(p.name || l.ui.insNoPersona) + '</td><td>' + esc(l.ui.insOf(p.named, p.asked)) + '</td></tr>').join('') + '</tbody></table></section>' : '') +
         '<section><h2>' + esc(R.hQuestions) + '</h2><table class="rp-q"><thead><tr><th>' + esc(R.colQuestion) + '</th>' + ran.map(e => '<th>' + esc(e.name) + '</th>').join('') + '<th>' + esc(R.colComp) + '</th></tr></thead><tbody>' +
-          qs.map(q => '<tr><td>' + esc(q.text) + (q.persona && personaName(q.persona) ? '<span class="rp-sub">' + esc(personaName(q.persona)) + '</span>' : '') + '</td>' + ran.map(e => cell(q, e)).join('') + '<td>' + esc(q.comp || '') + '</td></tr>').join('') + '</tbody></table></section>' +
+          qs.map(q => '<tr><td>' + esc(qShown(q)) + qAsked(q) + (q.persona && personaName(q.persona) ? '<span class="rp-sub">' + esc(personaName(q.persona)) + '</span>' : '') + '</td>' + ran.map(e => cell(q, e)).join('') + '<td>' + esc(q.comp || '') + '</td></tr>').join('') + '</tbody></table></section>' +
         (INS.sources.length ? '<section><h2>' + esc(R.hSources) + '</h2><table><thead><tr><th>' + esc(R.colSource) + '</th><th>' + esc(R.colAnswers) + '</th></tr></thead><tbody>' +
           INS.sources.slice(0, 8).map(x => '<tr><td>' + esc(x.domain) + '</td><td>' + x.answers + '</td></tr>').join('') + '</tbody></table></section>' : '') +
         '<section><h2>' + esc(R.hMethod) + '</h2><p class="rp-small">' + esc(R.method) + '</p>' + methodTable(R, day) + '</section></article></div>';
@@ -1383,7 +1393,7 @@
       const S = INS.site;
       const site = S.cited && S.questions.length ? '<div class="panel"><div class="panel-h"><div><h2 data-x="site">' + esc(U.insSiteTitle) + '</h2><span class="sub">' + esc(U.insSiteSub) + '</span></div></div>' +
         '<div class="panel-b" style="display:flex;flex-direction:column;gap:10px"><p class="s14" style="margin:0">' + esc(U.insSiteText(BRAND.domain, S.cited, S.named, BRAND.short)) + '</p>' +
-        '<div style="display:flex;flex-direction:column;gap:2px">' + S.questions.slice(0, 4).map(id => { const q = allQ().find(x => x.id === id); return q ? '<button class="link s13" style="text-align:left" ' + click(() => openQuestion(id)) + '>' + esc(q.text) + '</button>' : ''; }).join('') + '</div></div></div>' : '';
+        '<div style="display:flex;flex-direction:column;gap:2px">' + S.questions.slice(0, 4).map(id => { const q = allQ().find(x => x.id === id); return q ? '<button class="link s13" style="text-align:left" ' + click(() => openQuestion(id)) + '>' + esc(qShown(q)) + '</button>' : ''; }).join('') + '</div></div></div>' : '';
       const missed = mode === 'own' && INS.missed.length ? '<div class="panel"><div class="panel-h"><div><h2 data-x="missed">' + esc(U.insMissedTitle) + '</h2><span class="sub">' + esc(U.insMissedSub) + '</span></div></div><div>' +
         INS.missed.slice(0, 5).map(c => '<div class="row ins-row" style="cursor:default"><span class="ins-name"><b>' + esc(c.name) + '</b><span class="small muted">' + esc(U.insMissedIn(c.answers)) + '</span></span><span></span>' +
           '<button class="btn sm plain" ' + click(() => addCompetitor(c.name)) + '>+ ' + esc(U.insAdd) + '</button></div>').join('') + '</div></div>' : '';
@@ -1434,7 +1444,7 @@
         const sel = n === state.qSel || q.id === state.drawerQ;
         return '<div class="row qgrid qrow' + (sel ? ' sel' : '') + '" ' + click(e => { if (!e.target.closest('input, button')) { state.qSel = n; openQuestion(q.id); } }) + '>' +
           '<input type="checkbox"' + (act ? ' checked' : '') + ' aria-label="' + esc((act ? l.ariaOff : l.ariaOn) + q.text) + '" ' + attr('change', () => toggleActive(q)) + '>' +
-          '<div style="display:flex;flex-direction:column;gap:2px;min-width:0"><button class="link qt" style="color:' + (act ? 'var(--fg)' : 'var(--muted)') + ';font-weight:500;text-align:left;min-height:0;display:block" ' + click(() => { state.qSel = n; openQuestion(q.id); }) + '>' + esc(q.text) + '</button>' +
+          '<div style="display:flex;flex-direction:column;gap:2px;min-width:0"><button class="link qt" style="color:' + (act ? 'var(--fg)' : 'var(--muted)') + ';font-weight:500;text-align:left;min-height:0;display:block" ' + click(() => { state.qSel = n; openQuestion(q.id); }) + '>' + esc(qShown(q)) + '</button>' + qAsked(q) +
           '<span class="small muted">' + esc(meta) + (groupOf(q) ? ' ' : '') + '</span>' + (groupOf(q) ? '<span style="align-self:flex-start">' + proofGroupBadge(q) + '</span>' : '') + '</div>' +
           ENGINES.map(e => '<div>' + chip(status(q, e.id), true) + '</div>').join('') +
           '<div style="display:flex;justify-content:flex-end"><button class="btn sm ' + cls + '"' + (fn ? ' ' + click(fn) : ' disabled') + '>' + esc(label) + '</button></div></div>';
@@ -2885,7 +2895,7 @@
       const list = runListNow();
       const row = q => { const on = isActive(q); return '<div class="row" style="display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 18px;' + (on ? '' : 'opacity:.6') + '">' +
         '<input type="checkbox"' + (on ? ' checked' : '') + ' aria-label="' + esc((on ? l.ariaOff : l.ariaOn) + q.text) + '" ' + attr('change', () => toggleActive(q)) + '>' +
-        '<span>' + esc(q.text) + '</span>' +
+        '<span>' + esc(qShown(q)) + '</span>' +
         '<button class="icon" aria-label="' + esc(l.ui.answers + ': ' + q.text) + '" data-tt="' + esc(l.ui.answers) + '" ' + click(() => openQuestion(q.id)) + '>' + ic('chevron', 14) + '</button></div>'; };
       const off = allQ().filter(q => !isActive(q));
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.runs) + '</h1><p>' + esc(R.sub) + '</p></div></div>' +
@@ -3198,7 +3208,7 @@
       return '<div class="scrim' + (enter ? ' enter' : '') + '" ' + click(() => set({ drawerQ: null })) + '></div>' +
         '<aside class="drawer' + (enter ? ' enter' : '') + '" role="dialog" aria-modal="true" aria-labelledby="drawer-title">' +
         '<div class="drawer-h"><div class="t"><span class="small muted">' + esc(q.key ? l.keyQ : l.tabs.questions) + (list.length ? ' · ' + (i + 1) + ' / ' + list.length : '') + '</span>' +
-        '<h2 id="drawer-title">' + esc(q.text) + '</h2></div>' +
+        '<h2 id="drawer-title">' + esc(qShown(q)) + '</h2>' + qAsked(q) + '</div>' +
         '<div class="drawer-nav"><button class="icon-btn" aria-label="' + esc(l.ui.prevQ) + '" data-tt="' + esc(l.ui.prevQ + ' (K)') + '" ' + (i > 0 ? click(go(-1)) : 'disabled') + '>' + ic('up', 16) + '</button>' +
         '<button class="icon-btn" aria-label="' + esc(l.ui.nextQ) + '" data-tt="' + esc(l.ui.nextQ + ' (J)') + '" ' + (i < list.length - 1 ? click(go(1)) : 'disabled') + '>' + ic('down', 16) + '</button>' +
         '<button class="icon-btn" data-autofocus aria-label="' + esc(l.ui.close) + '" data-tt="' + esc(l.ui.close + ' (Esc)') + '" ' + click(() => set({ drawerQ: null })) + '>' + ic('x', 16) + '</button></div></div>' +
