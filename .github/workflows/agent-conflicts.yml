@@ -1,5 +1,5 @@
 # Conflict agent: after something lands on main, it looks at every open agent
-# pull request (branches claude/...). If one no longer merges cleanly, it
+# pull request (branches claude/..., not opened by the owner). If one no longer merges cleanly, it
 # merges main into the branch and resolves the conflict itself when both sides
 # can be kept (GitHub starts no checks while a conflict is open), then says in
 # plain German what it did. When a side would be lost, the conflict touches
@@ -43,11 +43,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
         run: |
+          # Only the agents' own pull requests: one the owner opened (from a local
+          # session) is kept up to date there. A merge pushed here would need the
+          # owner's approval before its checks run, and races the local merge.
           # GitHub works out "mergeable" a little after a push; ask until it knows.
           for i in 1 2 3 4 5 6; do
-            list=$(gh pr list --repo "$REPO" --state open --json number,headRefName,mergeable \
-              -q '[.[] | select(.headRefName | startswith("claude/"))]')
+            list=$(gh pr list --repo "$REPO" --state open --json number,headRefName,mergeable,author \
+              | jq -c --arg owner "$OWNER" '[.[] | select((.headRefName | startswith("claude/")) and .author.login != $owner)]')
             if ! echo "$list" | grep -q '"UNKNOWN"'; then break; fi
             sleep 20
           done
