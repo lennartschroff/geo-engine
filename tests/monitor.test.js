@@ -659,3 +659,16 @@ describe('self-adjusting assistant plan (parity with assistant_plan.settled)', (
     assert.deepEqual(M.historyFromRows(r, 'www.acme.example').q2.gpt, [{ day: '2027-01-04', o: '1|1' }, { day: '2027-01-11', o: '1|1' }]);
   });
 });
+
+describe('settled answers in the trend (parity with assistant_plan.with_settled)', () => {
+  const days = ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01'];
+  const rows = days.slice(0, 4).map(d => ({ question_id: 'q1', engine: 'claude', timestamp: d + 'T05:00:00', mentioned: 0, cited_urls: [], variant: 0 }))
+    .concat(days.map(d => ({ question_id: 'q1', engine: 'gemini', timestamp: d + 'T05:00:00', mentioned: 1, cited_urls: [], variant: 0 })));
+  test('a settled answer that waited counts with its last result', () => {
+    assert.equal(M.buildTrend(rows).pop().rate, 100);
+    const filled = M.withSettled(rows, 'acme.example');
+    assert.deepEqual(filled.filter(r => r.carried).map(r => [r.engine, r.timestamp, r.mentioned]), [['claude', '2027-02-01T05:00:00', 0]]);
+    assert.equal(M.buildTrend(filled).pop().rate, 50);
+    assert.equal(M.withSettled(rows.slice(1), 'acme.example').filter(r => r.carried).length, 0);
+  });
+});
