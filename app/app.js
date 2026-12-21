@@ -2913,7 +2913,11 @@
     // (scripts/import_target.py unpacks it; docs/WEEKLY_CHECKS.md). No keys.
     function saveTargetFile() {
       const run = runListNow();
-      const qs = (own.questions || []).map(q => Object.assign({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}));
+      // Proof mode: the split made in the app wins over the groups the data brought.
+      const groups = state.proof ? state.proof.groups || {} : {};
+      const groupFor = q => { const g = state.proof ? groups[q.id] : q.group; return g === 'work' || g === 'hold' ? { group: g } : {}; };
+      const start = state.proof ? state.proof.start : own.proof && own.proof.start;
+      const qs = (own.questions || []).map(q => Object.assign({ id: q.id, text: q.text, categories: q.categories || [], key: q.key !== false }, q.about_brand ? { about_brand: true } : {}, groupFor(q)));
       const known = new Set(qs.map(q => q.id));
       run.forEach(q => { if (!known.has(q.id)) qs.push({ id: q.id, text: q.text, categories: q.tags || [], key: true }); });
       const file = {
@@ -2924,6 +2928,7 @@
           c.page ? { page: c.page } : {}, c.competitors && c.competitors.length ? { competitors: c.competitors } : {})),
         competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),
       };
+      if (start) file.proof = { start: start };
       downloadFile('target.json', JSON.stringify(file, null, 2) + '\n', 'application/json');
       toast(L().ui.setup.toastTarget);
     }

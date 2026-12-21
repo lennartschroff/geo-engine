@@ -95,6 +95,8 @@ def parse(data: dict) -> dict:
                 "key": q.get("key", True) is not False, "schedule": "weekly"}
         if q.get("about_brand") is True:
             item["about_brand"] = True  # asked about the brand itself: not part of the visibility rate
+        if q.get("group") in ("work", "hold"):
+            item["group"] = q["group"]  # proof mode: work group or comparison group
         questions.append(item)
     if not questions:
         raise ValueError("no questions")
@@ -103,8 +105,13 @@ def parse(data: dict) -> dict:
     # Product competitors are searched for too (monitoring/run.py reads competitors.json only).
     names = {c.strip() for c in data.get("competitors") or [] if isinstance(c, str) and c.strip()}
     names |= {x for cat in categories for x in cat.get("competitors", [])}
-    return {"brand": brand, "categories": categories, "questions": questions,
-            "competitors": sorted(names, key=str.lower), "run_ids": run_ids}
+    proof = data.get("proof")
+    start = proof.get("start") if isinstance(proof, dict) else None
+    out = {"brand": brand, "categories": categories, "questions": questions,
+           "competitors": sorted(names, key=str.lower), "run_ids": run_ids}
+    if isinstance(start, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", start):
+        out["proof"] = {"start": start}  # the day the work starts (proof mode)
+    return out
 
 
 def write(parts: dict, settings_path: Path, repo: str | None, root: Path = ROOT) -> Path:
@@ -122,6 +129,9 @@ def write(parts: dict, settings_path: Path, repo: str | None, root: Path = ROOT)
     by_id = {q["id"]: q for q in parts["questions"]}
     run = [{"id": i, "text": by_id[i]["text"], "categories": by_id[i]["categories"]} for i in parts["run_ids"]]
     dump("run_list.json", {"_comment": note, "questions": run})
+    if parts.get("proof"):
+        why = "Proof mode: the work and comparison groups (group in questions.json) count from this day."
+        dump("proof.json", {"_comment": why, "start": parts["proof"]["start"]})
 
     settings = json.loads(settings_path.read_text(encoding="utf-8"))
     settings["target"] = tdir.relative_to(root).as_posix()
