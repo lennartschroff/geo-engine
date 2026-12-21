@@ -1107,7 +1107,8 @@
       const l = L();
       const CI = Array.isArray(D.demo.trend_ci) && D.demo.trend_ci.length ? D.demo.trend_ci : null;
       const values = CI ? CI.map(w => w.rate) : D.demo.trend.length ? D.demo.trend.slice(0, -1).concat([ctx.nowPct]) : [ctx.nowPct];
-      const labels = values.map((_, i) => CI ? CI[i].week.slice(5) : l.ui.week(i + 1));
+      // "2026-W52" reads "KW52" in German, "W52" in English.
+      const labels = values.map((_, i) => CI ? l.ui.week(Number(String(CI[i].week).split('W').pop()) || i + 1) : l.ui.week(i + 1));
       const markers = {};
       // Own pages carry a date; place them in the week of their check history.
       const weekOf = p => p.week || (p.date && CI ? CI.findIndex(w => w.week === MONITOR.isoWeek(new Date(p.date + 'T12:00:00Z'))) + 1 : 0);
@@ -1143,6 +1144,7 @@
       const T = trendData(ctx);
       const vals = T.values;
       const delta = vals.length > 1 ? vals[vals.length - 1] - vals[vals.length - 2] : 0;
+      const first = vals.length < 2; // one check so far: nothing to compare with yet
       const keyQs = QUESTIONS.filter(q => q.key && !q.about);
       // Without stored ranges (demo), estimate them from this week's number of answers.
       const nAns = keyQs.length * Math.max(1, ENGINES.length);
@@ -1158,17 +1160,18 @@
       const citedPct = pct(citedTotal, keyQs.length * Math.max(1, perEngine.filter(x => x.ran).length));
       const best = perEngine.filter(x => x.ran && x.pct > 0).sort((a, b) => b.pct - a.pct)[0] || null;
       const date = dataDate();
+      const vsPrev = first ? '<span class="muted">' + esc(l.ui.firstCheck) + '</span>' : deltaBadge(delta, l, noise) + ' <span class="muted">' + esc(l.ui.vsPrev) + '</span>';
 
       const banner = '<div class="banner"><span class="pulse" aria-hidden="true"></span>' +
         (date ? '<span class="item"><b style="font-weight:600;color:var(--fg)">' + esc(l.ui.lastData(date)) + '</b></span><span class="sep"></span>' : '') +
-        '<span class="item">' + esc(l.ui.kpiVis) + ' ' + deltaBadge(delta, l, noise) + '<span class="muted">' + esc(l.ui.vsPrev) + '</span></span><span class="sep"></span>' +
+        '<span class="item">' + esc(l.ui.kpiVis) + ' ' + vsPrev + '</span><span class="sep"></span>' +
         '<span class="item">' + esc(l.ui.bannerGaps(ctx.gapQs.length)) + '</span>' +
         (ctx.fullGapCount ? '<span class="sep"></span><span class="item warn">' + esc(l.ui.bannerKeyFull(keyQs.filter(isFullGap).length)) + '</span>' : '') + '</div>';
 
       const tile = (label, tip, value, sub, side) => '<div class="kpi-tile" data-xt="' + esc(tip) + '"><div class="top"><span>' + esc(label) + ' ' + infoTip(tip) + '</span></div>' +
         '<div class="mid"><span class="n">' + value + '</span>' + (side || '') + '</div><span class="l">' + sub + '</span></div>';
       const kpis = '<div class="kpis">' +
-        tile(l.ui.kpiVis, l.ui.kpiVisTip, ctx.nowPct + '<span style="font-size:18px;color:var(--muted)">%</span>', deltaBadge(delta, l, noise) + ' <span>' + esc(l.ui.vsPrev) + '</span>', CH.sparkline(vals, { w: 104, h: 34 })) +
+        tile(l.ui.kpiVis, l.ui.kpiVisTip, ctx.nowPct + '<span style="font-size:18px;color:var(--muted)">%</span>', vsPrev, CH.sparkline(vals, { w: 104, h: 34 })) +
         tile(l.ui.kpiCited, l.ui.kpiCitedTip, citedPct + '<span style="font-size:18px;color:var(--muted)">%</span>', esc(l.ui.kpiCitedSub), '<div style="width:110px">' + CH.stackBar([{ value: citedTotal, color: 'var(--st-cited)', label: l.dot.cited }, { value: perEngine.reduce((a, x) => a + x.c.mentioned, 0), color: 'var(--st-mentioned)', label: l.dot.mentioned }, { value: perEngine.reduce((a, x) => a + x.c.absent, 0), color: 'var(--st-absent)', label: l.dot.absent }]) + '</div>') +
         tile(l.ui.kpiGaps, l.ui.kpiGapsTip, '<span class="warn">' + ctx.gapQs.length + '</span>', esc(l.fullGap(ctx.fullGapCount)),
           '<span class="small muted" style="white-space:nowrap">' + esc(l.ui.gapSplit(ctx.gapQs.filter(q => q.key).length, ctx.gapQs.filter(q => !q.key).length)) + '</span>') +
@@ -1179,7 +1182,7 @@
 
       const trend = '<div class="panel"><div class="panel-h"><div><h2 data-x="trend">' + esc(l.ui.trendTitle) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div>' +
         '<button class="link" ' + click(() => set({ tab: 'impact' })) + '>' + esc(l.tabs.impact) + ic('arrow', 14) + '</button></div>' +
-        '<div class="panel-b">' + CH.lineChart({ values: vals, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(vals[0], ctx.nowPct) }, { w: 660, h: 260 }) +
+        '<div class="panel-b">' + (first ? '<p class="trend-first"><span class="n">' + ctx.nowPct + '%</span><span class="muted">' + esc(l.ui.trendFirst) + '</span></p>' : CH.lineChart({ values: vals, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(vals[0], ctx.nowPct) }, { w: 660, h: 260 })) +
         (Object.keys(T.markers).length ? '<div class="legend" style="margin-top:6px"><span>' + esc(l.ui.trendMarkers) + '</span></div>' : '') + '</div></div>';
 
       const engines = '<div class="panel"><div class="panel-h"><div><h2 data-x="engines">' + esc(l.ui.enginesTitle) + '</h2><span class="sub">' + esc(l.ui.enginesSub) + '</span></div></div>' +
