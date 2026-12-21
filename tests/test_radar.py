@@ -127,3 +127,12 @@ class TestDatabase:
 
     def test_main_missing_db(self, tmp_path):
         assert radar.main(["--db", str(tmp_path / "nope.sqlite")]) == 1
+
+    def test_collect_without_terms_is_no_failure(self, tmp_path, capsys):
+        # The weekly run calls collect for every target; one without radar terms must not warn.
+        for name in ("questions.json", "categories.json"):
+            (tmp_path / name).write_text("[]", encoding="utf-8")
+        db = tmp_path / "runs.sqlite"
+        sqlite3.connect(db).close()
+        assert radar.main(["collect", "--db", str(db), "--target", str(tmp_path)]) == 0
+        assert "nothing to collect" in capsys.readouterr().out
