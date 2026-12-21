@@ -1316,7 +1316,7 @@
     function deckHtml() {
       const K = L().ui.deck; const S = deckSlides(); const at = Math.min(state.deckAt, S.length - 1);
       const foot = esc(BRAND.short);
-      return '<div class="dk" tabindex="-1"><div class="dk-bar no-print"><button class="btn plain" ' + click(() => set({ deck: false })) + '>' + esc(K.back) + '</button>' +
+      return '<div class="dk" tabindex="-1"><div class="dk-top no-print"><button class="btn plain" ' + click(() => set({ deck: false })) + '>' + esc(K.back) + '</button>' +
         '<span class="s13 muted">' + esc(K.keysHint) + '</span><span class="rep-row"><button class="btn plain" ' + click(deckFull) + '>' + esc(K.full) + '</button>' +
         '<button class="btn" ' + click(() => window.print()) + '>' + ic('download', 15) + esc(K.pdf) + '</button></span></div>' +
         '<div class="dk-stage">' + S.map((x, i) => '<section class="dk-slide' + (x.dark ? ' dark' : '') + (i === at ? ' on' : '') + '">' +
@@ -3365,9 +3365,9 @@
     onKey = e => {
       const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (state.palette) set({ palette: false }); else openPalette(); return; }
-      if (state.deck && !typing) {
+      if (state.deck && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const n = deckSlides().length;
-        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); set({ deckAt: Math.min(n - 1, state.deckAt + 1) }); return; }
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.target.closest('button, a'))) { e.preventDefault(); set({ deckAt: Math.min(n - 1, state.deckAt + 1) }); return; }
         if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); set({ deckAt: Math.max(0, state.deckAt - 1) }); return; }
         if (e.key.toLowerCase() === 'f') { deckFull(); return; }
         if (e.key === 'Escape') { if (!document.fullscreenElement) set({ deck: false }); return; }

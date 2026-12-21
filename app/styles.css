@@ -1088,9 +1088,9 @@ h2 + .asked { margin-top: 6px; font-size: 13px; }
    title and end slides stay dark (ink), as in the client deck. */
 .dk { min-height: 100vh; background: var(--soft); display: flex; flex-direction: column; }
 .dk:fullscreen { background: #000; justify-content: center; }
-.dk:fullscreen .dk-bar, .dk:fullscreen .dk-nav { display: none; }
-.dk-bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.dk-bar .rep-row { margin-left: auto; display: flex; gap: 8px; }
+.dk:fullscreen .dk-top, .dk:fullscreen .dk-nav { display: none; }
+.dk-top { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.dk-top .rep-row { margin-left: auto; display: flex; gap: 8px; }
 .dk-stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .dk-slide { display: none; position: relative; width: min(100%, calc((100vh - 150px) * 16 / 9)); aspect-ratio: 16 / 9; background: var(--surface); color: var(--fg);
   container-type: inline-size; padding: 5.6cqw 5.6cqw 6cqw; box-shadow: var(--shadow-sm); overflow: hidden; flex-direction: column; }
