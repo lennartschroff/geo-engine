@@ -376,7 +376,9 @@
   const KEY_LINKS = { claude: 'https://console.anthropic.com/settings/keys', gemini: 'https://aistudio.google.com/apikey', gpt: 'https://platform.openai.com/api-keys' };
   const DEFAULT_CFG = { claude: { model: 'claude-sonnet-5', max_searches: 1 }, gemini: { model: 'gemini-3.5-flash-lite', grounding: false }, gpt: { model: 'gpt-6.2-sol', reasoning_effort: 'low' } };
   const engineCfgOf = id => Object.assign({}, DEFAULT_CFG[id], (MON && MON.engines.find(e => e.id === id)) || {});
-  const uiLang = () => { try { return window.localStorage.getItem('geo-engine:lang') === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } };
+  // Until a visitor picks a language, the browser's first language decides (German or English).
+  const browserLang = () => { try { return /^de\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'de' : 'en'; } catch (e) { return 'en'; } };
+  const uiLang = () => { try { const v = window.localStorage.getItem('geo-engine:lang'); return v === 'de' || v === 'en' ? v : browserLang(); } catch (e) { return browserLang(); } };
   // Prove a key works with one tiny request before storing it.
   async function testKey(id, key) {
     try {
@@ -938,7 +940,7 @@
         let lang = v.lang;
         try { lang = window.localStorage.getItem('geo-engine:lang') || lang; } catch (e) { /* storage unavailable */ }
         return {
-          lang: lang === 'de' ? 'de' : 'en', active: v.active || {}, custom: Array.isArray(v.custom) ? v.custom : [],
+          lang: lang === 'de' || lang === 'en' ? lang : browserLang(), active: v.active || {}, custom: Array.isArray(v.custom) ? v.custom : [],
           customBlocks: Array.isArray(v.customBlocks) ? v.customBlocks : [], drafts: v.drafts || {}, auditDone: v.auditDone || {},
           // Unreviewed suggestions survive a reload, so review work isn't lost.
           importCands: Array.isArray(v.importCands) ? v.importCands : [], importSource: typeof v.importSource === 'string' ? v.importSource : '',
