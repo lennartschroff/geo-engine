@@ -513,3 +513,26 @@ def test_questions_can_be_split_into_work_and_comparison_group(browser, base_url
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_setup_file_carries_the_proof_groups_and_start(browser, base_url):
+    own = json.loads(json.dumps(OWN))
+    own["questions"][0]["group"] = "work"
+    own["proof"] = {"start": "2027-01-04"}
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
+    seed = {"geo-engine:mode": "own", "geo-engine:lang": "en", "geo-engine:own:v1": json.dumps(own)}
+    ctx.add_init_script(f"Object.entries({json.dumps(seed)}).forEach(([k, v]) => localStorage.setItem(k, v));")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    try:
+        page.goto(base_url)
+        page.get_by_role("button", name="Weekly checks on autopilot").click()
+        with page.expect_download() as dl:
+            page.get_by_role("button", name="Save setup for GitHub").click()
+        data = json.loads(Path(dl.value.path()).read_text(encoding="utf-8"))
+        assert data["questions"][0]["group"] == "work"
+        assert data["proof"] == {"start": "2027-01-04"}
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
