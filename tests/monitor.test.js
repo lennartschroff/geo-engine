@@ -179,6 +179,18 @@ describe('onboarding: personas and their questions', () => {
     ]);
     assert.equal(M.parseQuestions('{"questions":[]}', P), null);
   });
+  test('questions in another language than the app carry a translation for display only', () => {
+    const P = [{ id: 'p1', name: 'Landwirt', lang: 'de' }, { id: 'p2', name: 'Investor', lang: 'en' }];
+    const text = JSON.stringify({ questions: [
+      { text: 'What returns do agrivoltaic projects offer?', persona: 'p2', tr: 'Welche Renditen bieten Agri-PV-Projekte?' },
+      { text: 'Wer plant Agri-PV-Anlagen in Bayern?', persona: 'p1', tr: 'Wer plant Agri-PV-Anlagen in Bayern?' },
+    ] });
+    const q = M.parseQuestions(text, P);
+    assert.equal(q[0].tr, 'Welche Renditen bieten Agri-PV-Projekte?');
+    assert.equal(q[1].tr, undefined); // a "translation" that is the same text is dropped
+    assert.match(M.questionsPrompt({ name: 'A', offer: 'b' }, P, [], [], 'de'), /"tr": only for a question not written in German/);
+    assert.doesNotMatch(M.questionsPrompt({ name: 'A', offer: 'b' }, P, [], []), /"tr"/);
+  });
   test('prompts: persona languages are spelled out, the company is never put into questions', () => {
     const c = { name: 'Acme', offer: 'agri-PV', where: 'Bavaria' };
     assert.match(M.personaPrompt(c, 'de'), /ISO 639-1/);

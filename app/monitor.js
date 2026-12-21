@@ -616,7 +616,9 @@
     if (!personas.length) return null;
     return { personas, topics, competitors };
   }
-  function questionsPrompt(c, personas, topics, competitors) {
+  // shown: the language the app is read in; a question in another language also gets "tr",
+  // the same question in that language, so the list reads in one language (the asked text stays the one checked).
+  function questionsPrompt(c, personas, topics, competitors, shown) {
     const where = c.where ? ' in ' + c.where : '';
     return [
       'A company wants to see how AI assistants like ChatGPT talk about it.',
@@ -628,9 +630,10 @@
       'Write 4 to 6 questions per person that they would type into ChatGPT when looking for such a provider or information. Write each question in that person\'s language, the way a native speaker would really ask: short, natural, grammatically correct. Ask about their need or the kind of product or service, never copy the company description above into the question. Do not name ' + c.name + ' in them.',
       'Mix the kinds of questions, because easy ones ("who is the best provider of ...") are answered with the market leader anyway and show little: at most one broad "best provider" question per person; then a concrete problem or use case they want solved; a comparison or "alternatives to <a known competitor>" question; a question with a constraint that matters to them (budget, company size, industry, region, language); and a question about how to choose or what it costs.',
       'Reply with JSON only, no other text, in this shape:',
-      '{"questions":[{"text":"...","persona":"p1","topic":"..."}]}',
+      '{"questions":[{"text":"...","persona":"p1","topic":"..."' + (shown ? ',"tr":"..."' : '') + '}]}',
       '"persona" is the person\'s id, "topic" one of the topics above.',
-    ].join('\n');
+      shown ? '"tr": only for a question not written in ' + langName(shown) + ': the same question in ' + langName(shown) + ', for display. Leave it out otherwise.' : '',
+    ].filter(Boolean).join('\n');
   }
   function parseQuestions(text, personas) {
     const j = jsonFrom(text);
@@ -639,7 +642,10 @@
     const seen = new Set();
     const questions = (Array.isArray(j.questions) ? j.questions : []).map(x => {
       const p = byId[str(x && x.persona, 12)] || (personas || [])[0] || null;
-      return { text: str(x && x.text), topic: str(x && x.topic, 60), persona: p ? p.id : null, lang: p ? p.lang : '' };
+      const q = { text: str(x && x.text), topic: str(x && x.topic, 60), persona: p ? p.id : null, lang: p ? p.lang : '' };
+      const tr = str(x && x.tr);
+      if (tr.length >= 8 && normalize(tr) !== normalize(q.text)) q.tr = tr;
+      return q;
     }).filter(x => x.text.length >= 8 && !seen.has(normalize(x.text)) && seen.add(normalize(x.text))).slice(0, 25);
     return questions.length ? questions : null;
   }
