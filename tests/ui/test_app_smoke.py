@@ -284,7 +284,8 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         total = page.locator(".dk-slide").count()
         assert total >= 4 and "Testdach" in page.locator(".dk-slide.on").inner_text()
         page.keyboard.press("ArrowRight")  # the result: its bars per assistant are drawn
-        assert page.locator(".dk-slide.on .dk-bar").count() >= 1 and page.locator(".dk-slide.on .dk-bar").first.is_visible()
+        bars = page.locator(".dk-slide.on .dk-bar")
+        assert bars.count() >= 1 and bars.first.is_visible()
         page.keyboard.press("Control+f")  # the browser's search, not a slide action
         page.keyboard.press("ArrowLeft")
         for _ in range(total - 1):
