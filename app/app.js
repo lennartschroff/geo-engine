@@ -49,7 +49,12 @@
   function applySiteAudit(o, parsed) {
     const sa = parsed.site_audit;
     if (!sa || !Array.isArray(sa.pages) || !Array.isArray(sa.findings) || !sa.pages.length) return;
-    o.pages = sa.pages; o.audit = sa.findings;
+    o.pages = sa.pages; o.audit = keepReviewed(o.audit, sa.findings);
+  }
+  // Findings from a review by hand (source "review") stay when a crawl or a website check
+  // brings new automatic findings; they come first, the automatic ones after them.
+  function keepReviewed(old, fresh) {
+    return (Array.isArray(old) ? old : []).filter(f => f && f.source === 'review').concat(fresh || []);
   }
   const validSetup = x => x && x.brand && Array.isArray(x.brand.aliases) && Array.isArray(x.categories) && Array.isArray(x.questions) && x.questions.length > 0;
   // Ids a real run asked when the export was made: its run list, or the key questions.
@@ -2606,7 +2611,7 @@
         render(); return;
       }
       own.pages = pages;
-      own.audit = pages.length ? MONITOR.siteFindings(pages, links.blocked) : [MONITOR.siteNoTextFinding(c.website)].concat(MONITOR.siteFindings([], links.blocked));
+      own.audit = keepReviewed(own.audit, pages.length ? MONITOR.siteFindings(pages, links.blocked) : [MONITOR.siteNoTextFinding(c.website)].concat(MONITOR.siteFindings([], links.blocked)));
       own.demo = Object.assign({}, own.demo, { audit_meta: { date: new Date().toISOString().slice(0, 10), pages: pages.length, posts: 0, source: 'ai', engine: id } });
       saveOwn(own);
       // A running question check reboots the app itself when it's done.
