@@ -278,6 +278,15 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         page.locator("#rp-logo").set_input_files(str(png))
         report.locator("img.rp-logo").wait_for()
         assert "Prepared by Example Consulting · hello@example.org" in report.inner_text()
+        # The same report as slides: arrow keys move, the end slide names who prepared it.
+        page.get_by_role("button", name="As a presentation").click()
+        page.locator(".dk-slide.on").wait_for()
+        total = page.locator(".dk-slide").count()
+        assert total >= 4 and "Testdach" in page.locator(".dk-slide.on").inner_text()
+        for _ in range(total - 1):
+            page.keyboard.press("ArrowRight")
+        assert "Prepared by Example Consulting" in page.locator(".dk-slide.on").inner_text()
+        page.get_by_role("button", name="Back to the report").click()
         # Impact works from the loaded results too, not only from checks run in the browser.
         page.get_by_role("button", name="Back to the app").click()
         page.locator(".nav-item", has_text="Impact").click()

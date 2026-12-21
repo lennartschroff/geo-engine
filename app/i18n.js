@@ -371,6 +371,15 @@ window.makeStrings = (b) => {
         full: 'Browser storage is full. Save a backup, then delete a company.',
         badFile: 'Not a GEO Engine backup.', loaded: n => n + ' loaded', switchLabel: 'Company',
       },
+      deck: {
+        open: 'As a presentation', back: 'Back to the report', full: 'Full screen', pdf: 'Print or save as PDF', prev: 'Previous slide', nextSlide: 'Next slide',
+        keysHint: '← → to move · F for full screen', sub: d => d ? 'As of ' + d : '',
+        result: b => 'How often AI assistants name ' + b, keys: 'The key questions', keysSub: 'Latest answer of each assistant',
+        st: { cited: 'named and linked', mentioned: 'named', absent: 'not named' },
+        quote: 'What the AI answers today', quoteSub: (e, q) => e + ' on “' + q + '”', instead: 'Named instead', missing: b => b + ' is not in this answer.',
+        comp: 'Who gets named', compSub: 'Answers that name each provider', src: 'What the assistants read', srcSub: 'Pages linked most often in the answers',
+        next: 'What to do next', end: 'Thank you', endSub: 'Measured with the answers of ChatGPT, Claude and Gemini. Answers vary; the trend over several checks counts, not one answer.',
+      },
       report: {
         open: 'Report', close: 'Back to the app', print: 'Print or save as PDF', hint: 'In the print dialog, choose "Save as PDF".',
         kicker: 'AI visibility report', title: b => 'How AI assistants talk about ' + b,
@@ -1163,6 +1172,15 @@ window.makeStrings = (b) => {
         note: 'Alles bleibt in diesem Browser. Eine Sicherung enthält Fragen und Ergebnisse einer Firma, nie die Schlüssel. Laden hier oder in einem anderen Browser.',
         full: 'Browserspeicher voll. Erst eine Sicherung speichern, dann eine Firma löschen.',
         badFile: 'Keine GEO-Engine-Sicherung.', loaded: n => n + ' geladen', switchLabel: 'Firma',
+      },
+      deck: {
+        open: 'Als Präsentation', back: 'Zurück zum Bericht', full: 'Vollbild', pdf: 'Drucken oder als PDF speichern', prev: 'Vorige Folie', nextSlide: 'Nächste Folie',
+        keysHint: '← → blättern · F für Vollbild', sub: d => d ? 'Stand: ' + d : '',
+        result: b => 'Wie oft KI-Assistenten ' + b + ' nennen', keys: 'Die Kernfragen', keysSub: 'Letzte Antwort jedes Assistenten',
+        st: { cited: 'genannt und verlinkt', mentioned: 'genannt', absent: 'nicht genannt' },
+        quote: 'Was die KI heute antwortet', quoteSub: (e, q) => e + ' auf „' + q + '“', instead: 'Stattdessen genannt', missing: b => b + ' kommt in dieser Antwort nicht vor.',
+        comp: 'Wer genannt wird', compSub: 'Antworten, die den Anbieter nennen', src: 'Was die Assistenten lesen', srcSub: 'Am häufigsten verlinkte Seiten in den Antworten',
+        next: 'Was jetzt zu tun ist', end: 'Vielen Dank', endSub: 'Gemessen mit den Antworten von ChatGPT, Claude und Gemini. Antworten schwanken; es zählt der Verlauf über mehrere Prüfungen, nicht die einzelne Antwort.',
       },
       report: {
         open: 'Bericht', close: 'Zurück zur App', print: 'Drucken oder als PDF speichern', hint: 'Im Druckdialog „Als PDF speichern“ wählen.',

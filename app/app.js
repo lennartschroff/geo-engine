@@ -920,7 +920,7 @@
       active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false, proof: null, proofStart: '',
       // Redesign: overlays, filters, sorting. Not persisted.
-      drawerQ: null, palette: false, palQuery: '', palSel: 0, help: false, navOpen: false, qSel: -1, setup: false, setupOpen: null, resetAsk: false, report: false, reportEdit: false, logoMsg: '', editBlock: null, pubFor: null,
+      drawerQ: null, palette: false, palQuery: '', palSel: 0, help: false, navOpen: false, qSel: -1, setup: false, setupOpen: null, resetAsk: false, report: false, reportEdit: false, deck: false, deckAt: 0, logoMsg: '', editBlock: null, pubFor: null,
       qSearch: '', qTopic: 'all', qPersona: 'all', qSort: 'default', qDir: 1, srcSearch: '', srcSort: 'cites', libSearch: '',
       fx: 'page', keyDraft: {}, keyMsg: {}
     }, saved, init || {});
@@ -1231,6 +1231,7 @@
       const prepared = by.name ? R.prepared(by.name, by.contact || '') : '';
       return '<div class="rp"><div class="rp-bar no-print"><button class="btn plain" ' + click(() => set({ report: false })) + '>' + esc(R.close) + '</button>' +
         '<span class="s13 muted">' + esc(R.hint) + '</span><span class="rep-row"><button class="btn plain" aria-expanded="' + !!state.reportEdit + '" ' + click(() => set({ reportEdit: !state.reportEdit })) + '>' + esc(R.edit) + '</button>' +
+        '<button class="btn plain" ' + click(() => set({ deck: true, deckAt: 0 })) + '>' + esc(l.ui.deck.open) + '</button>' +
         '<button class="btn" ' + click(() => window.print()) + '>' + ic('download', 15) + esc(R.print) + '</button></span></div>' +
         (state.reportEdit ? reportEditor(R, by, logo) : '') +
         '<article class="rp-page"><header class="rp-head"><div><span class="rp-kicker">' + esc(R.kicker) + '</span><h1>' + esc(R.title(b)) + '</h1>' +
@@ -1249,6 +1250,80 @@
         (INS.sources.length ? '<section><h2>' + esc(R.hSources) + '</h2><table><thead><tr><th>' + esc(R.colSource) + '</th><th>' + esc(R.colAnswers) + '</th></tr></thead><tbody>' +
           INS.sources.slice(0, 8).map(x => '<tr><td>' + esc(x.domain) + '</td><td>' + x.answers + '</td></tr>').join('') + '</tbody></table></section>' : '') +
         '<section><h2>' + esc(R.hMethod) + '</h2><p class="rp-small">' + esc(R.method) + '</p>' + methodTable(R, day) + '</section></article></div>';
+    }
+    // ---------- Presentation: the report as slides (arrow keys, F for full screen, print = one slide per page) ----------
+    function deckFull() {
+      const el = document.querySelector('.dk');
+      if (!el) return;
+      if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen();
+    }
+    // One answer to a key question that leaves the brand out and names others, as it reads.
+    function deckQuote(qs) {
+      const low = t => String(t || '').toLowerCase();
+      let best = null;
+      qs.forEach(q => (ANSWERS[q.id] || []).forEach(a => {
+        if (a.named || !a.text) return;
+        const names = COMPETITORS.filter(c => low(a.text).includes(low(c)));
+        if (names.length && (!best || names.length > best.names.length)) best = { q, a, names };
+      }));
+      if (!best) return null;
+      const lines = String(best.a.text).split('\n').map(x => x.replace(/[*`#>|]+/g, '').replace(/^\s*(?:[-•]|\d+\.)\s+/, '• ').replace(/\s+/g, ' ').trim()).filter(x => x && !/^[-: ]+$/.test(x));
+      const first = Math.max(0, lines.findIndex(x => best.names.some(n => low(x).includes(low(n)))));
+      const out = []; let size = 0;
+      for (const ln of lines.slice(first)) {
+        if (out.length && size + ln.length > 340) break;
+        out.push(ln.length > 340 ? ln.slice(0, 330).replace(/\s+\S*$/, '') + ' …' : ln); size += ln.length;
+      }
+      return { q: best.q, engine: (ENGINES.find(e => e.id === best.a.engine) || { name: best.a.engine }).name, text: (first && !out[0].startsWith('•') ? '… ' : '') + out.join('\n'), names: best.names };
+    }
+    function deckSlides() {
+      const l = L(); const K = l.ui.deck; const R = l.ui.report; const b = BRAND.short;
+      const ran = ENGINES.filter(e => INS.enginesRan.includes(e.id));
+      const qs = QUESTIONS.filter(q => q.key && !q.about);
+      const kOf = (q, e) => { const k = status(q, e.id).k; return k === 'cited' || k === 'mentioned' || k === 'absent' ? k : 'none'; };
+      const share = es => { let n = 0, t = 0; qs.forEach(q => es.forEach(e => { const k = kOf(q, e); if (k !== 'none') { t++; if (k !== 'absent') n++; } })); return { n, t }; };
+      const all = share(ran);
+      const logo = reportLogo(); const by = reportBy();
+      const date = INS.last ? new Date(INS.last).toLocaleDateString(state.lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      const bars = rows => '<div class="dk-bars">' + rows.map(r => '<div class="dk-bar"><span>' + esc(r.label) + '</span><i><b class="' + (r.own ? 'own' : '') + '" style="width:' + Math.round(r.share * 100) + '%"></b></i><em>' + esc(r.value) + '</em></div>').join('') + '</div>';
+      const S = [];
+      const mos = qs.slice(0, 6).map(q => '<div>' + ran.map(e => '<i class="dk-' + kOf(q, e) + '"></i>').join('') + '</div>').join('');
+      S.push({ dark: true, html: '<div class="dk-title">' + (logo ? '<img src="' + esc(logo) + '" alt="">' : '') + '<p class="dk-kick"><i></i>' + esc(R.kicker) + '</p><h1>' + esc(b) + '</h1><p>' + esc(K.sub(date)) + '</p></div>' + (mos ? '<div class="dk-mosaic">' + mos + '</div>' : '') });
+      if (all.t) {
+        const eng = ran.map(e => { const x = share([e]); return { label: e.name, share: x.t ? x.n / x.t : 0, value: x.t ? pct(x.n, x.t) + ' %' : '–' }; });
+        S.push({ title: K.result(b), html: '<div class="dk-row"><div><div class="dk-big">' + pct(all.n, all.t) + '<small>%</small></div><p class="dk-lead">' + esc(R.sVis(all.n, all.t)) + '</p></div>' + bars(eng) + '</div>' });
+        S.push({ title: K.keys, sub: K.keysSub, html: '<table class="dk-grid"><tr><th></th>' + ran.map(e => '<th>' + esc(e.name) + '</th>').join('') + '</tr>' +
+          qs.slice(0, 8).map(q => '<tr><td>' + esc(qShown(q)) + '</td>' + ran.map(e => '<td class="dk-' + kOf(q, e) + '" title="' + esc(l.dot[kOf(q, e)] || '–') + '"></td>').join('') + '</tr>').join('') + '</table>' +
+          '<p class="dk-legend">' + ['cited', 'mentioned', 'absent'].map(k => '<span><i class="dk-' + k + '"></i>' + esc(K.st[k]) + '</span>').join('') + '</p>' });
+      }
+      const qt = deckQuote(qs);
+      if (qt) S.push({ title: K.quote, sub: K.quoteSub(qt.engine, qShown(qt.q)), html: '<div class="dk-row"><blockquote>' + esc(qt.text) + '</blockquote><div class="dk-side"><p class="dk-kick">' + esc(K.instead) + '</p><div class="dk-chips">' + qt.names.map(n => '<span>' + esc(n) + '</span>').join('') + '</div><p class="dk-miss"><i></i>' + esc(K.missing(b)) + '</p></div></div>' });
+      const comp = (INS.counts.competitors || []).filter(c => c.answers > 0).slice(0, 5);
+      if (FULL_ANSWERS && comp.length) {
+        const rows = comp.map(c => ({ label: c.name, n: c.answers })).concat([{ label: b, n: all.n, own: true }]).sort((x, y) => y.n - x.n);
+        const top = Math.max(1, ...rows.map(r => r.n));
+        S.push({ title: K.comp, sub: K.compSub, html: bars(rows.map(r => ({ label: r.label, share: r.n / top, value: String(r.n), own: r.own }))) });
+      }
+      if (INS.sources.length) {
+        const src = INS.sources.slice(0, 6); const top = Math.max(1, ...src.map(x => x.answers));
+        S.push({ title: K.src, sub: K.srcSub, html: bars(src.map(x => ({ label: x.domain, share: x.answers / top, value: String(x.answers), own: !!BRAND.domain && x.domain.endsWith(BRAND.domain) }))) });
+      }
+      const todo = INS.findings.filter(f => ['stale', 'missed', 'oneEngine'].indexOf(f.kind) === -1).slice(0, 3);
+      if (todo.length) S.push({ title: K.next, html: '<ol class="dk-steps">' + todo.map(f => '<li>' + esc(findText(f)) + '</li>').join('') + '</ol>' });
+      S.push({ dark: true, html: '<div class="dk-title"><p class="dk-kick"><i></i>' + esc(R.kicker) + '</p><h2>' + esc(K.end) + '</h2><p>' + esc(by.name ? R.prepared(by.name, by.contact || '') : K.endSub) + '</p></div>' });
+      return S;
+    }
+    function deckHtml() {
+      const K = L().ui.deck; const S = deckSlides(); const at = Math.min(state.deckAt, S.length - 1);
+      const foot = esc(BRAND.short);
+      return '<div class="dk" tabindex="-1"><div class="dk-bar no-print"><button class="btn plain" ' + click(() => set({ deck: false })) + '>' + esc(K.back) + '</button>' +
+        '<span class="s13 muted">' + esc(K.keysHint) + '</span><span class="rep-row"><button class="btn plain" ' + click(deckFull) + '>' + esc(K.full) + '</button>' +
+        '<button class="btn" ' + click(() => window.print()) + '>' + ic('download', 15) + esc(K.pdf) + '</button></span></div>' +
+        '<div class="dk-stage">' + S.map((x, i) => '<section class="dk-slide' + (x.dark ? ' dark' : '') + (i === at ? ' on' : '') + '">' +
+          (x.title ? '<h2 class="dk-h">' + esc(x.title) + '</h2>' + (x.sub ? '<p class="dk-sub">' + esc(x.sub) + '</p>' : '') : '') +
+          '<div class="dk-body">' + x.html + '</div><footer><span>' + foot + '</span><span>' + (i + 1) + ' / ' + S.length + '</span></footer></section>').join('') + '</div>' +
+        '<div class="dk-nav no-print"><button class="btn plain" ' + (at === 0 ? 'disabled ' : '') + click(() => set({ deckAt: at - 1 })) + ' aria-label="' + esc(K.prev) + '">←</button><span class="s13 muted">' + (at + 1) + ' / ' + S.length + '</span>' +
+        '<button class="btn plain" ' + (at === S.length - 1 ? 'disabled ' : '') + click(() => set({ deckAt: at + 1 })) + ' aria-label="' + esc(K.nextSlide) + '">→</button></div></div>';
     }
     // Real details of this check, computed from the loaded answers; nothing when they carry no model.
     function methodTable(R, day) {
@@ -3290,6 +3365,13 @@
     onKey = e => {
       const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (state.palette) set({ palette: false }); else openPalette(); return; }
+      if (state.deck && !typing) {
+        const n = deckSlides().length;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); set({ deckAt: Math.min(n - 1, state.deckAt + 1) }); return; }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); set({ deckAt: Math.max(0, state.deckAt - 1) }); return; }
+        if (e.key.toLowerCase() === 'f') { deckFull(); return; }
+        if (e.key === 'Escape') { if (!document.fullscreenElement) set({ deck: false }); return; }
+      }
       if (e.key === 'Escape') {
         if (state.palette) set({ palette: false });
         else if (state.help) set({ help: false });
@@ -3338,6 +3420,7 @@
       const focusKey = captureFocus();
       handlers = [];
       const l = L();
+      if (state.deck && INS) { root.innerHTML = deckHtml(); window.scrollTo(0, 0); return; }
       if (state.report && INS) { root.innerHTML = reportHtml(); window.scrollTo(0, 0); return; }
 
       const keyQs = QUESTIONS.filter(q => q.key && !q.about);
