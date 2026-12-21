@@ -631,7 +631,8 @@ def test_checkboxes_keep_their_size_next_to_long_text(browser, base_url):
         page.get_by_role("button", name="Skip").click()
         page.get_by_role("button", name="Continue").click()
         page.locator(".ob-q").first.wait_for()
-        widths = page.eval_on_selector_all(".ob-q input[type=checkbox]", "els => els.map(e => e.getBoundingClientRect().width)")
+        widths = page.eval_on_selector_all(".ob-q input[type=checkbox]",
+                                           "els => els.map(e => e.getBoundingClientRect().width)")
         assert widths and min(widths) == max(widths), widths
     finally:
         ctx.close()
