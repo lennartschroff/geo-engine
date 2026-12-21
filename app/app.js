@@ -306,9 +306,23 @@
     mode = 'own'; saveMode('own');
     startOnboarding();
   }
+  // When each company was last saved as a backup (slug -> ISO time), for the reminder.
+  const BACKUP_AT = 'geo-engine:backup-at';
+  const backupSlug = () => own && own.brand ? CORE.slugify(own.brand.short || own.brand.name) || 'company' : '';
+  function lastBackup() { try { return (JSON.parse(lsGet(BACKUP_AT) || '{}') || {})[backupSlug()] || ''; } catch (e) { return ''; } }
+  // Results newer than the last backup, and no backup in the last 14 days: the data lives
+  // only in this browser, so a cleared browser or another device would lose them.
+  const BACKUP_DAYS = 14;
+  function backupDue() {
+    if (!own || !Array.isArray(own.runs) || !own.runs.length) return false;
+    const last = lastBackup();
+    const newest = own.runs.reduce((a, r) => String(r.timestamp) > a ? String(r.timestamp) : a, '');
+    return !last || (newest > last && Date.now() - new Date(last).getTime() >= BACKUP_DAYS * 86400000);
+  }
   // A backup is one company with its view state; never the keys.
   function saveBackup() {
     if (!own) return;
+    try { const m = JSON.parse(lsGet(BACKUP_AT) || '{}') || {}; m[backupSlug()] = new Date().toISOString(); window.localStorage.setItem(BACKUP_AT, JSON.stringify(m)); } catch (e) { /* storage unavailable */ }
     let st = null; try { st = JSON.parse(lsGet(OWN_STATE_KEY) || 'null'); } catch (e) { st = null; }
     const file = { kind: 'geo-engine-backup', version: 1, saved: new Date().toISOString(), company: own, state: st };
     const name = 'geo-engine-' + (CORE.slugify(own.brand.short || own.brand.name) || 'company') + '-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -3284,8 +3298,11 @@
       const S = L().ui.setup;
       if (mode === 'demo') return '<button class="side-cta" data-x="setup" ' + click(switchToOwn) + '>' + ic('run', 16) + '<span>' + esc(S.demoCta) + '</span>' + ic('chevron', 14) + '</button>';
       const steps = setupSteps(); const done = steps.filter(x => x.done).length;
-      if (done === steps.length) return '<button class="side-hint" ' + click(openSetup) + '>' + ic('settings', 15) + '<span>' + esc(S.settings) + '</span></button>';
-      return '<button class="side-cta" data-x="setup" ' + click(openSetup) + '>' + CH.ring(Math.round(done / steps.length * 100), { size: 22, stroke: 3, color: 'var(--fg)', unit: '', label: S.progress(done, steps.length) }).replace(/<text[\s\S]*?<\/text>/, '') +
+      const B = L().ui.companies;
+      const remind = backupDue() ? '<button class="side-hint backup-due" data-tt="' + esc(B.dueTip(lastBackup().slice(0, 10))) + '" ' +
+        click(() => { saveBackup(); render(); toast(B.saved); }) + '>' + ic('download', 15) + '<span>' + esc(B.due) + '</span></button>' : '';
+      if (done === steps.length) return remind + '<button class="side-hint" ' + click(openSetup) + '>' + ic('settings', 15) + '<span>' + esc(S.settings) + '</span></button>';
+      return remind + '<button class="side-cta" data-x="setup" ' + click(openSetup) + '>' + CH.ring(Math.round(done / steps.length * 100), { size: 22, stroke: 3, color: 'var(--fg)', unit: '', label: S.progress(done, steps.length) }).replace(/<text[\s\S]*?<\/text>/, '') +
         '<span>' + esc(S.nav) + '</span><span class="nav-count">' + done + '/' + steps.length + '</span></button>';
     }
     function openQuestion(id) { set({ drawerQ: id, palette: false, fx: state.drawerQ ? null : 'drawer' }); }

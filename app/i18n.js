@@ -369,6 +369,8 @@ window.makeStrings = (b) => {
       companies: {
         title: 'Companies', active: 'open', open: 'Open', add: 'Add company',
         save: 'Save backup', load: 'Load backup',
+        due: 'Save a backup', saved: 'Backup saved to your downloads',
+        dueTip: d => 'Your results live only in this browser. Last backup: ' + (d || 'never') + '. One click saves a file you can load in any browser.',
         note: 'Everything stays in this browser. A backup holds one company\'s questions and results, never your keys. Load it here or in another browser.',
         full: 'Browser storage is full. Save a backup, then delete a company.',
         badFile: 'Not a GEO Engine backup.', loaded: n => n + ' loaded', switchLabel: 'Company',
@@ -1188,6 +1190,8 @@ window.makeStrings = (b) => {
       companies: {
         title: 'Firmen', active: 'geöffnet', open: 'Öffnen', add: 'Firma hinzufügen',
         save: 'Sicherung speichern', load: 'Sicherung laden',
+        due: 'Sicherung speichern', saved: 'Sicherung in den Downloads gespeichert',
+        dueTip: d => 'Ihre Ergebnisse liegen nur in diesem Browser. Letzte Sicherung: ' + (d || 'noch keine') + '. Ein Klick speichert eine Datei, die sich in jedem Browser laden lässt.',
         note: 'Alles bleibt in diesem Browser. Eine Sicherung enthält Fragen und Ergebnisse einer Firma, nie die Schlüssel. Laden hier oder in einem anderen Browser.',
         full: 'Browserspeicher voll. Erst eine Sicherung speichern, dann eine Firma löschen.',
         badFile: 'Keine GEO-Engine-Sicherung.', loaded: n => n + ' geladen', switchLabel: 'Firma',
