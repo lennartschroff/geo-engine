@@ -90,3 +90,30 @@ def test_main_exits_zero_even_when_broken(tmp_path, capsys):
     assert rs.main(["--db", str(bad), "--settings", str(settings_file(tmp_path))]) == 0
     assert "No summary" in capsys.readouterr().out
     assert rs.main(["--db", str(tmp_path / "x"), "--settings", str(tmp_path / "missing.json")]) == 0
+
+
+def test_names_missing_from_the_competitor_list_are_suggested(tmp_path):
+    """Fictional answers: Ohrlaf has a cited site, ToysReloved a capital inside; "Puzzles" is just a word."""
+    import shutil
+
+    import pytest
+    if not shutil.which("node"):
+        pytest.skip("node not installed")
+    target = tmp_path / "target"
+    target.mkdir()
+    (target / "brand.json").write_text(json.dumps({"name": "Acme", "aliases": ["Acme"]}), encoding="utf-8")
+    (target / "competitors.json").write_text(json.dumps({"names": ["Fabrikam"]}), encoding="utf-8")
+    db = tmp_path / "runs.sqlite"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE runs (question_id TEXT, engine TEXT, model TEXT, run_index INTEGER, "
+                 "timestamp TEXT, mentioned INTEGER, cited_urls TEXT, answer_text TEXT)")
+    ts = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S")
+    for q, engine, cited, text in [
+            ("q1", "gemini", ["ohrlaf.de"], "Try *ToysReloved*, **Ohrlaf** or *Puzzles*. Fabrikam too."),
+            ("q2", "gpt", [], "**Ohrlaf** and *ToysReloved*; *Puzzles* help.")]:
+        conn.execute("INSERT INTO runs VALUES (?, ?, 'm', 0, ?, 0, ?, ?)", (q, engine, ts, json.dumps(cited), text))
+    conn.commit()
+    conn.close()
+    out = rs.build(db, settings_file(tmp_path, dict(SETTINGS, target=str(target))))
+    assert "not on your competitor list:** Ohrlaf (2 answers), ToysReloved (2 answers)" in out
+    assert "Puzzles" not in out and "Fabrikam (" not in out
