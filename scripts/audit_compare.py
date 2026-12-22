@@ -56,7 +56,8 @@ def compare_audits(before: dict | None, after: dict | None, tolerance: int = TOL
     bf, af = before.get("findings", []), after.get("findings", [])
     by_path = {p["path"]: p for p in bp}
     now_paths = {p["path"] for p in ap}
-    pages = [{"path": p["path"], "en": p["en"], "de": p["de"], **_change(by_path[p["path"]]["score"], p["score"], tolerance)}
+    pages = [{"path": p["path"], "en": p["en"], "de": p["de"],
+              **_change(by_path[p["path"]]["score"], p["score"], tolerance)}
              for p in ap if p["path"] in by_path]
     pages.sort(key=lambda x: (x["delta"], x["path"]))
     before_critical = {f["id"] for f in bf if f["priority"] == "high"}
