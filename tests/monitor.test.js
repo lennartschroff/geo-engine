@@ -47,11 +47,12 @@ describe('provider requests and responses', () => {
     assert.equal(init.headers['x-api-key'], 'k');
     assert.equal(JSON.parse(init.body).tools[0].max_uses, 1);
     const out = M.parse('claude', { content: [
-      { type: 'server_tool_use' },
+      { type: 'server_tool_use', name: 'web_search', input: { query: 'brand tracking tools' } },
+      { type: 'server_tool_use', name: 'web_fetch', input: { url: 'https://x.org' } },
       { type: 'web_search_tool_result', content: [{ type: 'web_search_result', url: 'https://a.com/x' }] },
       { type: 'text', text: 'Hello ' }, { type: 'text', text: 'world' }],
       usage: { input_tokens: 1000, cache_read_input_tokens: 500, output_tokens: 200, server_tool_use: { web_search_requests: 2 } } });
-    assert.deepEqual(out, { answer_text: 'Hello world', cited_urls: ['https://a.com/x'], usage: { input: 1500, output: 200, searches: 2 } });
+    assert.deepEqual(out, { answer_text: 'Hello world', cited_urls: ['https://a.com/x'], usage: { input: 1500, output: 200, searches: 2 }, search_queries: ['brand tracking tools'] });
   });
   test('Claude web fetch: basic tool and a content cap on request', () => {
     const tools = cfg => JSON.parse(M.request('claude', Object.assign({ model: 'm', max_searches: 0 }, cfg), 'Q', 'k').init.body).tools;
@@ -70,13 +71,26 @@ describe('provider requests and responses', () => {
     assert.equal(init.headers['x-goog-api-key'], 'secret');
     assert.equal(JSON.parse(init.body).tools, undefined);
     const out = M.parse('gemini', { candidates: [{ content: { parts: [{ text: 'A' }, { text: 'B' }] },
-      groundingMetadata: { groundingChunks: [{ web: { uri: 'https://b.org' } }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 2 } });
-    assert.deepEqual(out, { answer_text: 'AB', cited_urls: ['https://b.org'], usage: { input: 10, output: 7, searches: 0 } });
+      groundingMetadata: { groundingChunks: [{ web: { uri: 'https://b.org' } }], webSearchQueries: ['geo tools', 'geo vs seo'] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 2 } });
+    assert.deepEqual(out, { answer_text: 'AB', cited_urls: ['https://b.org'], usage: { input: 10, output: 7, searches: 0 }, search_queries: ['geo tools', 'geo vs seo'] });
   });
   test('ChatGPT: output_text parts and url citations', () => {
-    const out = M.parse('gpt', { output: [{ type: 'web_search_call' }, { type: 'message', content: [
+    const out = M.parse('gpt', { output: [{ type: 'web_search_call', action: { type: 'search', query: 'llm visibility', queries: ['llm visibility', 'geo audit'] } },
+      { type: 'web_search_call', action: { type: 'open_page', url: 'https://x.org' } }, { type: 'message', content: [
       { type: 'output_text', text: 'Hi', annotations: [{ type: 'url_citation', url: 'https://c.net' }] }] }], usage: { input_tokens: 4, output_tokens: 3 } });
-    assert.deepEqual(out, { answer_text: 'Hi', cited_urls: ['https://c.net'], usage: { input: 4, output: 3, searches: 1 } });
+    assert.deepEqual(out, { answer_text: 'Hi', cited_urls: ['https://c.net'], usage: { input: 4, output: 3, searches: 2 }, search_queries: ['llm visibility', 'geo audit'] });
+  });
+  test('search queries are deduplicated and counted per question and assistant, on the latest original answer', () => {
+    const row = (engine, when, q, variant) => ({ question_id: 'q1', engine, model: 'm', timestamp: when, mentioned: 0, cited_urls: [], answer_text: 'a', variant: variant || 0, search_queries: q });
+    const rows = [row('claude', '2026-12-01T06:00:00Z', ['Geo tools', 'geo   audit']), row('claude', '2026-12-08T06:00:00Z', ['geo tools']),
+      row('claude', '2026-12-08T06:00:00Z', ['rephrased only'], 1), row('gpt', '2026-12-08T06:00:00Z', []), { question_id: 'q1', engine: 'gemini', timestamp: '2026-12-08T06:00:00Z', answer_text: 'x', cited_urls: [] }];
+    const a = M.buildAnswers(rows).q1;
+    assert.deepEqual(a.find(x => x.engine === 'claude' && !x.variant).searches, [{ q: 'Geo tools', n: 2 }, { q: 'geo audit', n: 1 }, { q: 'rephrased only', n: 1 }]);
+    assert.deepEqual(a.find(x => x.engine === 'claude' && x.variant).searches, undefined);
+    assert.equal(a.find(x => x.engine === 'gpt').searches, undefined);
+    assert.equal(a.find(x => x.engine === 'gemini').searches, undefined);
+    assert.deepEqual(M.makeRow({ id: 'q1' }, 'claude', 'm', 'Q', { answer_text: 'x', cited_urls: [], search_queries: ['a'] }, ['Brand'], []).search_queries, ['a']);
+    assert.deepEqual(M.makeRow({ id: 'q1' }, 'claude', 'm', 'Q', { answer_text: 'x', cited_urls: [] }, ['Brand'], []).search_queries, []);
   });
   test('call cost from reported tokens: model price, searches, Gemini paid unless marked free', () => {
     const u = { input: 1e6, output: 1e5, searches: 2 };

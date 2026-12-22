@@ -672,6 +672,8 @@ label { font-size: 13px; font-weight: 500; }
 /* 11. Monitoring results, import, article ---------------------------------- */
 .answers { display: flex; flex-direction: column; gap: 12px; }
 .answer { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.answer .searches { margin-top: 8px; }
+.answer .searches ul { margin: 2px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .answer p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 mark.m-brand, mark.m-comp { padding: 0 3px; border-radius: 0; color: var(--fg); }
 mark.m-brand { background: color-mix(in srgb, var(--viz-1) 22%, transparent); }
