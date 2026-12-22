@@ -38,6 +38,7 @@
       trend: Array.isArray(parsed.trend) && parsed.trend.length ? parsed.trend : (prev ? prev.trend : []),
       trend_ci: Array.isArray(parsed.trend_ci) ? parsed.trend_ci : [],
       trend_engines: parsed.trend_engines && typeof parsed.trend_engines === 'object' ? parsed.trend_engines : {},
+      week_cells: Array.isArray(parsed.week_cells) ? parsed.week_cells : [],
       answers: parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {},
       competitors: Array.isArray(parsed.competitors) ? parsed.competitors : [],
       // Question Radar (monitoring/radar.py); absent when nothing is on the radar yet.
@@ -877,7 +878,7 @@
       const counted = MONITOR.excludeAbout(out.runs, aboutIdsOf(all));
       const forTrend = MONITOR.withSettled(counted, all.brand && all.brand.domain);
       const t = MONITOR.buildTrend(forTrend);
-      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, trend_engines: MONITOR.buildTrendEngines(forTrend), cited_sources: MONITOR.buildCitedSources(counted, (all.brand && all.brand.domain) || '') });
+      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, trend_engines: MONITOR.buildTrendEngines(forTrend), week_cells: MONITOR.buildWeekCells(forTrend), cited_sources: MONITOR.buildCitedSources(counted, (all.brand && all.brand.domain) || '') });
     }
     return out;
   }
@@ -975,7 +976,7 @@
     // ---------- State ----------
     const saved = load();
     const state = Object.assign({
-      lang: 'en', tab: 'overview', scope: 'key', onlyGaps: false, srcFilter: 'all',
+      lang: 'en', tab: 'overview', scope: 'key', cmpAll: false, onlyGaps: false, srcFilter: 'all',
       libCat: 'all', libType: 'all', allBlocks: false, selectedQ: DEFAULT_Q,
       newQ: '', newOcc: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
@@ -1155,7 +1156,19 @@
     // key-question figure (TASKS.md D3).
     function trendData(ctx) {
       const l = L();
-      const CI = Array.isArray(D.demo.trend_ci) && D.demo.trend_ci.length ? D.demo.trend_ci : null;
+      let CI = Array.isArray(D.demo.trend_ci) && D.demo.trend_ci.length ? D.demo.trend_ci : null;
+      // Weeks whose questions, assistants or models differ: say so, and by default compare only the overlap.
+      const WC = D.demo.week_cells;
+      let cmp = null;
+      if (Array.isArray(WC) && WC.length > 1 && WC.length === (CI ? CI.length : (D.demo.trend || []).length)) {
+        const opts = { questions: QUESTIONS, occasions: OCCASIONS };
+        const last = CORE.latestChange(CORE.weekChanges(WC, opts));
+        if (last) {
+          const comp = CORE.comparableTrend(WC, opts, MONITOR.wilson);
+          cmp = { last, week: Number(String(last.week || '').split('W').pop()) || last.index + 1, comp, applied: !!comp && !state.cmpAll };
+          if (cmp.applied) CI = comp.series.map((w, i) => Object.assign({}, w, { week: w.week || 'W' + (i + 1) }));
+        }
+      }
       const values = CI ? CI.map(w => w.rate) : D.demo.trend.length ? D.demo.trend.slice(0, -1).concat([ctx.nowPct]) : [ctx.nowPct];
       // "2026-W52" reads "KW52" in German, "W52" in English.
       const labels = values.map((_, i) => CI ? l.ui.week(Number(String(CI[i].week).split('W').pop()) || i + 1) : l.ui.week(i + 1));
@@ -1167,7 +1180,15 @@
         const piece = (D.demo.pieces || []).find(p => weekOf(p) === i + 1);
         return l.ui.trendTip(labels[i], v, CI ? CI[i].lo : null, CI ? CI[i].hi : null) + (piece ? '\n' + piece.mark + ': ' + piece[state.lang] : '');
       });
-      return { CI, values, labels, markers, tips };
+      return { CI, values, labels, markers, tips, cmp };
+    }
+    // Next to a chart: weeks that are not comparable, and the switch between the overlap and everything.
+    function cmpNote(T) {
+      if (!T.cmp) return '';
+      const c = L().ui.cmp, m = T.cmp;
+      return '<div class="cmp-note" data-cmp="note" role="note"><span>' + esc(c.note(m.week, m.last)) + ' ' +
+        esc(!m.comp ? c.none : m.applied ? c.only(m.comp.questions.length, m.comp.engines.length) : c.all) + '</span>' +
+        (m.comp ? '<button class="link" data-cmp="switch" ' + click(() => set({ cmpAll: !state.cmpAll })) + '>' + esc(m.applied ? c.showAll : c.showOverlap) + '</button>' : '') + '</div>';
     }
     // Date of the newest stored answer, else the audit date.
     function dataDate() {
@@ -1232,7 +1253,7 @@
 
       const trend = '<div class="panel"><div class="panel-h"><div><h2 data-x="trend">' + esc(l.ui.trendTitle) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div>' +
         '<button class="link" ' + click(() => set({ tab: 'impact' })) + '>' + esc(l.tabs.impact) + ic('arrow', 14) + '</button></div>' +
-        '<div class="panel-b">' + (first ? '<p class="trend-first"><span class="n">' + ctx.nowPct + '%</span><span class="muted">' + esc(l.ui.trendFirst) + '</span></p>' : CH.lineChart({ values: vals, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(vals[0], ctx.nowPct) }, { w: 660, h: 260 })) +
+        '<div class="panel-b">' + cmpNote(T) + (first ? '<p class="trend-first"><span class="n">' + ctx.nowPct + '%</span><span class="muted">' + esc(l.ui.trendFirst) + '</span></p>' : CH.lineChart({ values: vals, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(vals[0], ctx.nowPct) }, { w: 660, h: 260 })) +
         (Object.keys(T.markers).length ? '<div class="legend" style="margin-top:6px"><span>' + esc(l.ui.trendMarkers) + '</span></div>' : '') + '</div></div>';
 
       const engines = '<div class="panel"><div class="panel-h"><div><h2 data-x="engines">' + esc(l.ui.enginesTitle) + '</h2><span class="sub">' + esc(l.ui.enginesSub) + '</span></div></div>' +
@@ -1485,6 +1506,7 @@
         const p = T.CI[T.CI.length - 2], n = T.CI[T.CI.length - 1];
         since = R.since(p.week.slice(-2).replace(/^0/, ''), p.rate, n.rate, !CORE.intervalsOverlap(p, n));
       } else if (mode === 'own') since = R.sinceFirst;
+      if (T.cmp) since += (since ? ' ' : '') + l.ui.cmp.report(T.cmp.week);
       const chg = CORE.engineChanges(D.demo.trend_engines, ENGINES.map(e => e.id));
       const wk = x => x.week.slice(-2).replace(/^0/, '');
       const engTable = chg.length ? '<section><h2>' + esc(R.hEngines) + '</h2><table><thead><tr><th>' + esc(R.colAssistant) + '</th><th>' + esc(R.colPrev(wk(chg[0].prev))) +
@@ -2044,7 +2066,7 @@
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatDelta) + '</div><div class="mid"><span class="n ' + (totalDelta >= 0 ? '' : 'warn') + '">' + esc(l.pp(totalDelta)) + '</span></div></div>' +
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatCount) + '</div><div class="mid"><span class="n">' + pieces.length + '</span><span style="display:flex;gap:4px">' + pieces.map(p => '<span class="mark">' + p.mark + '</span>').join('') + '</span></div></div></div>' +
         '<div class="panel"><div class="panel-h"><div><h2 data-x="impChart">' + esc(l.impChart) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div></div><div class="panel-b">' +
-        (noise ? '<p class="s13 muted" style="margin:0 0 8px">' + esc(l.impNoise) + '</p>' : '') +
+        cmpNote(T) + (noise ? '<p class="s13 muted" style="margin:0 0 8px">' + esc(l.impNoise) + '</p>' : '') +
         CH.lineChart({ values: trend, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(trend[0], ctx.nowPct) }, { w: 1080, h: 300 }) +
         (Object.keys(T.markers).length ? '<div class="legend" style="margin-top:6px"><span>' + esc(l.ui.trendMarkers) + '</span></div>' : '') + '</div></div>' +
         '<div class="panel"><div class="panel-h"><h2 data-x="impPieces">' + esc(l.impPieces) + '</h2></div><div class="scroll"><div style="min-width:760px">' +

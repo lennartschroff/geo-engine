@@ -103,11 +103,12 @@ def reference_errors() -> list[str]:
     week_cells = demo.get("week_cells")
     if week_cells:
         if len(week_cells) != len(demo.get("trend", [])):
-            errors.append(f"demo_monitoring.json/week_cells: {len(week_cells)} weeks for {len(demo.get('trend', []))} trend values")
+            n_trend = len(demo.get("trend", []))
+            errors.append(f"demo_monitoring.json/week_cells: {len(week_cells)} weeks for {n_trend} trend values")
         for i, w in enumerate(week_cells):
             for qid in w["cells"]:
                 if qid not in question_ids:
-                    errors.append(f"demo_monitoring.json/week_cells/{i}/{qid}: no matching question id in questions.json")
+                    errors.append(f"demo_monitoring.json/week_cells/{i}/{qid}: no matching question id")
 
     proof = demo.get("proof")
     if proof:
