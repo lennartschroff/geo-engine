@@ -141,3 +141,10 @@ def test_a_settled_answer_that_waited_still_counts_in_the_weekly_trend():
     assert build_trend(filled)[-1]["rate"] == 50
     # Not settled (only three answers): nothing is carried.
     assert not [r for r in with_settled(rows[1:], "acme.example") if r.get("carried")]
+
+
+def test_default_plan_is_claude_monthly_for_consumer_only():
+    from monitoring.assistant_plan import default_plan
+    assert default_plan("consumer") == {"claude": "monthly"}
+    for t in ("startup", "small", "large", None, ""):
+        assert default_plan(t) == {}

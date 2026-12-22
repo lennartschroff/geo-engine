@@ -21,6 +21,8 @@
     try { const raw = window.localStorage.getItem(OWN_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
   function saveOwn(o) { try { window.localStorage.setItem(OWN_KEY, JSON.stringify(o)); } catch (e) { /* storage unavailable */ } }
+  // The occasions of data/occasions.json (own brands carry none of their own).
+  const OCCASIONS_ALL = (window.GEO_DATA && window.GEO_DATA.occasions) || [];
   function emptyOwnData(brand, categories, questions, proof) {
     return {
       brand, categories, questions, proof: proof || null, blocks: [], audit: [], pages: [],
@@ -438,7 +440,7 @@
     const b = edit && own ? own.brand : {};
     const about = (edit && own && own.about) || {};
     OB = {
-      step: edit ? 1 : 0, edit: !!edit, name: b.name || '', website: about.website || b.domain || '', offer: about.offer || '', where: about.where || b.city || '',
+      step: edit ? 1 : 0, edit: !!edit, name: b.name || '', companyType: b.company_type || '', website: about.website || b.domain || '', offer: about.offer || '', where: about.where || b.city || '',
       err: '', sugg: null, picked: [], comps: [], newQ: {}, newComp: '', busy: false, token: 0, note: '', keyDraft: {}, keyMsg: {}, more: false,
       personas: null, pOn: [], topics: [], qFor: '',
       products: edit && own ? (own.categories || []).filter(c => c.page).map(c => ({ name: c.label_en, page: c.page })) : [],
@@ -451,7 +453,7 @@
       OB.topics = (own.categories || []).map(c => ({ label: c.label_en, keywords: c.keywords || [] }));
       OB.comps = (own.competitors || []).slice();
       const catName = id => { const c = (own.categories || []).find(x => x.id === id); return c ? c.label_en : ''; };
-      OB.sugg = { questions: (own.questions || []).map(q => ({ text: q.text, topic: catName((q.categories || [])[0]), persona: q.persona || OB.personas[0].id, lang: q.lang || OB.personas[0].lang, ...(q.tr ? { tr: q.tr } : {}) })) };
+      OB.sugg = { questions: (own.questions || []).map(q => ({ text: q.text, topic: catName((q.categories || [])[0]), persona: q.persona || OB.personas[0].id, lang: q.lang || OB.personas[0].lang, ...(q.tr ? { tr: q.tr } : {}), ...(q.season && q.season.occasion ? { season: q.season.occasion } : {}) })) };
       OB.picked = OB.sugg.questions.map(() => true);
       OB.qFor = personaSig();
     }
@@ -489,7 +491,10 @@
   const personaSig = () => JSON.stringify(activePersonas().map(p => [p.id, p.name.trim(), p.lang]));
   const firstKey = () => ['gemini', 'claude', 'gpt'].find(x => KEYS[x]);
   const company = () => ({ name: OB.name.trim(), website: OB.website.trim(), offer: OB.offer.trim(), where: OB.where.trim() });
-  const companySig = () => JSON.stringify([OB.name, OB.website, OB.offer, OB.where].map(x => String(x || '').trim().toLowerCase()).concat([obProducts().map(p => p.name.toLowerCase())]));
+  // Occasions that can fit this company (private buyers: consumer ones; else business ones), for seasonal questions.
+  const obOccasionLabel = id => { const o = OCCASIONS_ALL.find(x => x.id === id); return o ? o.label[uiLang()] || o.label.en : id; };
+  const obOccasions = () => MONITOR.occasionsFor(OCCASIONS_ALL, OB.companyType, 'en');
+  const companySig = () => JSON.stringify([OB.name, OB.website, OB.offer, OB.where, OB.companyType].map(x => String(x || '').trim().toLowerCase()).concat([obProducts().map(p => p.name.toLowerCase())]));
   // A page address as typed: full URL, or a bare domain; anything else is dropped.
   function normalizePage(v) {
     const t = String(v || '').trim();
@@ -567,7 +572,7 @@
     try {
       // What the website check found, when it ran before: page names (a first look; the check keeps no page text).
       const site = MONITOR.siteDigest(((own && own.pages) || []).map(pg => ({ title: pg.en || pg.path })));
-      const r = await aiCall(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), MONITOR.questionsPrompt(company(), ps, OB.topics, OB.comps, { site, shown: uiLang() }), KEYS[id]);
+      const r = await aiCall(id, Object.assign({}, engineCfgOf(id), { max_searches: 0, grounding: false, max_tokens: 3000 }), MONITOR.questionsPrompt(company(), ps, OB.topics, OB.comps, { site, shown: uiLang(), occasions: obOccasions() }), KEYS[id]);
       qs = MONITOR.parseQuestions(r.answer_text, ps);
     } catch (e) { /* falls back to simple questions below */ }
     if (!OB || token !== OB.token) return;
@@ -617,15 +622,17 @@
       let id = oldIds[qKey(q.text)];
       if (!id || takenIds.has(id)) id = 'q' + (++nextNr);
       takenIds.add(id);
-      return { id, nr: i + 1, text: q.text, categories: [catFor(q.topic)], key: true, schedule: 'weekly', persona: q.persona || null, lang: q.lang || '', ...(q.tr ? { tr: q.tr } : {}) };
+      return { id, nr: i + 1, text: q.text, categories: [catFor(q.topic)], key: true, schedule: 'weekly', persona: q.persona || null, lang: q.lang || '', ...(q.tr ? { tr: q.tr } : {}), ...(q.season && OCCASIONS_ALL.some(o => o.id === q.season) ? { season: { occasion: q.season } } : {}) };
     });
     const personas = activePersonas().map(p => ({ id: p.id, name: p.name.trim(), who: p.who || '', lang: p.lang }));
     const domain = c.website.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase();
-    const brand = { name: c.name, short: c.name, domain, city: c.where, aliases: MONITOR.brandAliases(c.name) };
+    const brand = Object.assign({ name: c.name, short: c.name, domain, city: c.where, aliases: MONITOR.brandAliases(c.name) }, OB.companyType ? { company_type: OB.companyType } : {});
     own = emptyOwnData(brand, cats, questions);
     own.competitors = OB.comps.filter(Boolean);
     own.about = { website: c.website, offer: c.offer, where: c.where };
     own.personas = personas;
+    // Private buyers: Claude once a month without anyone setting it; an edit keeps the plan already there.
+    if (OB.companyType === 'consumer') own.assistants = MONITOR.defaultPlan('consumer');
     own.runList = questions.map(q => q.id);
     // Same company (name and website unchanged): keep what belongs to it.
     // Another company starts empty, so nothing of the old one shows up.
@@ -633,7 +640,7 @@
     if (prev) {
       own.id = prev.id;
       if (same) {
-        ['repeats', 'radarSeen', 'audit', 'pages', 'blocks'].forEach(k => { if (prev[k] !== undefined) own[k] = prev[k]; });
+        ['repeats', 'radarSeen', 'audit', 'pages', 'blocks', 'assistants'].forEach(k => { if (prev[k] !== undefined) own[k] = prev[k]; });  // an edit keeps the plan already there
         const kept = new Set(questions.map(q => q.id));
         own.runs = MONITOR.redetect((prev.runs || []).filter(r => kept.has(r.question_id)), brand.aliases, own.competitors);
         const pd = prev.demo || {};
@@ -718,7 +725,10 @@
     } else if (OB.step === 1) {
       body = '<div class="ob-card"><h1>' + esc(T.s1Title) + '</h1><p class="muted">' + esc(T.s1Text) + '</p>' +
         '<div class="ob-form">' + field('ob-name', T.name, 'name', T.namePh) + field('ob-web', T.website, 'website', T.websitePh, T.websiteHint) +
-        field('ob-offer', T.offer, 'offer', T.offerPh, T.offerHint) + field('ob-where', T.where, 'where', T.wherePh) + '</div>' +
+        field('ob-offer', T.offer, 'offer', T.offerPh, T.offerHint) + field('ob-where', T.where, 'where', T.wherePh) +
+          '<label for="ob-type">' + esc(T.type) + '</label><select id="ob-type" ' + attr('change', e => { OB.companyType = e.target.value; }) + '>' +
+          [['', T.typeNone], ['startup', T.typeStartup], ['small', T.typeSmall], ['large', T.typeLarge], ['consumer', T.typeConsumer]].map(o => '<option value="' + o[0] + '"' + (OB.companyType === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' +
+          '<span class="small muted" style="margin-top:-4px">' + esc(T.typeHint) + '</span></div>' +
         '<div class="ob-prods"><b class="s14">' + esc(T.prods) + '</b><span class="small muted">' + esc(T.prodsText) + '</span>' +
         OB.products.map((p, i) => '<div class="prod-row ob-prod"><label class="s13" for="ob-prod-n-' + i + '"><span>' + esc(T.prodName) + '</span><input id="ob-prod-n-' + i + '" type="text" maxlength="80" placeholder="' + esc(T.prodNamePh) + '" value="' + esc(p.name) + '" ' + attr('input', e => { p.name = e.target.value; }) + '></label>' +
           '<label class="s13" for="ob-prod-p-' + i + '"><span>' + esc(T.prodPage) + '</span><input id="ob-prod-p-' + i + '" type="url" maxlength="300" placeholder="https://…" value="' + esc(p.page) + '" ' + attr('input', e => { p.page = e.target.value; }) + '></label>' +
@@ -775,7 +785,7 @@
         const group = p => {
           const idx = qs.map((q, i) => i).filter(i => qs[i].persona === p.id);
           return '<div class="ob-group"><div class="ob-group-h"><b>' + esc(p.name) + '</b><span class="chip">' + esc(T.langs[p.lang] || p.lang) + '</span></div>' +
-            '<div class="ob-list">' + idx.map(i => '<label class="ob-q"><input type="checkbox"' + (OB.picked[i] ? ' checked' : '') + ' ' + attr('change', () => { OB.picked[i] = !OB.picked[i]; OB.err = ''; renderOnboarding(); }) + '><span lang="' + esc(qs[i].lang || '') + '">' + esc(qs[i].text) + '</span>' + (qs[i].issues && qs[i].issues.length ? '<span class="small muted">' + esc(T.issues(qs[i].issues)) + '</span>' : '') + '</label>').join('') + '</div>' +
+            '<div class="ob-list">' + idx.map(i => '<label class="ob-q"><input type="checkbox"' + (OB.picked[i] ? ' checked' : '') + ' ' + attr('change', () => { OB.picked[i] = !OB.picked[i]; OB.err = ''; renderOnboarding(); }) + '><span lang="' + esc(qs[i].lang || '') + '">' + esc(qs[i].text) + '</span>' + (qs[i].issues && qs[i].issues.length ? '<span class="small muted">' + esc(T.issues(qs[i].issues)) + '</span>' : '') + (qs[i].season && OCCASIONS_ALL.some(o => o.id === qs[i].season) ? '<span class="small muted" data-ob="season">' + esc(T.seasonTag(obOccasionLabel(qs[i].season))) + '</span>' : '') + '</label>').join('') + '</div>' +
             '<div class="key-in"><label for="ob-newq-' + esc(p.id) + '" class="sr">' + esc(T.addPh) + '</label><input id="ob-newq-' + esc(p.id) + '" type="text" maxlength="300" placeholder="' + esc(T.addFor(p.name)) + '" value="' + esc(OB.newQ[p.id] || '') + '" ' + attr('input', e => { OB.newQ[p.id] = e.target.value; }) + ' ' +
             attr('keydown', e => { if (e.key === 'Enter') addQ(p); }) + '><button class="btn plain" ' + click(() => addQ(p)) + '>' + esc(T.add) + '</button></div></div>';
         };
@@ -1054,7 +1064,7 @@
     const isCounted = q => isActive(q) && !q.about;
 
     // ---------- Seasonal questions: asked only inside their window (core.js, mirrors monitoring/seasons.py) ----------
-    const OCCASIONS = D.occasions || [];
+    const OCCASIONS = D.occasions || OCCASIONS_ALL;
     const todayIso = () => new Date().toISOString().slice(0, 10);
     const inSeasonNow = q => CORE.inSeason(q, todayIso(), OCCASIONS);
     const occasionLabel = id => { const o = OCCASIONS.find(x => x.id === id); return o ? (state.lang === 'de' ? o.label.de : o.label.en) : id; };
@@ -1610,7 +1620,7 @@
         '<div class="legend">' +
         ['cited', 'mentioned', 'absent'].map(k => '<span>' + chip({ k }, true) + esc(l.dot[k]) + '</span>').join('') +
         '<span>' + esc(l.legendNote) + '</span><span style="margin-left:auto">' + '<kbd>J</kbd><kbd>K</kbd> · <kbd>↵</kbd> · <kbd>/</kbd></span></div>' +
-        (proofKeyQs().length ? proofSplitCard() : '') +
+        silentHint() + (proofKeyQs().length ? proofSplitCard() : '') +
         '<div class="card" style="gap:10px"><h2>' + esc(l.newQLabel) + '</h2><div class="form">' +
         '<label for="newq" class="sr">' + esc(l.newQLabel) + '</label><input id="newq" type="text" maxlength="300" value="' + esc(state.newQ) + '" placeholder="' + esc(l.newQPh) + '" ' + attr('input', e => { state.newQ = e.target.value; }) + ' ' + attr('keydown', e => { if (e.key === 'Enter') addQuestion(); }) + '>' +
         '<label for="newcat" class="sr">' + esc(l.topicLabel) + '</label><select id="newcat" ' + attr('change', e => { state.newCat = e.target.value; }) + '>' + opts + '</select>' + seasonPicker() +
@@ -1648,6 +1658,30 @@
         '<div class="panel-b" style="padding-top:6px;padding-bottom:6px">' + CH.barList(rows) + '</div></div>';
     }
 
+    // Questions no assistant answered with a company or a source (3+ answers): offered for replacing.
+    // The old one is switched off (its answers stay); the new one is added as an own question.
+    function silentHint() {
+      if (!FULL_ANSWERS || !COMPETITORS) return '';
+      const l = L(); const S = l.ui.silent;
+      const ids = new Set(MONITOR.silentQuestions(RUN_ROWS.filter(r => !r.variant), BRAND_NAMES, COMPETITORS));
+      const items = allQ().filter(q => ids.has(q.id) && isActive(q)).map(q => {
+        const c = { name: BRAND.short || BRAND.name, offer: ((own && own.about && own.about.offer) || catLabel((q.tags || [])[0] || '')), where: (own && own.about && own.about.where) || '', competitors: COMPETITORS };
+        const rep = MONITOR.replacementQuestion(q, c, allQ().map(x => x.text), { brandNames: BRAND_NAMES, description: c.offer, topics: [] });
+        return { q, rep };
+      }).slice(0, 5);
+      if (!items.length) return '';
+      return '<div class="card" data-silent="hint" style="gap:8px"><h2>' + esc(S.title) + '</h2><span class="small muted">' + esc(S.text) + '</span>' +
+        items.map(it => '<div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">' + esc(qShown(it.q)) + (it.rep ? '<span class="small muted" style="display:block">' + esc(S.with) + ': ' + esc(it.rep.text) + '</span>' : '') + '</span>' +
+          (it.rep ? '<button class="btn sm outline" data-silent="replace" ' + click(() => replaceSilent(it.q, it.rep)) + '>' + esc(S.replace) + '</button>' : '<span class="small muted">' + esc(S.none) + '</span>') + '</div>').join('') + '</div>';
+    }
+    function replaceSilent(q, rep) {
+      const a = Object.assign({}, state.active); a[q.id] = false;
+      const nq = { id: 'c' + Date.now().toString(36), text: rep.text, tags: [(q.tags || [])[0] || state.newCat], key: false, custom: true, createdAt: new Date().toISOString() };
+      if (q.persona) nq.persona = q.persona;
+      if (rep.lang) nq.lang = rep.lang;
+      set({ active: a, custom: state.custom.concat([nq]) });
+      toast(L().ui.silent.toast);
+    }
     function toggleActive(q) { const a = Object.assign({}, state.active); a[q.id] = !isActive(q); set({ active: a }); }
     function addQuestion(stay) {
       const text = state.newQ.trim();
@@ -2948,7 +2982,7 @@
       if (!own) return;
       const p = assistantPlan();
       if (cadence === 'weekly') delete p[id]; else p[id] = cadence;
-      if (Object.keys(p).length) own.assistants = p; else delete own.assistants;
+      if (Object.keys(p).length) own.assistants = p; else if (own.brand && own.brand.company_type === 'consumer') own.assistants = {}; /* chosen: everyone weekly, so no default comes back */ else delete own.assistants;
       saveOwn(own); render();
     }
     function toggleQuestionEngine(qid, id) {
@@ -3168,7 +3202,7 @@
         competitors: COMPETITORS, questions: qs, run_list: run.map(q => q.id),
       };
       if (start) file.proof = { start: start };
-      if (Object.keys(assistantPlan()).length) file.assistants = assistantPlan();
+      if (own && own.assistants !== undefined) file.assistants = assistantPlan();
       downloadFile('target.json', JSON.stringify(file, null, 2) + '\n', 'application/json');
       toast(L().ui.setup.toastTarget);
     }

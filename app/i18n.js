@@ -506,6 +506,11 @@ window.makeStrings = (b) => {
       topics: 'Topics', kind: 'Type', compInstead: 'Named instead', position: 'Rank',
       prevQ: 'Previous question', nextQ: 'Next question',
       filterQ: 'Filter questions…', filterSrc: 'Filter sources…', filterLib: 'Filter blocks…', allTopics: 'All topics',
+      silent: {
+        title: 'Questions that show nothing',
+        text: 'No assistant named any provider here, and none linked a source, in at least 3 answers. Replace the question, or keep it if it matters to you.',
+        with: 'Suggested', replace: 'Replace', none: 'No suggestion left', toast: 'Question replaced',
+      },
       season: {
         pick: 'Season', allYear: 'All year', add: 'Seasonal question',
         line: (label, from, to, open, next) => label + ' · ' + from + '–' + to + ', ' + (open ? 'running now' : 'paused until ' + next),
@@ -658,6 +663,9 @@ window.makeStrings = (b) => {
         offer: 'What do you offer?', offerPh: 'e.g. running shoes and running analysis', offerHint: 'A few words, the way a customer would put it.',
         prods: 'Products (optional)', prodsText: 'Each product gets its own questions and view. Add the page that should answer for it.', prodName: 'Product', prodNamePh: 'e.g. Running analysis', prodPage: 'Product page', prodAdd: 'Add a product', prodRemove: n => 'Remove ' + n,
         where: 'Location (optional)', wherePh: 'e.g. Munich',
+        type: 'Who buys from you? (optional)', typeNone: 'Not set', typeStartup: 'Start-up', typeSmall: 'Small business', typeLarge: 'Large company', typeConsumer: 'Private people (consumers)',
+        typeHint: 'Private people: seasonal questions fit, and only Claude is asked, once a month, until you change that on the Checks page.',
+        seasonTag: label => 'Seasonal: ' + label + ' (asked only in its season)',
         errName: 'Enter your company name.', errOffer: 'Say in a few words what you offer.',
         editNote: 'Questions you keep keep their results. A new name or website starts from scratch.',
         s2Title: 'Connect an assistant', s2Text: 'Your questions go straight to the assistants. That takes an API key from the provider. Gemini\'s is the cheapest and free within Google\'s free quota.',
@@ -1327,6 +1335,11 @@ window.makeStrings = (b) => {
       topics: 'Themen', kind: 'Art', compInstead: 'Stattdessen genannt', position: 'Rang',
       prevQ: 'Vorige Frage', nextQ: 'Nächste Frage',
       filterQ: 'Fragen filtern…', filterSrc: 'Quellen filtern…', filterLib: 'Bausteine filtern…', allTopics: 'Alle Themen',
+      silent: {
+        title: 'Fragen, die nichts zeigen',
+        text: 'Bei mindestens 3 Antworten hat kein Assistent einen Anbieter genannt und keine Quelle verlinkt. Frage ersetzen, oder behalten, wenn sie Ihnen wichtig ist.',
+        with: 'Vorschlag', replace: 'Ersetzen', none: 'Kein Vorschlag mehr', toast: 'Frage ersetzt',
+      },
       season: {
         pick: 'Saison', allYear: 'Ganzjährig', add: 'Saison-Frage',
         line: (label, from, to, open, next) => label + ' · ' + from + '–' + to + ', ' + (open ? 'läuft gerade' : 'pausiert bis ' + next),
@@ -1479,6 +1492,9 @@ window.makeStrings = (b) => {
         offer: 'Angebot', offerPh: 'z. B. Laufschuhe und Laufanalyse', offerHint: 'Ein paar Worte, so wie Kunden es sagen.',
         prods: 'Produkte (optional)', prodsText: 'Jedes Produkt bekommt eigene Fragen und eine eigene Ansicht. Dazu die Seite, die dafür antworten soll.', prodName: 'Produkt', prodNamePh: 'z. B. Laufanalyse', prodPage: 'Produktseite', prodAdd: 'Produkt hinzufügen', prodRemove: n => n + ' entfernen',
         where: 'Standort (optional)', wherePh: 'z. B. München',
+        type: 'Wer kauft bei Ihnen? (optional)', typeNone: 'Nicht festgelegt', typeStartup: 'Start-up', typeSmall: 'Kleines Unternehmen', typeLarge: 'Großunternehmen', typeConsumer: 'Privatpersonen (Endkunden)',
+        typeHint: 'Privatpersonen: Saison-Fragen passen, und nur Claude wird gefragt, einmal im Monat, bis Sie das auf der Seite Prüfungen ändern.',
+        seasonTag: label => 'Saison: ' + label + ' (wird nur in der Saison gefragt)',
         errName: 'Firmenname fehlt.', errOffer: 'Bitte in ein paar Worten das Angebot beschreiben.',
         editNote: 'Behaltene Fragen behalten ihre Ergebnisse. Neuer Name oder neue Website bedeutet: Neustart.',
         s2Title: 'Assistenten verbinden', s2Text: 'Ihre Fragen gehen direkt an die Assistenten. Dafür braucht es einen API-Schlüssel vom Anbieter. Der von Gemini ist am günstigsten und im kostenlosen Kontingent von Google gratis.',

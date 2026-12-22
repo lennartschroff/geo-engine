@@ -40,6 +40,12 @@ Questions page is still to be built.
 of a sentence: it uses the topic label as written. With `company_type: "consumer"` in `brand.json` it uses
 phrases for private buyers (no "small business", "team", "agency").
 
+## Company type, seasons and silent questions
+
+- **Who buys** (setup, `company_type`): start-up, small, large, or "consumer" (private people). It picks the occasions in `data/occasions.json` that can fit (consumer: the ones marked `consumer`; everything else: `b2b`), and the prompt asks for 2 to 4 seasonal questions with their `season`. Seasonal questions are asked only inside their window (`monitoring/seasons.py`). `scripts/suggest_questions.py` does the same; an occasion id it does not know is dropped.
+- **Consumer plan:** for "consumer" the assistant plan starts as `{claude: monthly}` (`default_plan` in `monitoring/assistant_plan.py`, `defaultPlan` in `app/monitor.js`), in the app and in `scripts/import_target.py` when `target.json` has no `assistants` key. A plan chosen on the Checks page wins, also "everyone weekly" (saved as an empty plan).
+- **Shows nothing:** the Questions page lists key questions with at least 3 answers in which no assistant named the brand or a competitor and none cited a source. One click switches the question off (its answers stay) and adds the first plain question that passes the quality check and is not asked yet (`replacementQuestion`). No call is made.
+
 ## Before and after
 
 The "before" lines come from the old template code. The "after" lines are **written by hand** to show what the

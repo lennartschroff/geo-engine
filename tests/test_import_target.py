@@ -147,3 +147,28 @@ def test_season_is_carried_into_questions_and_run_list(tmp_path):
     settings.write_text("{}")
     tdir = it.write(p, settings, None, root=tmp_path)
     assert load_run_list(tdir)[0]["season"]["occasion"] == "christmas"
+
+
+def _consumer(**extra):
+    data = json.loads(json.dumps(SAMPLE))
+    data["brand"]["company_type"] = "consumer"
+    data.update(extra)
+    return data
+
+
+def test_consumer_without_a_plan_asks_claude_once_a_month():
+    assert it.parse(_consumer())["assistants"] == {"claude": "monthly"}
+
+
+def test_consumer_keeps_its_own_plan_or_an_explicit_empty_one():
+    own = {"gemini": "weekly", "claude": "off"}
+    assert it.parse(_consumer(assistants=own))["assistants"] == own
+    assert "assistants" not in it.parse(_consumer(assistants={}))  # chosen: everyone weekly
+
+
+def test_other_company_types_get_no_default_plan():
+    for t in ("startup", "small", "large", None):
+        data = json.loads(json.dumps(SAMPLE))
+        if t:
+            data["brand"]["company_type"] = t
+        assert "assistants" not in it.parse(data)

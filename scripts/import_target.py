@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT))
 from site_audit import normalize_website  # noqa: E402
 
 from monitoring.assistant_plan import FILENAME as PLAN_FILE  # noqa: E402
-from monitoring.assistant_plan import clean_engines, clean_plan  # noqa: E402
+from monitoring.assistant_plan import clean_engines, clean_plan, default_plan  # noqa: E402
 
 FORMAT = "geo-engine-target/1"
 COMPANY_TYPES = ("startup", "small", "large", "consumer")
@@ -134,6 +134,8 @@ def parse(data: dict) -> dict:
     if isinstance(start, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", start):
         out["proof"] = {"start": start}  # the day the work starts (proof mode)
     plan = clean_plan(data.get("assistants"))
+    if not plan and "assistants" not in data:
+        plan = default_plan(brand.get("company_type"))  # consumer: Claude once a month, nothing to set
     if plan:
         out["assistants"] = plan  # how often each assistant is asked (monitoring/assistant_plan.py)
     return out
