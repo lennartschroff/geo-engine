@@ -173,6 +173,28 @@
         "findings": { "type": "array", "items": { "type": "object" } }
       }
     },
+    "week_cells": {
+      "type": "array",
+      "description": "Per week, in the order of trend / trend_ci: the models used per assistant and the cells the rate is made of, question id -> assistant -> [mentioned, answers]. The app warns when weeks are not comparable and then compares the overlap.",
+      "items": {
+        "type": "object",
+        "required": ["models", "cells"],
+        "additionalProperties": false,
+        "properties": {
+          "week": { "type": "string", "pattern": "^[0-9]{4}-W[0-9]{2}$" },
+          "models": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+          "cells": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
     "trend_ci": {
       "type": "array",
       "description": "Mention rate per ISO week with 95% Wilson interval (TASKS.md D3).",
