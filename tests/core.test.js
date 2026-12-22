@@ -941,3 +941,79 @@ test('seasonNextStart, seasonSpan and seasonChanges', () => {
   assert.deepEqual(CORE.seasonChanges(qs, '2026-12-28', OCC_FILE).paused.map(q => q.id), ['a']);
   assert.equal(CORE.seasonChanges(qs, '2026-11-20', OCC_FILE).started.length, 0);
 });
+
+describe('comparable weeks', () => {
+  const wk = (week, cells, models) => ({ week, models: models || { claude: ['m1'], gpt: ['g1'] }, cells });
+  const full = (qs, k) => Object.fromEntries(qs.map(q => [q, { claude: [k, 2], gpt: [k, 2] }]));
+  const wilson = (k, n) => [Math.max(0, k / n - 0.1), Math.min(1, k / n + 0.1)];
+  const base = [wk('2026-W48', full(['q1', 'q2'], 1)), wk('2026-W49', full(['q1', 'q2'], 1))];
+
+  test('isoWeekMonday', () => {
+    assert.equal(CORE.isoWeekMonday('2026-W49'), '2026-11-30');
+    assert.equal(CORE.isoWeekMonday('2026-W01'), '2025-12-29');
+    assert.equal(CORE.isoWeekMonday('x'), null);
+  });
+  test('no change gives no note', () => {
+    const ch = CORE.weekChanges(base, {});
+    assert.equal(ch.length, 1);
+    assert.equal(ch[0].changed, false);
+    assert.equal(CORE.latestChange(ch), null);
+  });
+  test('an added and a removed question', () => {
+    const w = base.concat([wk('2026-W50', full(['q1', 'q3'], 1))]);
+    const c = CORE.weekChanges(w, {})[1];
+    assert.deepEqual(c.addedQuestions, ['q3']);
+    assert.deepEqual(c.removedQuestions, ['q2']);
+    assert.deepEqual(CORE.latestChange(CORE.weekChanges(w, {})), { index: 2, week: '2026-W50', questions: 2, engines: 0, models: 0 });
+  });
+  test('a missing and a new assistant', () => {
+    const only = Object.fromEntries(['q1', 'q2'].map(q => [q, { claude: [1, 2] }]));
+    const c = CORE.weekChanges(base.concat([wk('2026-W50', only, { claude: ['m1'] })]), {})[1];
+    assert.deepEqual(c.missingEngines, ['gpt']);
+    assert.equal(c.changed, true);
+    const back = CORE.weekChanges([wk('2026-W49', only, { claude: ['m1'] }), base[1]], {})[0];
+    assert.deepEqual(back.addedEngines, ['gpt']);
+  });
+  test('a switched model, but not a missing model name (carried week)', () => {
+    const sw = CORE.weekChanges(base.concat([wk('2026-W50', full(['q1', 'q2'], 1), { claude: ['m2'], gpt: ['g1'] })]), {})[1];
+    assert.deepEqual(sw.modelChanges, [{ engine: 'claude', from: ['m1'], to: ['m2'] }]);
+    const carried = CORE.weekChanges(base.concat([wk('2026-W50', full(['q1', 'q2'], 1), {})]), {})[1];
+    assert.equal(carried.changed, false);
+  });
+  test('carried answers count as present, so a week with only carried cells is no change', () => {
+    // A carried cell is a cell without a model; the week still holds both questions.
+    const w = base.concat([wk('2026-W50', full(['q1', 'q2'], 1), { gpt: ['g1'] })]);
+    assert.equal(CORE.weekChanges(w, {})[1].changed, false);
+  });
+  test('a seasonal question outside its season is not removed or added', () => {
+    const opts = { questions: [{ id: 'q2', season: { occasion: 'christmas' } }], occasions: JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../data/occasions.json'), 'utf8')) };
+    // W42 (2026-10-12..18) is partly before 15 Oct, W43 fully in season; q2 only in W43.
+    const w = [wk('2026-W41', full(['q1'], 1)), wk('2026-W43', full(['q1', 'q2'], 1)), wk('2026-W44', full(['q1', 'q2'], 1)), wk('2027-W01', full(['q1'], 1))];
+    const ch = CORE.weekChanges(w, opts);
+    assert.deepEqual(ch.map(c => c.changed), [false, false, false]);
+    // Without the season the same data does change.
+    assert.deepEqual(CORE.weekChanges(w, {}).map(c => c.changed), [true, false, true]);
+  });
+  test('trend on the overlapping questions and assistants only', () => {
+    const w = [
+      wk('2026-W48', { q1: { claude: [1, 2] }, q2: { claude: [0, 2] } }, { claude: ['m'] }),
+      wk('2026-W49', { q1: { claude: [2, 2], gpt: [2, 2] }, q2: { claude: [1, 2], gpt: [0, 2] }, q3: { claude: [2, 2] } }, { claude: ['m'], gpt: ['g'] }),
+    ];
+    const t = CORE.comparableTrend(w, {}, wilson);
+    assert.deepEqual(t.questions, ['q1', 'q2']);
+    assert.deepEqual(t.engines, ['claude']);
+    assert.deepEqual(t.series.map(x => [x.k, x.n, x.rate]), [[1, 4, 25], [3, 4, 75]]);
+    // Everything: W49 would count 7 of 12 answers.
+  });
+  test('the overlap leaves a seasonal question out of the weeks it is closed', () => {
+    const opts = { questions: [{ id: 'q2', season: { from: '10-15', to: '12-24' } }], occasions: [] };
+    const w = [wk('2026-W30', full(['q1'], 1)), wk('2026-W45', full(['q1', 'q2'], 2))];
+    const t = CORE.comparableTrend(w, opts, wilson);
+    assert.deepEqual(t.questions, ['q1', 'q2']);
+    assert.deepEqual(t.series.map(x => [x.k, x.n]), [[2, 4], [8, 8]]);
+  });
+  test('no overlap gives null', () => {
+    const w = [wk('2026-W48', { q1: { claude: [1, 2] } }), wk('2026-W49', { q2: { claude: [1, 2] } })];
+    assert.equal(CORE.comparableTrend(w, {}, wilson), null);
+  });
+});
