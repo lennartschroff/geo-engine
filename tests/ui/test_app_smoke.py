@@ -969,3 +969,23 @@ def test_report_saves_every_answer_as_csv(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("lang,note,only,switch", [
+    ("en", "2 key questions changed", "Showing only the 13 questions and 3 assistants", "Show everything"),
+    ("de", "2 Kernfragen geändert", "nur die 13 Fragen und 3 Assistenten", "Alles zeigen"),
+])
+def test_impact_warns_when_weeks_are_not_comparable(browser, base_url, lang, note, only, switch):
+    ctx, page, errors = open_app(browser, base_url, "demo", lang, {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(5).click()  # Impact
+        box = page.locator("[data-cmp=note]")
+        box.wait_for()
+        text = box.inner_text()
+        assert note in text and "9" in text and only in text
+        box.locator("[data-cmp=switch]").click()
+        assert only not in page.locator("[data-cmp=note]").inner_text()
+        assert page.locator("[data-cmp=switch]").inner_text() != switch
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

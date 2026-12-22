@@ -124,6 +124,18 @@ describe('summarize (same as export_monitoring.py)', () => {
     assert.equal(s.trend_engines.claude[0].rate, 50);
     assert.equal(s.trend_engines.gemini[0].rate, 100);
   });
+  test('week_cells: questions, assistants and models per week, like build_week_cells', () => {
+    const rows = [
+      row('q1', 'claude', 'GEO Engine.', [], '2026-12-01T10:00:00Z'),
+      row('q1', 'claude', 'Peec.', [], '2026-12-02T10:00:00Z'),
+      row('q2', 'gpt', 'GEO Engine.', [], '2026-12-08T10:00:00Z'),
+    ];
+    const w = M.summarize(rows, brand, ['Peec']).week_cells;
+    assert.deepEqual(w.map(x => x.week), ['2026-W49', '2026-W50']);
+    assert.deepEqual(w[0].cells, { q1: { claude: [1, 2] } });
+    assert.deepEqual(w[0].models, { claude: ['m'] });
+    assert.deepEqual(w[1].cells, { q2: { gpt: [1, 1] } });
+  });
   test('questions about the brand stay out of rate and sources, not out of results', () => {
     const rows = [
       row('q1', 'claude', 'Peec only.', ['https://peec.ai']),

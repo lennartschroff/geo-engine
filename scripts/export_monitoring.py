@@ -24,6 +24,10 @@ Also exported (all optional in the schema, so older exports still load):
 - "site_audit": page scores and findings of the newest free website crawl
   (scripts/site_audit.py), with "audit_meta" carrying the real page count;
   without a crawl file both stay as before (0 pages).
+- "week_cells": per ISO week (same order as "trend_ci") which questions were
+  answered by which assistants with which models, as [mentioned, answers] per
+  question and assistant. The app warns when two weeks are not comparable and
+  then compares only the overlap (core.js weekChanges / comparableTrend).
 - "radar": Question Radar candidates, topic momentum and hit rate
   (monitoring/radar.py, TASKS.md Epic H), when there is anything on it.
 
@@ -167,6 +171,33 @@ def build_trend(rows: list[sqlite3.Row]) -> list[dict]:
         out.append({"week": week, "n": n, "k": k, "rate": round(100 * k / n),
                     "lo": round(100 * lo), "hi": round(100 * hi)})
     return out
+
+
+def _row_get(row, key, default=None):
+    try:
+        return row[key]
+    except (KeyError, IndexError):
+        return default
+
+
+def build_week_cells(rows: list[sqlite3.Row]) -> list[dict]:
+    """Per ISO week (same weeks and order as build_trend) the cells the rate is
+    made of: {question_id: {engine: [mentioned, answers]}} and the models used
+    per assistant. Carried answers (assistant_plan.with_settled) count as cells
+    but name no model. Mirrors buildWeekCells in app/monitor.js."""
+    weeks: dict[str, dict] = {}
+    for row in rows:
+        iso = datetime.datetime.fromisoformat(row["timestamp"]).isocalendar()
+        w = weeks.setdefault(f"{iso.year}-W{iso.week:02d}", {"cells": {}, "models": {}})
+        cell = w["cells"].setdefault(row["question_id"], {}).setdefault(row["engine"], [0, 0])
+        cell[0] += int(row["mentioned"])
+        cell[1] += 1
+        model = _row_get(row, "model")
+        if model and model not in w["models"].setdefault(row["engine"], []):
+            w["models"][row["engine"]].append(model)
+    return [{"week": k, "models": {e: sorted(m) for e, m in sorted(v["models"].items())},
+             "cells": {q: dict(sorted(e.items())) for q, e in sorted(v["cells"].items())}}
+            for k, v in sorted(weeks.items())]
 
 
 def build_trend_engines(rows: list[sqlite3.Row]) -> dict[str, list[dict]]:
@@ -401,6 +432,7 @@ def main() -> int:
         "trend": [w["rate"] for w in trend],
         "trend_ci": trend,
         "trend_engines": build_trend_engines(for_trend),
+        "week_cells": build_week_cells(for_trend),
         "answers": merge_answers(latest_answers, build_history(rows, latest_answers)),
         "competitors": competitors,
         # Brand, topics and questions the results refer to, so the app can

@@ -1178,3 +1178,6 @@ select.cadence { height: 28px; font-size: 12.5px; padding: 0 30px 0 8px; backgro
 /* Backup reminder: results live only in this browser. */
 .side-hint.backup-due { color: var(--amber); }
 .side-hint.backup-due:hover { color: var(--fg); }
+
+/* Note next to a chart: the weeks compared are not fully comparable. */
+.cmp-note { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--fg2); font-size: 13px; }
