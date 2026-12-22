@@ -969,3 +969,26 @@ def test_report_saves_every_answer_as_csv(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_website_shows_before_after_against_the_demo_baseline_and_saves_a_new_one(browser, base_url):
+    """The demo ships an invented baseline; saving the current audit as the baseline resets every change to none."""
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(6).click()  # Website
+        panel = page.locator("#audit-compare")
+        panel.wait_for()
+        assert "Before and after" in panel.inner_text()
+        overall = page.locator("#audit-compare-overall").inner_text()
+        assert "→" in overall and "Better" in overall
+        assert "Pages no longer found" in panel.inner_text() and "New pages" in panel.inner_text()
+        page.locator("#baseline-save").click()
+        page.locator("#baseline-remove").wait_for()
+        assert "No clear change" in page.locator("#audit-compare-overall").inner_text()
+        assert "Pages with a clear change" not in page.locator("#audit-compare").inner_text()
+        page.locator("#baseline-remove").click()
+        page.locator("#audit-compare-overall").wait_for()
+        assert "Better" in page.locator("#audit-compare-overall").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

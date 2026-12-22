@@ -980,7 +980,7 @@
       newQ: '', newOcc: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
       importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, polishedFrom: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, aiFile: null, claims: {}, noteOpen: null, products: null,
-      active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
+      active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, baseline: null, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false, proof: null, proofStart: '',
       // Redesign: overlays, filters, sorting. Not persisted.
       drawerQ: null, palette: false, palQuery: '', palSel: 0, help: false, navOpen: false, qSel: -1, setup: false, setupOpen: null, resetAsk: false, report: false, reportEdit: false, deck: false, deckAt: 0, logoMsg: '', editBlock: null, pubFor: null,
@@ -998,6 +998,7 @@
         return {
           lang: lang === 'de' || lang === 'en' ? lang : browserLang(), active: v.active || {}, custom: Array.isArray(v.custom) ? v.custom : [],
           customBlocks: Array.isArray(v.customBlocks) ? v.customBlocks : [], drafts: v.drafts || {}, auditDone: v.auditDone || {},
+          baseline: v.baseline && Array.isArray(v.baseline.pages) ? v.baseline : null,
           // Unreviewed suggestions survive a reload, so review work isn't lost.
           importCands: Array.isArray(v.importCands) ? v.importCands : [], importSource: typeof v.importSource === 'string' ? v.importSource : '',
           polished: v.polished && typeof v.polished === 'object' ? v.polished : {}, polishedFrom: v.polishedFrom && typeof v.polishedFrom === 'object' ? v.polishedFrom : {}, factConfirm: v.factConfirm && typeof v.factConfirm === 'object' ? v.factConfirm : {},
@@ -1011,7 +1012,7 @@
     function persist() {
       try {
         window.localStorage.setItem('geo-engine:lang', state.lang);
-        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, importCands: state.importCands, importSource: state.importSource, polished: state.polished, polishedFrom: state.polishedFrom, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites, claims: state.claims, proof: state.proof }));
+        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, baseline: state.baseline, importCands: state.importCands, importSource: state.importSource, polished: state.polished, polishedFrom: state.polishedFrom, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites, claims: state.claims, proof: state.proof }));
       } catch (e) { /* storage unavailable – state stays in memory */ }
     }
     // fx names the one element that should play its entrance animation on
@@ -1914,6 +1915,7 @@
           ['high', 'mid', 'low'].map(pr => { const n = A.filter(a => a.priority === pr && !state.auditDone[a.id]).length; return n ? '<span style="display:flex;align-items:center;gap:8px"><span class="badge" style="background:' + prioCol[pr][0] + ';color:' + prioCol[pr][1] + '">' + esc(l.prio[pr]) + '</span><span class="num">' + n + '</span></span>' : ''; }).join('') +
           '</div></div></div>' : '') + '</div>' : '';
       const W = l.ui.site;
+      const compare = P.length ? auditComparePanel() : '';
       const sub = mode !== 'own' ? l.webSub(meta.date, meta.pages, meta.posts) : meta.source === 'ai' ? W.sub(meta.date, meta.pages, engineName(meta.engine)) : meta.date ? l.webSub(meta.date, meta.pages, meta.posts) : W.subNone;
       const devLoad = IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(W.dev) + '</summary>' + ownHint('python scripts/audit_crawl.py --base https://yoursite.com\npython scripts/audit_findings.py\npython scripts/score_pages.py', l.webHint) + loadPageScoresCard('web-audit-file') + '</details>' : '';
       const emptyOwn = '<div class="empty">' + esc(W.empty) + '</div>';
@@ -1923,12 +1925,53 @@
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' +
         (mode === 'own' ? siteCard() : '') +
         '<div class="kpis">' + stat(Math.max(meta.pages + meta.posts, P.length), meta.source === 'ai' ? l.ui.site.statPages : l.webStatPages) + stat(A.filter(a => a.priority === 'high' && !state.auditDone[a.id]).length, l.webStatHigh, 'var(--warn)') + stat(avg, l.webStatAvg) + stat(doneN + '/' + A.length, l.webStatDone) + '</div>' +
-        panels +
+        panels + compare +
         '<div class="panel"><div class="panel-h"><h2 data-x="webActions">' + esc(l.webActions) + '</h2></div>' + (rows ? '<div>' + rows + '</div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
         '<div class="panel"><div class="panel-h"><div><h2 data-x="webPages">' + esc(l.webPages) + '</h2><span class="sub">' + esc(l.webPagesSub) + '</span></div></div>' +
         (pages ? '<div class="scroll"><div style="min-width:760px">' + pages + '</div></div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
         aiFilesPanel() +
         '<span class="small muted">' + esc(mode === 'own' ? (meta.source === 'ai' ? W.note : '') : l.webNote) + '</span>' + (mode === 'own' ? devLoad : '') + '</section>';
+    }
+
+    // ---------- Website check: baseline and before / after ----------
+    // The baseline is a saved copy of the page scores and findings (browser
+    // storage only). The demo ships an invented one (data/audit_baseline.json).
+    // The comparison itself is CORE.compareAudits (mirrored in scripts/audit_compare.py).
+    const activeBaseline = () => state.baseline || (mode !== 'own' && D.audit_baseline) || null;
+    function saveBaseline() {
+      const slim = p => ({ path: p.path, en: p.en, de: p.de, score: p.score, missing: p.missing || [] });
+      const find = f => ({ id: f.id, priority: f.priority, en: f.en, de: f.de });
+      set({ baseline: { date: new Date().toISOString().slice(0, 10), pages: D.pages.map(slim), findings: D.audit.map(find) } });
+      toast(L().ui.site.cmp.toastSaved);
+    }
+    function auditComparePanel() {
+      const C = L().ui.site.cmp; const lang = state.lang;
+      const base = activeBaseline();
+      if (!base) {
+        return '<div class="panel" id="audit-compare"><div class="panel-h"><div><h2>' + esc(C.title) + '</h2><span class="sub">' + esc(C.none) + '</span></div>' +
+          '<button class="btn sm" id="baseline-save" ' + click(saveBaseline) + '>' + esc(C.save) + '</button></div></div>';
+      }
+      const r = CORE.compareAudits(base, { pages: D.pages, findings: D.audit });
+      const col = { better: 'var(--st-cited)', worse: 'var(--warn)', same: 'var(--muted)' };
+      const arrow = { better: '▲', worse: '▼', same: '●' };
+      const verdict = v => '<span style="color:' + col[v] + ';font-weight:550" class="s13">' + arrow[v] + ' ' + esc(C.verdict[v]) + '</span>';
+      const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+      const row = (label, b, a, delta, v, unit) => '<div class="row" style="display:flex;gap:12px;align-items:center;justify-content:space-between"><span style="min-width:0;overflow-wrap:anywhere">' + esc(label) + '</span>' +
+        '<span style="display:flex;gap:12px;align-items:center;white-space:nowrap"><span class="mono s13">' + b + (unit || '') + ' → ' + a + (unit || '') + ' (' + signed(delta) + ')</span>' + verdict(v) + '</span></div>';
+      const changed = r.pages.filter(p => p.verdict !== 'same');
+      const quiet = r.pages.length - changed.length;
+      const list = (title, items) => items.length ? '<div class="panel-b" style="display:flex;flex-direction:column;gap:6px"><span class="s13" style="font-weight:600">' + esc(title) + '</span>' + items.join('') + '</div>' : '';
+      const crit = fs => fs.map(f => '<div class="s13">' + esc(f[lang][0]) + '</div>');
+      return '<div class="panel" id="audit-compare"><div class="panel-h"><div><h2>' + esc(C.title) + '</h2><span class="sub">' + esc(C.sub(base.date || '', r.tolerance)) + '</span></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm plain" id="baseline-save" ' + click(saveBaseline) + '>' + esc(C.saveNew) + '</button>' +
+        (state.baseline ? '<button class="btn sm plain" id="baseline-remove" ' + click(() => set({ baseline: null })) + '>' + esc(C.remove) + '</button>' : '') + '</div></div>' +
+        '<div class="panel-b" style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap" id="audit-compare-overall"><span class="s13 muted">' + esc(C.overall) + '</span><span class="num" style="font-size:24px">' + r.overall.before + ' → ' + r.overall.after + '</span>' + verdict(r.overall.verdict) + '<span class="s13 muted">' + signed(r.overall.delta) + '</span></div>' +
+        (changed.length ? list(C.pages, changed.map(p => row(p[lang], p.before, p.after, p.delta, p.verdict))) : '') +
+        (quiet ? '<div class="panel-b"><span class="s13 muted">' + esc(C.quiet(quiet)) + '</span></div>' : '') +
+        list(C.added, r.added.map(p => '<div class="s13">' + esc(p[lang]) + ' · <span class="mono">' + p.score + '</span></div>')) +
+        list(C.removed, r.removed.map(p => '<div class="s13">' + esc(p[lang]) + ' · <span class="mono">' + p.score + '</span></div>')) +
+        list(C.rules, r.rules.map(x => row(C.rule[x.rule], x.before, x.after, x.delta, x.verdict, '%'))) +
+        list(C.newCritical, crit(r.newCritical)) + list(C.resolvedCritical, crit(r.resolvedCritical)) + '</div>';
     }
 
     function loadPageScoresCard(inputId) {
