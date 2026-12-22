@@ -1319,6 +1319,7 @@
         '<button class="btn plain" ' + click(() => set({ deck: true, deckAt: 0 })) + '>' + esc(l.ui.deck.open) + '</button>' +
         '<button class="btn" ' + click(() => window.print()) + '>' + ic('download', 15) + esc(R.print) + '</button></span></div>' +
         (state.reportEdit ? reportEditor(R, by, logo) : '') +
+        '<p class="s13 muted no-print rp-slides">' + esc(R.slides) + '</p>' +
         '<article class="rp-page"><header class="rp-head"><div><span class="rp-kicker">' + esc(R.kicker) + '</span><h1>' + esc(R.title(b)) + '</h1>' +
         '<p class="rp-meta">' + esc(R.meta(last ? day(last) : '–', ran.map(e => e.name).join(', '), qs.length)) + '</p>' +
         '<p class="rp-meta" id="rp-prepared">' + esc(prepared) + '</p></div>' +
