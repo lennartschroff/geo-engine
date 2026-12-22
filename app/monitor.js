@@ -265,6 +265,23 @@
       .forEach(e => { out[e] = buildTrend(rows.filter(r => r.engine === e)); });
     return out;
   }
+  // The cells each weekly rate is made of (mirrors build_week_cells in export_monitoring.py):
+  // per ISO week {week, models: {engine: [model]}, cells: {question_id: {engine: [mentioned, answers]}}}.
+  function buildWeekCells(rows) {
+    const weeks = {};
+    (rows || []).forEach(r => {
+      const w = weeks[isoWeek(new Date(r.timestamp))] = weeks[isoWeek(new Date(r.timestamp))] || { cells: {}, models: {} };
+      const q = w.cells[r.question_id] = w.cells[r.question_id] || {};
+      const c = q[r.engine] = q[r.engine] || [0, 0];
+      c[0] += r.mentioned ? 1 : 0; c[1]++;
+      if (r.model) { const m = w.models[r.engine] = w.models[r.engine] || []; if (m.indexOf(r.model) === -1) m.push(r.model); }
+    });
+    const sortObj = (o, f) => Object.keys(o).sort().reduce((a, k) => { a[k] = f ? f(o[k]) : o[k]; return a; }, {});
+    return Object.keys(weeks).sort().map(k => ({
+      week: k, models: sortObj(weeks[k].models, m => m.slice().sort()),
+      cells: sortObj(weeks[k].cells, e => sortObj(e)),
+    }));
+  }
   const engineIdx = e => { const i = ENGINE_ORDER.indexOf(e); return i === -1 ? 9 : i; };
   function latestBy(rows, keyFn) {
     const out = {};
@@ -571,6 +588,7 @@
       trend: trend.map(w => w.rate),
       trend_ci: trend,
       trend_engines: buildTrendEngines(forTrend),
+      week_cells: buildWeekCells(forTrend),
       answers: mergeAnswers(buildAnswers(rows), buildHistory(rows)),
       competitors: competitors || [],
     };
@@ -1178,6 +1196,6 @@
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, replacementQuestion, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
-    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, excludeAbout, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
+    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, buildWeekCells, excludeAbout, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
 });
