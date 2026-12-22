@@ -27,6 +27,7 @@ SOURCES = (
     ("blocks", "blocks.json"),
     ("audit", "audit_actions.json"),
     ("pages", "page_scores.json"),
+    ("audit_baseline", "audit_baseline.json"),
     ("demo", "demo_monitoring.json"),
     ("example", "demo_article.json"),
 )

@@ -1,0 +1,291 @@
+{
+ "date": "2026-10-13",
+ "pages": [
+  {
+   "de": "Startseite",
+   "en": "Home page",
+   "path": "/en/",
+   "score": 14,
+   "missing": [
+    "nums",
+    "qh",
+    "faq",
+    "words",
+    "h1",
+    "case"
+   ]
+  },
+  {
+   "de": "Prompt-Evaluierung",
+   "en": "Prompt evaluation",
+   "path": "/en/prompt-evaluation/",
+   "score": 14,
+   "missing": [
+    "def",
+    "nums",
+    "qh",
+    "faq",
+    "h1",
+    "case"
+   ]
+  },
+  {
+   "de": "KI-Governance-Reife",
+   "en": "AI governance readiness",
+   "path": "/en/ai-governance-readiness/",
+   "score": 14,
+   "missing": [
+    "def",
+    "nums",
+    "qh",
+    "faq",
+    "h1",
+    "case"
+   ]
+  },
+  {
+   "de": "Preise",
+   "en": "Pricing",
+   "path": "/en/old-pricing/",
+   "score": 14,
+   "missing": [
+    "def",
+    "qh",
+    "faq",
+    "words",
+    "h1",
+    "case"
+   ]
+  },
+  {
+   "de": "LLM-Observability",
+   "en": "LLM observability",
+   "path": "/en/llm-observability/",
+   "score": 29,
+   "missing": [
+    "def",
+    "qh",
+    "faq",
+    "h1",
+    "case"
+   ]
+  },
+  {
+   "de": "KI-Einführung im Unternehmen",
+   "en": "Enterprise AI adoption",
+   "path": "/en/enterprise-ai-adoption/",
+   "score": 29,
+   "missing": [
+    "nums",
+    "qh",
+    "faq",
+    "h1",
+    "case"
+   ]
+  },
+  {
+   "de": "KI-Agenten",
+   "en": "AI agents",
+   "path": "/en/ai-agents/",
+   "score": 43,
+   "missing": [
+    "nums",
+    "faq",
+    "h1",
+    "case"
+   ]
+  },
+  {
+   "de": "LLM-Beratung",
+   "en": "LLM consulting",
+   "path": "/en/llm-consulting/",
+   "score": 57,
+   "missing": [
+    "qh",
+    "faq",
+    "case"
+   ]
+  },
+  {
+   "de": "KI-Agenten-Benchmarks",
+   "en": "AI agent benchmarks",
+   "path": "/en/ai-agent-benchmarks/",
+   "score": 71,
+   "missing": [
+    "faq",
+    "h1"
+   ]
+  },
+  {
+   "de": "Retrieval-Augmented Generation",
+   "en": "Retrieval-augmented generation",
+   "path": "/en/retrieval-augmented-generation/",
+   "score": 86,
+   "missing": [
+    "faq"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "f-bots-answer",
+   "priority": "high",
+   "effort": "low",
+   "status": "open",
+   "en": [
+    "AI search crawlers are blocked",
+    "These crawlers get an error response from the server: PerplexityBot. They fetch pages live for answers with web search, so blocked pages can't be cited.",
+    "Check the server, CDN or security plugin rules for these user agents and allow them."
+   ],
+   "de": [
+    "KI-Such-Crawler werden blockiert",
+    "Diese Crawler erhalten eine Fehlerantwort vom Server: PerplexityBot. Sie rufen Seiten live für Antworten mit Websuche ab; blockierte Seiten können nicht zitiert werden.",
+    "Regeln in Server, CDN oder Sicherheits-Plugin für diese User-Agents prüfen und freigeben."
+   ]
+  },
+  {
+   "id": "f-org-schema",
+   "priority": "high",
+   "effort": "low",
+   "status": "open",
+   "en": [
+    "No organization schema",
+    "None of the 10 crawled pages has Organization structured data (JSON-LD).",
+    "Add Organization JSON-LD to the home page: name, url, logo, description, foundingDate, address, sameAs (profiles), knowsAbout (core topics)."
+   ],
+   "de": [
+    "Kein Organisations-Schema",
+    "Keine der 10 gecrawlten Seiten hat strukturierte Organisationsdaten (JSON-LD).",
+    "Organization-JSON-LD auf der Startseite ergänzen: name, url, logo, description, foundingDate, address, sameAs (Profile), knowsAbout (Kernthemen)."
+   ]
+  },
+  {
+   "id": "f-faq",
+   "priority": "high",
+   "effort": "mid",
+   "status": "open",
+   "en": [
+    "No FAQ structures",
+    "No page has FAQPage schema; 3 of 10 pages use at least two question headings.",
+    "Add question-and-answer sections to the pages for your key topics and mark them up as FAQPage."
+   ],
+   "de": [
+    "Keine FAQ-Strukturen",
+    "Keine Seite hat FAQPage-Schema; 3 von 10 Seiten nutzen mindestens zwei Frage-Überschriften.",
+    "Frage-Antwort-Abschnitte auf den Seiten zu den Kernthemen ergänzen und als FAQPage auszeichnen."
+   ]
+  },
+  {
+   "id": "f-bots-training",
+   "priority": "mid",
+   "effort": "low",
+   "status": "open",
+   "en": [
+    "AI training crawlers are blocked",
+    "ClaudeBot get an error response. This mainly affects the models' base knowledge, less so answers with web search.",
+    "Decide whether this is intentional. If not, remove the blocking rule."
+   ],
+   "de": [
+    "KI-Trainings-Crawler werden blockiert",
+    "ClaudeBot erhalten eine Fehlerantwort. Das betrifft vor allem das Grundwissen der Modelle, weniger Antworten mit Websuche.",
+    "Entscheiden, ob das gewollt ist. Falls nicht, die Sperre entfernen."
+   ]
+  },
+  {
+   "id": "f-h1",
+   "priority": "mid",
+   "effort": "low",
+   "status": "open",
+   "en": [
+    "Pages without a main heading",
+    "2 of 10 pages have no H1, e.g. https://contoso-ai.example/en/ai-governance-readiness/, https://contoso-ai.example/en/old-pricing/.",
+    "Give every page one H1 that states its topic plainly."
+   ],
+   "de": [
+    "Seiten ohne Hauptüberschrift",
+    "2 von 10 Seiten haben keine H1, z. B. https://contoso-ai.example/en/ai-governance-readiness/, https://contoso-ai.example/en/old-pricing/.",
+    "Jeder Seite genau eine H1 geben, die das Thema klar benennt."
+   ]
+  },
+  {
+   "id": "f-relative-time",
+   "priority": "mid",
+   "effort": "low",
+   "status": "open",
+   "en": [
+    "Relative time statements go stale",
+    "2 pages use phrases like \"more than 5 years\", \"over 3 years\", e.g. https://contoso-ai.example/en/, https://contoso-ai.example/en/ai-governance-readiness/.",
+    "Replace them with fixed years (\"since 2011\")."
+   ],
+   "de": [
+    "Relative Zeitangaben veralten",
+    "2 Seiten verwenden Formulierungen wie \"more than 5 years\", \"over 3 years\", z. B. https://contoso-ai.example/en/, https://contoso-ai.example/en/ai-governance-readiness/.",
+    "Durch feste Jahreszahlen ersetzen (\"seit 2011\")."
+   ]
+  },
+  {
+   "id": "f-llms",
+   "priority": "low",
+   "effort": "low",
+   "status": "open",
+   "en": [
+    "No llms.txt",
+    "/llms.txt returns HTTP 404. It's an emerging convention, not a standard, and engines don't reliably use it yet.",
+    "Optional: publish a short llms.txt that lists your most important pages."
+   ],
+   "de": [
+    "Keine llms.txt",
+    "/llms.txt liefert HTTP 404. Das ist eine junge Konvention, kein Standard; Engines nutzen sie noch nicht verlässlich.",
+    "Optional: eine kurze llms.txt mit den wichtigsten Seiten veröffentlichen."
+   ]
+  },
+  {
+   "id": "f-thin",
+   "priority": "low",
+   "effort": "mid",
+   "status": "open",
+   "en": [
+    "Thin pages",
+    "1 pages have fewer than 300 words of main content, e.g. https://contoso-ai.example/en/old-pricing/.",
+    "Merge or expand pages that should rank for a topic; leave pure utility pages alone."
+   ],
+   "de": [
+    "Dünne Seiten",
+    "1 Seiten haben weniger als 300 Wörter Hauptinhalt, z. B. https://contoso-ai.example/en/old-pricing/.",
+    "Seiten, die zu einem Thema gefunden werden sollen, zusammenlegen oder ausbauen; reine Service-Seiten so lassen."
+   ]
+  },
+  {
+   "id": "f-meta",
+   "priority": "low",
+   "effort": "low",
+   "status": "open",
+   "en": [
+    "Missing meta descriptions",
+    "4 of 10 pages have no meta description, e.g. https://contoso-ai.example/en/prompt-evaluation/, https://contoso-ai.example/en/ai-governance-readiness/, https://contoso-ai.example/en/llm-observability/ (+1).",
+    "Write a one-sentence summary for each page; engines and search results use it as a snippet."
+   ],
+   "de": [
+    "Fehlende Meta-Beschreibungen",
+    "4 von 10 Seiten haben keine Meta-Beschreibung, z. B. https://contoso-ai.example/en/prompt-evaluation/, https://contoso-ai.example/en/ai-governance-readiness/, https://contoso-ai.example/en/llm-observability/ (+1).",
+    "Für jede Seite eine Ein-Satz-Zusammenfassung schreiben; Engines und Suchergebnisse nutzen sie als Auszug."
+   ]
+  },
+  {
+   "id": "f-stale",
+   "priority": "low",
+   "effort": "high",
+   "status": "open",
+   "en": [
+    "Outdated articles",
+    "1 article was last published or updated before 2023, e.g. https://contoso-ai.example/en/enterprise-ai-adoption/.",
+    "Update the ones about current topics (with a visible date), redirect or retire the rest."
+   ],
+   "de": [
+    "Veraltete Beiträge",
+    "1 Beitrag wurde zuletzt vor 2023 veröffentlicht oder aktualisiert, z. B. https://contoso-ai.example/en/enterprise-ai-adoption/.",
+    "Beiträge zu aktuellen Themen überarbeiten (mit sichtbarem Datum), den Rest umleiten oder entfernen."
+   ]
+  }
+ ]
+}
