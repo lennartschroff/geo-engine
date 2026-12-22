@@ -386,6 +386,7 @@ window.makeStrings = (b) => {
       },
       report: {
         open: 'Report', close: 'Back to the app', print: 'Print or save as PDF', hint: 'In the print dialog, choose "Save as PDF".',
+        slides: 'As PowerPoint slides: save a backup, then run python3 scripts/report_pptx.py --backup <backup file> --out report.pptx (docs/USAGE.md).',
         kicker: 'AI visibility report', title: b => 'How AI assistants talk about ' + b,
         meta: (d, e, n) => 'Checked on ' + d + ' with ' + e + ' · ' + n + ' questions',
         sVis: (n, t) => 'of answers name the company (' + n + ' of ' + t + ')', sSite: (d, n) => 'answers read ' + d + ' (' + n + ' of them name the company)', sComp: n => 'most-named competitor (' + n + ' answers)',
@@ -1207,6 +1208,7 @@ window.makeStrings = (b) => {
       },
       report: {
         open: 'Bericht', close: 'Zurück zur App', print: 'Drucken oder als PDF speichern', hint: 'Im Druckdialog „Als PDF speichern“ wählen.',
+        slides: 'Als PowerPoint-Folien: Sicherung speichern, dann python3 scripts/report_pptx.py --backup <Sicherungsdatei> --out report.pptx ausführen (docs/USAGE.md).',
         kicker: 'Bericht zur KI-Sichtbarkeit', title: b => 'Wie KI-Assistenten über ' + b + ' sprechen',
         meta: (d, e, n) => 'Geprüft am ' + d + ' mit ' + e + ' · ' + n + ' Fragen',
         sVis: (n, t) => 'der Antworten nennen die Firma (' + n + ' von ' + t + ')', sSite: (d, n) => 'Antworten lesen ' + d + ' (' + n + ' davon nennen die Firma)', sComp: n => 'meistgenannter Wettbewerber (' + n + ' Antworten)',

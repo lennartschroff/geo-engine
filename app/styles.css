@@ -928,6 +928,7 @@ button.ins-row:hover { background: var(--hover); }
 .rp-page h1 { font-size: 28px; line-height: 1.2; margin: 4px 0 6px; }
 .rp-page h2 { font-size: 16px; margin: 0 0 10px; }
 .rp-kicker { font-size: 12px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rp-slides { max-width: 820px; margin: 0 auto 12px; }
 .rp-meta, .rp-small { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.5; }
 .rp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .rp-stat { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 0; }
