@@ -1159,7 +1159,49 @@
   /** Direction of a topic: momentum 0..1 (0.5 = steady), null = no data. */
   const radarTrend = m => m == null ? 'none' : m >= 0.6 ? 'up' : m <= 0.4 ? 'down' : 'flat';
 
+  // ---------- Website check: before / after ----------
+  // Mirrored in scripts/audit_compare.py (shared cases: tests/fixtures/audit_compare_cases.json).
+  /** Changes of up to this many points (score or rule share) count as noise, not as a change. */
+  const AUDIT_TOLERANCE = 3;
+  const AUDIT_RULES = ['def', 'nums', 'qh', 'faq', 'words', 'h1', 'case'];
+
+  const auditVerdict = (delta, tol) => Math.abs(delta) <= tol ? 'same' : delta > 0 ? 'better' : 'worse';
+
+  /**
+   * Compares two website audits ({pages: [{path, en, de, score, missing}], findings: [{id, priority, en, de}]}).
+   * Pages are matched by path. Returns the overall average score, every page in both
+   * audits, pages that are new or gone, the share of pages meeting each rule, and
+   * high-priority findings that appeared or disappeared. Verdict: better | worse | same.
+   */
+  function compareAudits(before, after, tolerance) {
+    const tol = tolerance == null ? AUDIT_TOLERANCE : tolerance;
+    const bp = (before && before.pages) || [], ap = (after && after.pages) || [];
+    const bf = (before && before.findings) || [], af = (after && after.findings) || [];
+    const avg = ps => ps.length ? Math.round(ps.reduce((n, p) => n + p.score, 0) / ps.length) : 0;
+    const share = (ps, r) => ps.length ? Math.round(100 * ps.filter(p => !(p.missing || []).includes(r)).length / ps.length) : 0;
+    const change = (b, a) => ({ before: b, after: a, delta: a - b, verdict: auditVerdict(a - b, tol) });
+    const byPath = new Map(bp.map(p => [p.path, p]));
+    const nowPaths = new Set(ap.map(p => p.path));
+    const pages = ap.filter(p => byPath.has(p.path)).map(p => {
+      const b = byPath.get(p.path);
+      return Object.assign({ path: p.path, en: p.en, de: p.de }, change(b.score, p.score));
+    }).sort((x, y) => x.delta - y.delta || (x.path < y.path ? -1 : x.path > y.path ? 1 : 0));
+    const critical = fs => new Set(fs.filter(f => f.priority === 'high').map(f => f.id));
+    const bc = critical(bf), ac = critical(af);
+    return {
+      tolerance: tol,
+      overall: change(avg(bp), avg(ap)),
+      pages,
+      added: ap.filter(p => !byPath.has(p.path)).map(p => ({ path: p.path, en: p.en, de: p.de, score: p.score })),
+      removed: bp.filter(p => !nowPaths.has(p.path)).map(p => ({ path: p.path, en: p.en, de: p.de, score: p.score })),
+      rules: AUDIT_RULES.map(r => Object.assign({ rule: r }, change(share(bp, r), share(ap, r)))),
+      newCritical: af.filter(f => f.priority === 'high' && !bc.has(f.id)).map(f => ({ id: f.id, en: f.en, de: f.de })),
+      resolvedCritical: bf.filter(f => f.priority === 'high' && !ac.has(f.id)).map(f => ({ id: f.id, en: f.en, de: f.de })),
+    };
+  }
+
   return {
+    compareAudits, AUDIT_TOLERANCE, AUDIT_RULES,
     easter, seasonWindows, inSeason, seasonNextStart, seasonSpan, filterInSeason, seasonChanges,
     seededRandom, baselineRates, splitGroups, permutationTest, proofCompare, weekStart, PROOF_MIN_DAYS, PROOF_MIN_QUESTIONS,
     methodFacts, radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
