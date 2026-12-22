@@ -7,11 +7,18 @@ crawlers get through, whether /llms.txt exists, and keeps robots.txt.
 
     python scripts/audit_crawl.py --base https://www.example.com
     python scripts/audit_crawl.py --base https://www.example.com --limit 10
+    python scripts/audit_crawl.py --base https://www.example.com --save-baseline baseline.json
+    python scripts/audit_crawl.py --base https://www.example.com --compare baseline.json
 
 Writes (all git-ignored):
     data/crawl-<date>.json          one record per page   -> score_pages.py, suggest_topics.py
     data/site-checks-<date>.json    crawler access etc.   -> audit_findings.py
     docs/audit-summary-<date>.md    short human-readable summary
+
+--save-baseline keeps this audit (page scores and findings) as the starting point;
+--compare prints what got better, worse or stayed the same against such a file
+(changes of up to 3 points count as no clear change; the app's Website page does
+the same with its own baseline).
 
 Only crawl sites you own or have permission to audit.
 """
@@ -31,6 +38,10 @@ import requests
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from audit_compare import compare_audits, comparison_text  # noqa: E402
+from site_audit import build_site_audit  # noqa: E402
+
 TIMEOUT_S = 30
 DEFAULT_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
 
@@ -190,6 +201,15 @@ def summary_markdown(base: str, day: str, pages: list[dict], checks: dict) -> st
     return "\n".join(lines) + "\n"
 
 
+def load_baseline(path: Path) -> dict:
+    """A baseline saved by --save-baseline or in the app, or a monitoring export holding a site_audit."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    audit = doc.get("site_audit", doc) if isinstance(doc, dict) else None
+    if not isinstance(audit, dict) or not isinstance(audit.get("pages"), list):
+        raise ValueError(f"{path} is not a saved website audit (no \"pages\" list)")
+    return {"pages": audit["pages"], "findings": audit.get("findings", [])}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", required=True, help="Site root, e.g. https://www.example.com")
@@ -197,7 +217,16 @@ def main() -> int:
     ap.add_argument("--access-url", help="Page used for the crawler access test. Default: the homepage")
     ap.add_argument("--limit", type=int, default=0, help="Crawl only the first N URLs")
     ap.add_argument("--workers", type=int, default=8, help="Parallel requests")
+    ap.add_argument("--save-baseline", help="Also save this audit as a baseline file for later --compare")
+    ap.add_argument("--compare", help="Compare this audit with a baseline file and print what changed")
     args = ap.parse_args()
+    baseline = None
+    if args.compare:
+        try:
+            baseline = load_baseline(Path(args.compare))
+        except (OSError, ValueError) as exc:
+            print(f"Cannot read baseline: {exc}", file=sys.stderr)
+            return 1
 
     base = args.base.rstrip("/")
     day = datetime.date.today().isoformat()
@@ -227,6 +256,15 @@ def main() -> int:
     report = summary_markdown(base, day, pages, checks)
     (docs_dir / f"audit-summary-{day}.md").write_text(report, encoding="utf-8")
     print(report)
+    if args.save_baseline or baseline is not None:
+        brand_short = json.loads((data_dir / "brand.json").read_text(encoding="utf-8")).get("short", "")
+        audit = build_site_audit(pages, checks, brand_short, datetime.date.fromisoformat(day))
+        if args.save_baseline:
+            saved = {"format": "geo-engine-audit-baseline/1", "date": day, **audit}
+            Path(args.save_baseline).write_text(json.dumps(saved, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            print(f"Saved baseline: {args.save_baseline}")
+        if baseline is not None:
+            print(comparison_text(compare_audits(baseline, audit)))
     return 0
 
 

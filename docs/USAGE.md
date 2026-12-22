@@ -18,6 +18,16 @@ python scripts/score_pages.py        # page scores   -> data/page_scores.json
 
 Load either result in the app under *Content → Website*.
 
+To see what changed after you improved the site, save a baseline and compare later (changes of up to 3 points count as no clear change):
+
+```bash
+python scripts/audit_crawl.py --base https://www.example.com --save-baseline baseline.json
+# ...improve the site, then:
+python scripts/audit_crawl.py --base https://www.example.com --compare baseline.json
+```
+
+In the app, *Website* has the same under "Before and after" (**Save as baseline**; kept in your browser only).
+
 
 ## Set it up for your own brand
 
