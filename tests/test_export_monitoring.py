@@ -15,6 +15,7 @@ from export_monitoring import (  # noqa: E402
     build_results,
     build_trend,
     build_trend_engines,
+    build_week_cells,
     latest_per_question_engine,
     merge_answers,
     wilson,
@@ -409,3 +410,20 @@ def test_known_kinds_match_the_app():
     body = re.search(r"const KNOWN_KINDS = \{(.*?)\};", js, re.S).group(1)
     pairs = dict(re.findall(r"'([^']+)':\s*'([^']+)'", body))
     assert pairs == em.KNOWN_KINDS
+
+
+class TestBuildWeekCells:
+    def test_cells_and_models_per_week_aligned_with_the_trend(self):
+        rows = make_db([
+            row("q1", "claude", "2026-12-01T10:00:00", 1),
+            row("q1", "claude", "2026-12-02T10:00:00", 0),
+            row("q2", "gpt", "2026-12-08T10:00:00", 1),
+        ])
+        rows = list(rows) + [{"question_id": "q1", "engine": "claude", "timestamp": "2026-12-08T11:00:00",
+                              "mentioned": 0, "variant": 0, "carried": True}]  # carried: no model
+        cells = build_week_cells(rows)
+        assert [w["week"] for w in cells] == [w["week"] for w in build_trend(rows)] == ["2026-W49", "2026-W50"]
+        assert cells[0]["cells"] == {"q1": {"claude": [1, 2]}}
+        assert cells[0]["models"] == {"claude": ["claude-sonnet-5"]}
+        assert cells[1]["cells"] == {"q1": {"claude": [0, 1]}, "q2": {"gpt": [1, 1]}}
+        assert cells[1]["models"] == {"gpt": ["claude-sonnet-5"]}
