@@ -386,6 +386,7 @@ window.makeStrings = (b) => {
       },
       report: {
         open: 'Report', close: 'Back to the app', print: 'Print or save as PDF', hint: 'In the print dialog, choose "Save as PDF".',
+        csv: 'CSV for Excel or Sheets', csvTip: 'Every answer as one line: date, assistant, question, named or not, sources. Opens in Excel, Google Sheets and Looker Studio.', csvDone: 'CSV saved',
         slides: 'As PowerPoint slides: save a backup, then run python3 scripts/report_pptx.py --backup <backup file> --out report.pptx (docs/USAGE.md).',
         kicker: 'AI visibility report', title: b => 'How AI assistants talk about ' + b,
         meta: (d, e, n) => 'Checked on ' + d + ' with ' + e + ' · ' + n + ' questions',
@@ -1216,6 +1217,7 @@ window.makeStrings = (b) => {
       },
       report: {
         open: 'Bericht', close: 'Zurück zur App', print: 'Drucken oder als PDF speichern', hint: 'Im Druckdialog „Als PDF speichern“ wählen.',
+        csv: 'CSV für Excel oder Sheets', csvTip: 'Jede Antwort als eine Zeile: Datum, Assistent, Frage, genannt oder nicht, Quellen. Öffnet in Excel, Google Sheets und Looker Studio.', csvDone: 'CSV gespeichert',
         slides: 'Als PowerPoint-Folien: Sicherung speichern, dann python3 scripts/report_pptx.py --backup <Sicherungsdatei> --out report.pptx ausführen (docs/USAGE.md).',
         kicker: 'Bericht zur KI-Sichtbarkeit', title: b => 'Wie KI-Assistenten über ' + b + ' sprechen',
         meta: (d, e, n) => 'Geprüft am ' + d + ' mit ' + e + ' · ' + n + ' Fragen',
