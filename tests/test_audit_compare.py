@@ -40,7 +40,8 @@ def test_load_baseline_reads_saved_file_and_monitoring_export(tmp_path):
 
     audit = {"pages": CASES[0]["before"]["pages"], "findings": []}
     saved = tmp_path / "b.json"
-    saved.write_text(json.dumps({"format": "geo-engine-audit-baseline/1", "date": "2026-12-01", **audit}), encoding="utf-8")
+    doc = {"format": "geo-engine-audit-baseline/1", "date": "2026-12-01", **audit}
+    saved.write_text(json.dumps(doc), encoding="utf-8")
     export = tmp_path / "e.json"
     export.write_text(json.dumps({"site_audit": audit}), encoding="utf-8")
     assert audit_crawl.load_baseline(saved) == audit
