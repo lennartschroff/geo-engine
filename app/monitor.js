@@ -1140,8 +1140,41 @@
     return history && !(q && q.key) ? out.filter(e => !settled(history[e], today)) : out;
   }
 
+  // ---------- Results as CSV (Excel, Google Sheets, Looker Studio) ----------
+  // One line per answer, so a pivot table or a dashboard can group by week,
+  // assistant or question. Original-wording answers only; the answer text stays out
+  // (it is long and belongs to the report). Cells that would start a formula get a
+  // leading apostrophe, so a question text never runs as a formula in a spreadsheet.
+  const CSV_COLUMNS = ['date', 'week', 'assistant', 'model', 'question_id', 'question', 'key_question', 'brand_named', 'rank', 'own_site_cited', 'competitors_named', 'sources'];
+  function csvCell(v) {
+    let t = v === null || v === undefined ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+  const CSV_ENGINE = { claude: 'Claude', gpt: 'ChatGPT', gemini: 'Gemini' };
+  function resultsCsv(rows, questions, brandAliases, competitors, domain) {
+    const byId = {};
+    (questions || []).forEach(q => { byId[q.id] = q; });
+    const own = String(domain || '').toLowerCase().replace(/^www\./, '');
+    const lines = (rows || []).filter(r => !r.variant).slice()
+      .sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)) || String(a.question_id).localeCompare(String(b.question_id)))
+      .map(r => {
+        const q = byId[r.question_id] || {};
+        const m = r.answer_text ? detectMention(r.answer_text, brandAliases, competitors) : null;
+        const named = m ? m.mentioned : !!r.mentioned;
+        const domains = normalizeDomains(r.cited_urls);
+        const ownCited = !!own && domains.some(d => d === own || d.endsWith('.' + own));
+        const ts = new Date(r.timestamp);
+        return [String(r.timestamp).slice(0, 10), isNaN(ts) ? '' : isoWeek(ts), CSV_ENGINE[r.engine] || r.engine, r.model || '', r.question_id,
+          q.text || r.question_text || '', q.key ? 1 : 0, named ? 1 : 0, (m && m.position) || r.position || '',
+          ownCited ? 1 : 0, m ? m.providers.filter(p => p !== '(brand)').join('; ') : '', domains.join(' ')].map(csvCell).join(',');
+      });
+    // The byte order mark lets Excel read umlauts as UTF-8.
+    return '\ufeff' + [CSV_COLUMNS.join(',')].concat(lines).join('\r\n') + '\r\n';
+  }
+
   return {
-    defaultPlan, occasionsFor, cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
+    resultsCsv, CSV_COLUMNS, defaultPlan, occasionsFor, cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, replacementQuestion, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,

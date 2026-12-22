@@ -948,3 +948,24 @@ def test_setup_company_type_consumer_starts_claude_monthly(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_report_saves_every_answer_as_csv(browser, base_url):
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
+    ctx.add_init_script("localStorage.setItem('geo-engine:mode', 'demo');"
+                        "localStorage.setItem('geo-engine:lang', 'en');")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    try:
+        page.goto(base_url)
+        page.get_by_role("button", name="Report").click()
+        with page.expect_download() as dl:
+            page.get_by_role("button", name="CSV for Excel or Sheets").click()
+        assert dl.value.suggested_filename.endswith(".csv")
+        lines = Path(dl.value.path()).read_text(encoding="utf-8-sig").strip().splitlines()
+        assert lines[0].startswith("date,week,assistant,model,question_id,question")
+        assert len(lines) > 1 and any(",Claude," in x or ",ChatGPT," in x or ",Gemini," in x for x in lines[1:])
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

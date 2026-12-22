@@ -720,3 +720,27 @@ describe('starting questions: replacing a silent one', () => {
     assert.equal(M.replacementQuestion({ lang: 'en' }, c, all, ctx), null);
   });
 });
+
+describe('resultsCsv: every answer as one line for a spreadsheet', () => {
+  const rows = [
+    { question_id: 'q1', engine: 'claude', model: 'm1', timestamp: '2026-12-21T06:00:00Z', answer_text: 'Try Rival or Acme.', cited_urls: ['https://www.acme.example/a', 'g2.com'], mentioned: 1, variant: 0 },
+    { question_id: 'q1', engine: 'gpt', timestamp: '2026-12-14T06:00:00Z', mentioned: 0, variant: 0 },
+    { question_id: 'q1', engine: 'gpt', timestamp: '2026-12-14T06:00:00Z', mentioned: 1, variant: 1 },
+  ];
+  const csv = M.resultsCsv(rows, [{ id: 'q1', text: '=Best "solar", here?', key: true }], ['Acme'], ['Rival'], 'acme.example');
+  const lines = csv.replace(/^﻿/, '').trim().split('\r\n');
+  test('header, then answers oldest first; variants left out', () => {
+    assert.equal(lines[0], M.CSV_COLUMNS.join(','));
+    assert.equal(lines.length, 3);
+    assert.ok(lines[1].startsWith('2026-12-14,2026-W51,ChatGPT,'));
+  });
+  test('named, rank, own site, competitors and sources come from the answer', () => {
+    assert.ok(lines[2].endsWith(',1,1,2,1,Rival,acme.example g2.com'));
+  });
+  test('quotes commas and quotes, and never lets a cell start a formula', () => {
+    assert.ok(lines[2].includes('"\'=Best ""solar"", here?"'));
+  });
+  test('a byte order mark so Excel reads umlauts', () => {
+    assert.equal(csv.charCodeAt(0), 0xfeff);
+  });
+});

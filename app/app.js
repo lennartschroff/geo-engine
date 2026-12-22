@@ -1299,6 +1299,12 @@
 
     // ---------- What stands out (TASKS.md I4, I9, I10) ----------
     // ---------- Report to hand over (TASKS.md I7): print view, saved as PDF by the browser ----------
+    // Every answer as one line, for the team's own sheet or dashboard (Excel, Google Sheets, Looker Studio).
+    function saveCsv() {
+      const name = 'geo-engine-' + (CORE.slugify(BRAND.short || BRAND.name) || 'results') + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+      downloadFile(name, MONITOR.resultsCsv(RUN_ROWS, allQ(), BRAND_NAMES, COMPETITORS, BRAND.domain), 'text/csv;charset=utf-8');
+      toast(L().ui.report.csvDone);
+    }
     function reportHtml() {
       const l = L(); const R = l.ui.report; const b = BRAND.short;
       const day = d => new Date(d).toLocaleDateString(state.lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -1317,6 +1323,7 @@
       return '<div class="rp"><div class="rp-bar no-print"><button class="btn plain" ' + click(() => set({ report: false })) + '>' + esc(R.close) + '</button>' +
         '<span class="s13 muted">' + esc(R.hint) + '</span><span class="rep-row"><button class="btn plain" aria-expanded="' + !!state.reportEdit + '" ' + click(() => set({ reportEdit: !state.reportEdit })) + '>' + esc(R.edit) + '</button>' +
         '<button class="btn plain" ' + click(() => set({ deck: true, deckAt: 0 })) + '>' + esc(l.ui.deck.open) + '</button>' +
+        '<button class="btn plain" data-csv="results" title="' + esc(R.csvTip) + '" ' + click(saveCsv) + '>' + esc(R.csv) + '</button>' +
         '<button class="btn" ' + click(() => window.print()) + '>' + ic('download', 15) + esc(R.print) + '</button></span></div>' +
         (state.reportEdit ? reportEditor(R, by, logo) : '') +
         '<p class="s13 muted no-print rp-slides">' + esc(R.slides) + '</p>' +

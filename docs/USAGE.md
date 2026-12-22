@@ -80,6 +80,10 @@ python3 monitoring/radar.py              # show candidates; `probe --top 5` meas
 
 **Seeing GitHub results:** download `monitoring_export.json`, open the app, choose *My brand* and load it under setup → *Automatic weekly checks* (or *Load export* on the setup screen).
 
+## Results as CSV
+
+In the report, *CSV for Excel or Sheets* saves every answer as one line: date, ISO week, assistant, model, question, key question, brand named, rank, own site cited, competitors named and cited domains. It opens in Excel, Google Sheets and Looker Studio, so the numbers can go into the dashboard a team already uses. The answer texts stay out; they are in the backup and the report.
+
 ## Report as PowerPoint
 
 `scripts/report_pptx.py` turns the results of one brand into a slide deck (16:9, Arial, native charts you can edit). It needs `pip install -r requirements.txt` (python-pptx) and makes no API calls and no network requests.
