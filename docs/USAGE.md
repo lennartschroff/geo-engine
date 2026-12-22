@@ -80,6 +80,24 @@ python3 monitoring/radar.py              # show candidates; `probe --top 5` meas
 
 **Seeing GitHub results:** download `monitoring_export.json`, open the app, choose *My brand* and load it under setup → *Automatic weekly checks* (or *Load export* on the setup screen).
 
+## Report as PowerPoint
+
+`scripts/report_pptx.py` turns the results of one brand into a slide deck (16:9, Arial, native charts you can edit). It needs `pip install -r requirements.txt` (python-pptx) and makes no API calls and no network requests.
+
+```bash
+# From real monitoring (export first):
+python3 scripts/export_monitoring.py --out results/monitoring_export.json
+python3 scripts/report_pptx.py --export results/monitoring_export.json --lang en \
+    --period "December 2026" --by "Your Name" --out report.pptx
+
+# From checks run in the browser: save a backup in the app (companies menu), then
+python3 scripts/report_pptx.py --backup geo-engine-acme-2026-12-01.json --lang de --out bericht.pptx
+```
+
+Brand, logo, questions and competitors come from the input. Slides: title, summary, visibility per assistant, trend with its 95% range (one week shows "first measurement"), key questions, competitors named instead, sources and targets, website findings, changes since the previous check, three next steps, method and limits, and an appendix with answer excerpts. A slide whose data is missing is left out, and the method slide says which. The logo must be PNG, JPEG or WebP (SVG is left out).
+
+**Google Slides:** upload the file to Google Drive, then right-click → *Open with → Google Slides*. Google may turn the native charts into pictures, so edit the numbers in PowerPoint or Keynote if you need to change them.
+
 ## Publishing the demo
 
 In the repository settings, set *Pages → Source* to *GitHub Actions*. `.github/workflows/pages.yml` then publishes `app/` after every push to `main`.
