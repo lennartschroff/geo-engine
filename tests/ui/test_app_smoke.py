@@ -969,3 +969,20 @@ def test_report_saves_every_answer_as_csv(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("lang,title", [("en", "Searched the web for"), ("de", "Im Web gesucht nach")])
+def test_questions_show_the_assistants_own_web_searches_under_the_answers(browser, base_url, lang, title):
+    ctx, page, errors = open_app(browser, base_url, "demo", lang, {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(1).click()  # Questions
+        page.locator(".row").first.click()  # opens the first question's drawer
+        searches = page.locator(".drawer .answer .searches")
+        searches.first.wait_for()
+        assert searches.count() == 3  # one per assistant
+        text = searches.first.inner_text()
+        assert title in text
+        assert "×2" in page.locator(".drawer .answers").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

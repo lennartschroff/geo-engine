@@ -76,7 +76,17 @@
      "contoso-ai.example",
      "ai-tools-directory.example"
     ],
-    "named": true
+    "named": true,
+    "searches": [
+     {
+      "q": "beste LLM Beratung Deutschland",
+      "n": 2
+     },
+     {
+      "q": "LLM Beratung Anbieter Vergleich",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gpt",
@@ -89,7 +99,13 @@
      "ai-tools-directory.example",
      "llm-ranking.example"
     ],
-    "named": true
+    "named": true,
+    "searches": [
+     {
+      "q": "LLM consulting companies Germany",
+      "n": 2
+     }
+    ]
    },
    {
     "engine": "gemini",
@@ -101,7 +117,17 @@
     "cited": [
      "llm-ranking.example"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "LLM Beratung Produktivbetrieb",
+      "n": 1
+     },
+     {
+      "q": "Beratung große Sprachmodelle Unternehmen",
+      "n": 1
+     }
+    ]
    }
   ],
   "q2": [
@@ -116,7 +142,13 @@
      "contoso-ai.example",
      "ai-tools-directory.example"
     ],
-    "named": true
+    "named": true,
+    "searches": [
+     {
+      "q": "RAG Pipeline aufbauen Schritt für Schritt",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gpt",
@@ -129,7 +161,17 @@
      "reddit.com",
      "ai-tools-directory.example"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "retrieval augmented generation pipeline architecture",
+      "n": 2
+     },
+     {
+      "q": "RAG chunking embeddings vector database",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gemini",
@@ -141,7 +183,13 @@
     "cited": [
      "reddit.com"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "RAG Pipeline Anleitung",
+      "n": 1
+     }
+    ]
    }
   ],
   "q3": [
@@ -156,7 +204,17 @@
      "llm-ranking.example",
      "ai-tools-directory.example"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "best consultancies production AI agents",
+      "n": 2
+     },
+     {
+      "q": "AI agent consulting case studies",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gpt",
@@ -168,7 +226,13 @@
     "cited": [
      "competitor-c.example"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "production AI agent consultancy",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gemini",
@@ -181,7 +245,13 @@
      "competitor-c.example",
      "llm-ranking.example"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "top AI agent consulting firms 2026",
+      "n": 1
+     }
+    ]
    }
   ],
   "q4": [
@@ -195,7 +265,13 @@
     "cited": [
      "wikipedia.org"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "KI-Agent Definition Unternehmen",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gpt",
@@ -208,7 +284,17 @@
      "wikipedia.org",
      "ai-tools-directory.example"
     ],
-    "named": true
+    "named": true,
+    "searches": [
+     {
+      "q": "was ist ein KI-Agent Unternehmen",
+      "n": 1
+     },
+     {
+      "q": "AI agent enterprise definition",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gemini",
@@ -220,7 +306,13 @@
     "cited": [
      "ai-tools-directory.example"
     ],
-    "named": true
+    "named": true,
+    "searches": [
+     {
+      "q": "KI-Agent Unternehmenskontext Beispiele",
+      "n": 1
+     }
+    ]
    }
   ]
  },

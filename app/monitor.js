@@ -88,7 +88,13 @@
     }
     throw new Error('Unknown engine ' + engine);
   }
-  // parse(engine, responseJson) -> { answer_text, cited_urls }
+  // Queries of a web_search_call's action: one `query` and/or a `queries` list;
+  // other actions (open_page, find_in_page) carry none. Mirrors _gpt_search_queries in monitoring/run.py.
+  function gptQueries(action) {
+    if (!action || (action.type && action.type !== 'search')) return [];
+    return [...new Set([action.query].concat(action.queries || []).filter(q => typeof q === 'string' && q.trim()))];
+  }
+  // parse(engine, responseJson) -> { answer_text, cited_urls, search_queries }
   function parse(engine, r) {
     if (engine === 'claude') {
       const blocks = r.content || [];
@@ -99,6 +105,7 @@
           .flatMap(b => b.content.filter(x => x.type === 'web_search_result' && x.url).map(x => x.url)),
         usage: { input: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0), output: u.output_tokens || 0,
           searches: (u.server_tool_use && u.server_tool_use.web_search_requests) || 0 },
+        search_queries: blocks.filter(b => b.type === 'server_tool_use' && b.name === 'web_search' && b.input && b.input.query).map(b => b.input.query),
       };
     }
     if (engine === 'gemini') {
@@ -108,6 +115,7 @@
         answer_text: ((c.content && c.content.parts) || []).map(p => p.text || '').join(''),
         cited_urls: [...new Set((((c.groundingMetadata || {}).groundingChunks) || []).map(g => g.web && geminiSource(g.web.uri, g.web.title)).filter(Boolean))],
         usage: { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), searches: 0 },
+        search_queries: (((c.groundingMetadata || {}).webSearchQueries) || []).filter(q => typeof q === 'string' && q),
       };
     }
     if (engine === 'gpt') {
@@ -117,6 +125,7 @@
         answer_text: parts.map(p => p.text).join(''),
         cited_urls: parts.flatMap(p => (p.annotations || []).filter(a => a.type === 'url_citation' && a.url).map(a => a.url)),
         usage: { input: u.input_tokens || 0, output: u.output_tokens || 0, searches: (r.output || []).filter(o => o.type === 'web_search_call').length },
+        search_queries: (r.output || []).filter(o => o.type === 'web_search_call').flatMap(o => gptQueries(o.action)),
       };
     }
     throw new Error('Unknown engine ' + engine);
@@ -219,7 +228,7 @@
     return Object.assign({
       question_id: question.id, engine, model, timestamp: (when || new Date()).toISOString(),
       mentioned: m.mentioned ? 1 : 0, position: m.position, cited_urls: normalizeDomains(answer.cited_urls),
-      answer_text: answer.answer_text, variant: 0, question_text: prompt,
+      answer_text: answer.answer_text, variant: 0, question_text: prompt, search_queries: answer.search_queries || [],
     }, extra || {});
   }
 
@@ -313,7 +322,27 @@
     });
     return out;
   }
+  // The assistants' own web searches per question and assistant, over all rows:
+  // deduplicated ignoring case and spacing, counted, most frequent first.
+  // Mirrors build_searches in scripts/export_monitoring.py.
+  const MAX_SEARCHES = 12;
+  function buildSearches(rows) {
+    const found = {};
+    (rows || []).forEach(r => {
+      (Array.isArray(r.search_queries) ? r.search_queries : []).forEach(q => {
+        const text = typeof q === 'string' ? q.split(/\s+/).filter(Boolean).join(' ') : '';
+        if (!text) return;
+        const per = found[r.question_id + '|' + r.engine] = found[r.question_id + '|' + r.engine] || {};
+        const e = per[text.toLowerCase()] = per[text.toLowerCase()] || { q: text, n: 0 };
+        e.n++;
+      });
+    });
+    const out = {};
+    Object.keys(found).forEach(k => { out[k] = Object.values(found[k]).sort((a, b) => b.n - a.n).slice(0, MAX_SEARCHES); });
+    return out;
+  }
   function buildAnswers(rows) {
+    const searches = buildSearches(rows);
     const latest = latestBy(rows, r => r.question_id + '|' + r.engine + '|' + (r.variant || 0));
     const out = {};
     Object.values(latest).sort((a, b) => a.question_id.localeCompare(b.question_id) || (a.variant || 0) - (b.variant || 0) || engineIdx(a.engine) - engineIdx(b.engine))
@@ -323,6 +352,8 @@
           text: r.answer_text.length > MAX_ANSWER_CHARS ? r.answer_text.slice(0, MAX_ANSWER_CHARS) + '…' : r.answer_text,
           cited: r.cited_urls || [], named: !!r.mentioned,
         });
+        const s = !r.variant && searches[r.question_id + '|' + r.engine];
+        if (s && s.length) out[r.question_id][out[r.question_id].length - 1].searches = s;
       });
     return out;
   }
@@ -1178,6 +1209,6 @@
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, replacementQuestion, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
-    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, excludeAbout, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
+    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, excludeAbout, buildResults, buildAnswers, buildSearches, gptQueries, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
 });

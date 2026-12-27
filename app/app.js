@@ -1639,6 +1639,13 @@
     // ---------- Answer viewer (TASKS.md D1) ----------
     // Shown in the question drawer: each stored answer with brand and
     // competitor names highlighted.
+    // The assistant's own web searches before it answered: what a page has to be written for.
+    function searchList(list) {
+      if (!Array.isArray(list) || !list.length) return '';
+      const l = L();
+      return '<div class="searches"><span class="small muted">' + esc(l.ui.searchesTitle) + '</span><ul>' +
+        list.map(x => '<li>' + esc(x.q) + (x.n > 1 ? ' <span class="muted">×' + x.n + '</span>' : '') + '</li>').join('') + '</ul></div>';
+    }
     function answerItems(ans) {
       const l = L();
       const engineIdx = id => ENGINES.findIndex(e => e.id === id);
@@ -1651,7 +1658,7 @@
           '<span>· ' + esc(a.model === 'demo' ? l.answerDemo : a.model + ' · ' + a.date) + '</span></div>' +
           (a.variant > 0 && a.prompt ? '<div class="small" style="color:var(--fg2);margin-top:4px">' + esc(l.answerVariant) + ': ' + esc(a.prompt) + '</div>' : '') +
           (siteUnnamed ? '<div class="small" style="color:var(--amber);margin-top:4px">' + esc(l.ui.answerSiteUnnamed(BRAND.domain, BRAND.short)) + '</div>' : '') +
-          '<p>' + CORE.highlightMentions(a.text, BRAND_NAMES, COMPETITORS) + '</p></div>';
+          '<p>' + CORE.highlightMentions(a.text, BRAND_NAMES, COMPETITORS) + '</p>' + searchList(a.searches) + '</div>';
       }).join('') + '</div>';
     }
 

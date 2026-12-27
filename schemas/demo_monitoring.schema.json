@@ -267,6 +267,16 @@
               "items": { "type": "string" }
             },
             "named": { "type": "boolean" },
+            "searches": {
+              "type": "array",
+              "description": "The assistant's own web searches for this question, deduplicated and counted (issue #64).",
+              "items": {
+                "type": "object",
+                "required": ["q", "n"],
+                "additionalProperties": false,
+                "properties": { "q": { "type": "string", "minLength": 1 }, "n": { "type": "integer", "minimum": 1 } }
+              }
+            },
             "older": { "type": "boolean", "description": "An earlier answer, kept for before / after of a published page; only the latest one is shown as today's answer." }
           }
         }

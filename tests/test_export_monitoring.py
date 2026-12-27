@@ -409,3 +409,47 @@ def test_known_kinds_match_the_app():
     body = re.search(r"const KNOWN_KINDS = \{(.*?)\};", js, re.S).group(1)
     pairs = dict(re.findall(r"'([^']+)':\s*'([^']+)'", body))
     assert pairs == em.KNOWN_KINDS
+
+
+class TestSearches:
+    def _rows(self, tmp_path):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        import monitoring.run as run_module
+        conn = sqlite3.connect(tmp_path / "s.sqlite")
+        conn.row_factory = sqlite3.Row
+        run_module.ensure_schema(conn)
+        sql = ("INSERT INTO runs (question_id, engine, model, run_index, timestamp, mentioned, cited_urls, "
+               "answer_text, variant, search_queries) VALUES ('q1',?,'m',0,?,0,'[]','a',?,?)")
+        for engine, when, variant, queries in [
+            ("claude", "2026-12-01T06:00:00", 0, ["Geo tools", "geo   audit"]),
+            ("claude", "2026-12-08T06:00:00", 0, ["geo tools"]),
+            ("claude", "2026-12-08T06:00:00", 1, ["only rephrased"]),
+            ("gpt", "2026-12-08T06:00:00", 0, []),
+        ]:
+            conn.execute(sql, (engine, when, variant, json.dumps(queries)))
+        conn.execute("INSERT INTO runs (question_id, engine, model, run_index, timestamp, mentioned, cited_urls, "
+                     "answer_text, variant, search_queries) "
+                     "VALUES ('q1','gemini','m',0,'2026-12-08T06:00:00',0,'[]','a',0,NULL)")
+        return conn.execute("SELECT * FROM runs").fetchall()
+
+    def test_queries_are_deduplicated_counted_and_sorted(self, tmp_path):
+        import export_monitoring as em
+        searches = em.build_searches(self._rows(tmp_path))
+        assert searches[("q1", "claude")][:2] == [{"q": "Geo tools", "n": 2}, {"q": "geo audit", "n": 1}]
+        assert ("q1", "gpt") not in searches and ("q1", "gemini") not in searches
+
+    def test_exported_on_the_latest_original_answer_only(self, tmp_path):
+        import export_monitoring as em
+        answers = em.build_answers(self._rows(tmp_path))["q1"]
+        by = {(a["engine"], a["variant"]): a for a in answers}
+        assert by[("claude", 0)]["searches"][0] == {"q": "Geo tools", "n": 2}
+        assert "searches" not in by[("claude", 1)]
+        assert "searches" not in by[("gpt", 0)] and "searches" not in by[("gemini", 0)]
+
+    def test_old_database_without_the_column(self):
+        import export_monitoring as em
+        conn = sqlite3.connect(":memory:")
+        conn.row_factory = sqlite3.Row
+        conn.execute("CREATE TABLE runs (question_id TEXT, engine TEXT)")
+        conn.execute("INSERT INTO runs VALUES ('q1','claude')")
+        assert em.build_searches(conn.execute("SELECT * FROM runs").fetchall()) == {}
