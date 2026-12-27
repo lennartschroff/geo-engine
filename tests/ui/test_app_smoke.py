@@ -969,3 +969,36 @@ def test_report_saves_every_answer_as_csv(browser, base_url):
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_traffic_export_shows_visits_from_assistants_in_the_report(browser, base_url, tmp_path):
+    own = json.loads(json.dumps(OWN))
+    own["runs"] = [{"question_id": "q1", "engine": e, "timestamp": "2026-12-07T08:00:00Z", "variant": 0,
+                    "answer_text": "Testdach ist gut.", "mentioned": 1, "cited_urls": []}
+                   for e in ("claude", "gpt", "gemini")]
+    csv = tmp_path / "ga4.csv"
+    csv.write_text("# ----------\n# Traffic acquisition: Session source\n# ----------\n\n"
+                   "Session source,Sessions,Key events\ngoogle,90,4\nchatgpt.com,8,2\nperplexity.ai,2,0\n",
+                   encoding="utf-8")
+    bad = tmp_path / "other.csv"
+    bad.write_text("name,age\nAda,36\n", encoding="utf-8")
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800}, own)
+    try:
+        page.get_by_role("button", name="Checks").first.click()
+        page.set_input_files("#traffic-file", str(bad))
+        page.wait_for_selector(".toast, [role=status]")
+        assert page.locator("[data-traffic=setup] .traffic-line").count() == 0  # nothing stored for a wrong file
+        page.set_input_files("#traffic-file", str(csv))
+        page.wait_for_selector("[data-traffic=setup] .traffic-line")
+        stored = json.loads(page.evaluate("localStorage.getItem('geo-engine:own:v1')"))["traffic"]
+        assert stored["ai"] == {"visits": 10, "events": 2} and "google" not in json.dumps(stored)
+        page.get_by_role("button", name="Overview").first.click()
+        line = "Visits from AI assistants: 10 of 100 (10 %), key events 2"
+        assert line in page.locator("[data-traffic=overview]").inner_text()
+        page.get_by_role("button", name="Report").click()
+        text = page.locator("#rp-traffic").inner_text()
+        assert line in text
+        assert "ChatGPT" in text and "correlation, not proof" in text
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()

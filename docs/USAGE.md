@@ -80,6 +80,22 @@ python3 monitoring/radar.py              # show candidates; `probe --top 5` meas
 
 **Seeing GitHub results:** download `monitoring_export.json`, open the app, choose *My brand* and load it under setup → *Automatic weekly checks* (or *Load export* on the setup screen).
 
+## Visits from AI assistants (Google Analytics export)
+
+Visibility in the answers is one number; the visits that arrive from assistant links are the one your marketing team already reports. Load an export under **Checks → Visits from AI assistants** and the Overview and the report show "Visits from AI assistants: N of M (x %), key events K", per assistant.
+
+Export from Google Analytics 4:
+
+1. *Reports → Acquisition → Traffic acquisition*.
+2. Make sure the table's dimension is *Session source*. For a weekly view, add *Date* as a second dimension (click the **+** next to the dimension, or use *Customize report*).
+3. *Share this report → Download file → Download CSV*.
+
+Other tools work if the file has a source or referrer column and a sessions or visits column; key events (conversions) and a date are optional. Headers can be English or German, and the delimiter can be a comma, semicolon or tab.
+
+Counted as an assistant: chatgpt.com, chat.openai.com, perplexity.ai, gemini.google.com, bard.google.com, claude.ai, copilot.microsoft.com (also with `utm_source=` in front). The list is `AI_SOURCES` in `app/monitor.js`.
+
+The file is read in the browser and never uploaded. Only the sums are kept, in the company data and so in the backup. A rise in visits next to a rise in visibility is a correlation, not proof; assistants often send no referrer, so the real number is higher.
+
 ## Results as CSV
 
 In the report, *CSV for Excel or Sheets* saves every answer as one line: date, ISO week, assistant, model, question, key question, brand named, rank, own site cited, competitors named and cited domains. It opens in Excel, Google Sheets and Looker Studio, so the numbers can go into the dashboard a team already uses. The answer texts stay out; they are in the backup and the report.
