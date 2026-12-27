@@ -1189,6 +1189,59 @@
     }
     const infoTip = text => '<button class="info" aria-label="' + esc(text) + '" data-tt="' + esc(text) + '">' + ic('info', 14) + '</button>';
 
+    // ---------- Visits from AI assistants (a web-analytics export, parsed by MONITOR.parseTrafficCsv) ----------
+    // Only the sums live in the company data (own.traffic); the file itself is never kept.
+    const traffic = () => (mode === 'own' && own && own.traffic && own.traffic.total) ? own.traffic : null;
+    function loadTrafficFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !own) return;
+      const T = L().ui.traffic;
+      const reader = new FileReader();
+      reader.onerror = () => toast(T.errRead);
+      reader.onload = () => {
+        let t = null;
+        try { t = MONITOR.parseTrafficCsv(reader.result); } catch (err) { toast(err && err.code === 'empty' ? T.errEmpty : T.errColumns); return; }
+        own.traffic = Object.assign(t, { saved: new Date().toISOString().slice(0, 10) });
+        saveOwn(own);
+        toast(T.loaded(t.ai.visits, t.total));
+        render();
+      };
+      reader.readAsText(file);
+    }
+    function removeTraffic() { delete own.traffic; saveOwn(own); toast(L().ui.traffic.removed); render(); }
+    // The line, the per-assistant table and (with a date column) the weekly table beside the visibility.
+    function trafficBlock(tag) {
+      const t = traffic(); if (!t) return '';
+      const T = L().ui.traffic;
+      const p = Math.round(1000 * t.ai.visits / t.total) / 10;
+      const line = '<p class="traffic-line"><b>' + esc(T.line(t.ai.visits, t.total, p, t.hasEvents ? t.ai.events : null)) + '</b></p>';
+      const by = MONITOR.AI_SOURCES.filter(a => t.by[a.id] && t.by[a.id].visits).sort((a, b) => t.by[b.id].visits - t.by[a.id].visits);
+      const rate = {}; ((D.demo && D.demo.trend_ci) || []).forEach(w => { rate[w.week] = w.rate; });
+      const wk = x => T.week(Number(String(x.week).split('W').pop()));
+      const weeks = (t.weeks || []).slice(-8);
+      return line + (by.length
+        ? '<table class="traffic-by"><thead><tr><th scope="col">' + esc(T.colAssistant) + '</th><th scope="col">' + esc(T.colVisits) + '</th>' + (t.hasEvents ? '<th scope="col">' + esc(T.colEvents) + '</th>' : '') + '</tr></thead><tbody>' +
+          by.map(a => '<tr><td>' + esc(a.name) + '</td><td class="num">' + t.by[a.id].visits + '</td>' + (t.hasEvents ? '<td class="num">' + t.by[a.id].events + '</td>' : '') + '</tr>').join('') + '</tbody></table>'
+        : '<p class="s13 muted">' + esc(T.none) + '</p>') +
+        (weeks.length > 1 ? '<table class="traffic-weeks"><thead><tr><th scope="col">' + esc(T.colWeek) + '</th><th scope="col">' + esc(T.colVis) + '</th><th scope="col">' + esc(T.colAi) + '</th><th scope="col">' + esc(T.colTotal) + '</th></tr></thead><tbody>' +
+          weeks.map(w => '<tr><td>' + esc(wk(w)) + '</td><td class="num">' + (rate[w.week] === undefined ? '–' : rate[w.week] + ' %') + '</td><td class="num">' + w.ai + '</td><td class="num">' + w.total + '</td></tr>').join('') + '</tbody></table>' : '') +
+        '<p class="small muted">' + esc(T.note) + '</p>';
+    }
+    function trafficPanel() {
+      if (!traffic()) return '';
+      const T = L().ui.traffic;
+      return '<div class="panel" data-traffic="overview"><div class="panel-h"><div><h2>' + esc(T.title) + '</h2></div></div><div class="panel-b">' + trafficBlock() + '</div></div>';
+    }
+    function trafficSetup() {
+      const T = L().ui.traffic; const has = !!traffic();
+      return '<div class="panel" data-traffic="setup"><div class="panel-h"><div><h2>' + esc(T.title) + '</h2><span class="sub">' + esc(T.sub) + '</span></div></div><div class="panel-b">' +
+        '<p class="s13 muted">' + esc(T.how) + '</p>' +
+        '<div class="rep-row"><label for="traffic-file" class="btn plain" style="cursor:pointer">' + esc(has ? T.replace : T.load) + '</label>' +
+        '<input id="traffic-file" type="file" accept=".csv,text/csv,text/plain" class="sr" ' + attr('change', loadTrafficFile) + '>' +
+        (has ? '<button class="btn plain" ' + click(removeTraffic) + '>' + esc(T.remove) + '</button>' : '') + '</div>' +
+        '<p class="small muted">' + esc(T.privacy) + '</p>' + (has ? trafficBlock() : '') + '</div></div>';
+    }
+
     function viewOverview(ctx) {
       const l = L();
       const T = trendData(ctx);
@@ -1273,7 +1326,7 @@
         '<div class="actions">' + (INS ? '<button class="btn plain" ' + click(() => set({ report: true })) + '>' + ic('download', 15) + esc(l.ui.report.open) + '</button>' : '') +
         '<button class="btn" ' + click(() => set({ tab: 'write' })) + '>' + ic('write', 15) + esc(l.ui.actWrite) + '</button></div></div>' +
         banner + nba + standsOut() + kpis +
-        '<div class="grid g-main">' + trend + engines + '</div>' +
+        '<div class="grid g-main">' + trend + engines + '</div>' + trafficPanel() +
         '<details class="more"><summary><span><b>' + esc(l.ui.moreTitle) + '</b><span class="s13 muted">' + esc(l.ui.moreSub) + '</span></span>' + ic('down', 16) + '</summary>' +
         productTable() + insights() + topics + heat + '</details></section>';
     }
@@ -1334,6 +1387,7 @@
         '<section><div class="rp-stats">' + stat(pct(named, total) + ' %', R.sVis(named, total)) + (INS.site.cited ? stat(String(INS.site.cited), R.sSite(BRAND.domain, INS.site.named)) : '') +
         (FULL_ANSWERS && INS.counts.competitors[0] && INS.counts.competitors[0].answers ? stat(INS.counts.competitors[0].name, R.sComp(INS.counts.competitors[0].answers)) : '') + '</div></section>' +
         reportProgress(R, b) +
+        (traffic() ? '<section id="rp-traffic"><h2>' + esc(l.ui.traffic.title) + '</h2>' + trafficBlock() + '</section>' : '') +
         (shown.length ? '<section><h2>' + esc(R.hFind) + '</h2><ol>' + shown.map(f => '<li>' + esc(findText(f)) + '</li>').join('') + '</ol></section>' : '') +
         reportNext(R, b) +
         (P.length ? '<section><h2>' + esc(R.hPersona) + '</h2><table><thead><tr><th>' + esc(R.colGroup) + '</th><th>' + esc(R.colNamed) + '</th></tr></thead><tbody>' +
@@ -3164,6 +3218,7 @@
       const off = allQ().filter(q => !isActive(q));
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.runs) + '</h1><p>' + esc(R.sub) + '</p></div></div>' +
         '<div class="panel">' + checkCard() + '</div>' +
+        trafficSetup() +
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.assistants) + '</h2><span class="sub">' + esc(R.assistantsSub) + '</span></div></div>' + connectPanel() + '</div>' +
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.listTitle(list.length)) + '</h2><span class="sub">' + esc(R.listSub) + '</span></div></div>' +
         '<div>' + list.map(row).join('') + off.map(row).join('') + '</div>' +

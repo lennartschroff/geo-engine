@@ -1178,3 +1178,9 @@ select.cadence { height: 28px; font-size: 12.5px; padding: 0 30px 0 8px; backgro
 /* Backup reminder: results live only in this browser. */
 .side-hint.backup-due { color: var(--amber); }
 .side-hint.backup-due:hover { color: var(--fg); }
+
+/* Visits from AI assistants (web-analytics export) */
+.traffic-line { margin: 0 0 8px; }
+.traffic-by, .traffic-weeks { border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
+.traffic-by th, .traffic-by td, .traffic-weeks th, .traffic-weeks td { padding: 4px 14px 4px 0; text-align: left; border-bottom: 1px solid var(--line2); }
+.traffic-by td.num, .traffic-weeks td.num { font-variant-numeric: tabular-nums; }
