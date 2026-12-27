@@ -1294,7 +1294,7 @@
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.overview) + ' · ' + esc(BRAND.short) + '</h1><p>' + esc(l.ui.overviewSub) + '</p></div>' +
         '<div class="actions">' + (INS ? '<button class="btn plain" ' + click(() => set({ report: true })) + '>' + ic('download', 15) + esc(l.ui.report.open) + '</button>' : '') +
         '<button class="btn" ' + click(() => set({ tab: 'write' })) + '>' + ic('write', 15) + esc(l.ui.actWrite) + '</button></div></div>' +
-        banner + nba + standsOut() + kpis +
+        banner + nba + standsOut() + kpis + visitsOverview() +
         '<div class="grid g-main">' + trend + engines + '</div>' +
         '<details class="more"><summary><span><b>' + esc(l.ui.moreTitle) + '</b><span class="s13 muted">' + esc(l.ui.moreSub) + '</span></span>' + ic('down', 16) + '</summary>' +
         productTable() + insights() + topics + heat + '</details></section>';
@@ -1355,7 +1355,7 @@
         (logo ? '<img class="rp-logo" src="' + esc(logo) + '" alt="' + esc(R.logoAlt(b)) + '">' : '') + '</header>' +
         '<section><div class="rp-stats">' + stat(pct(named, total) + ' %', R.sVis(named, total)) + (INS.site.cited ? stat(String(INS.site.cited), R.sSite(BRAND.domain, INS.site.named)) : '') +
         (FULL_ANSWERS && INS.counts.competitors[0] && INS.counts.competitors[0].answers ? stat(INS.counts.competitors[0].name, R.sComp(INS.counts.competitors[0].answers)) : '') + '</div></section>' +
-        reportProgress(R, b) +
+        reportProgress(R, b) + reportVisits() +
         (shown.length ? '<section><h2>' + esc(R.hFind) + '</h2><ol>' + shown.map(f => '<li>' + esc(findText(f)) + '</li>').join('') + '</ol></section>' : '') +
         reportNext(R, b) +
         (P.length ? '<section><h2>' + esc(R.hPersona) + '</h2><table><thead><tr><th>' + esc(R.colGroup) + '</th><th>' + esc(R.colNamed) + '</th></tr></thead><tbody>' +
@@ -3221,6 +3221,49 @@
         '<div><button class="btn plain" ' + click(() => set({ tab: 'questions' })) + '>' + esc(R.demoSee) + ic('arrow', 14) + '</button></div></div></div>';
     }
 
+    // ---------- Visits from AI assistants, from the visitor's own analytics export (MONITOR.parseVisits) ----------
+    // Only the numbers are kept, in the own company data (so in the backup); the file goes nowhere.
+    async function loadVisits(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !own) return;
+      const V = L().ui.visits; let r;
+      try { r = MONITOR.parseVisits(new TextDecoder().decode(await file.arrayBuffer())); } catch (err) { r = { error: 'columns' }; }
+      if (r.error) { state.visitsMsg = r.error; render(); return; }
+      own.visits = Object.assign({ loaded: new Date().toISOString().slice(0, 10) }, r);
+      state.visitsMsg = null;
+      saveOwn(own); render(); toast(V.saved);
+    }
+    function visitsLine(v) {
+      const V = L().ui.visits; const p = v.total ? Math.round(1000 * v.ai / v.total) / 10 : 0;
+      return V.line(v.ai, v.total, p.toLocaleString(state.lang === 'de' ? 'de-DE' : 'en-GB')) + (v.keyEvents === null ? '' : ', ' + V.events(v.keyEvents));
+    }
+    const visitsBy = v => v.assistants.map(a => a.name + ' ' + a.visits).join(' · ');
+    function visitsPanel() {
+      const V = L().ui.visits; const v = own.visits;
+      return '<div class="panel visits-panel"><div class="panel-h"><div><h2>' + esc(V.title) + '</h2><span class="sub">' + esc(V.sub) + '</span></div></div><div class="panel-b" style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">' +
+        (v ? '<span class="s14"><b>' + esc(visitsLine(v)) + '</b></span>' + (v.ai ? '<span class="s13 muted">' + esc(visitsBy(v)) + '</span>' : '') + '<span class="small muted">' + esc(V.loaded(v.loaded)) + '</span>' : '<span class="s13 muted">' + esc(V.how) + '</span>') +
+        (state.visitsMsg ? '<span class="s13 warn" role="alert">' + esc(V.errors[state.visitsMsg]) + '</span>' : '') +
+        '<span style="display:flex;gap:8px;flex-wrap:wrap"><label for="visits-file" class="btn sm plain" style="cursor:pointer">' + ic('upload', 14) + esc(v ? V.again : V.load) + '</label><input id="visits-file" type="file" accept=".csv,text/csv" class="sr" ' + attr('change', loadVisits) + '>' +
+        (v ? '<button class="btn sm plain" ' + click(() => { delete own.visits; saveOwn(own); render(); }) + '>' + esc(V.remove) + '</button>' : '') + '</span></div></div>';
+    }
+    // Overview: one line, only once a file was loaded.
+    function visitsOverview() {
+      const v = mode === 'own' && own && own.visits; if (!v) return '';
+      const V = L().ui.visits;
+      return '<div class="callout visits-line"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">' + esc(visitsLine(v)) + '</span><span class="s13 muted">' + esc((v.ai ? visitsBy(v) + '. ' : '') + V.notProof) + '</span></div></div>';
+    }
+    // Report: per assistant, and per week next to the visibility of the same week.
+    function reportVisits() {
+      const v = mode === 'own' && own && own.visits; if (!v) return '';
+      const V = L().ui.visits; const rate = {}; (D.demo.trend_ci || []).forEach(w => { rate[w.week] = w.rate; });
+      const td = x => '<td>' + esc(x === null || x === undefined ? '–' : String(x)) + '</td>';
+      const table = (head, rows) => '<table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(td).join('') + '</tr>').join('') + '</tbody></table>';
+      return '<section class="rp-visits"><h2>' + esc(V.title) + '</h2><p>' + esc(visitsLine(v)) + '.</p>' +
+        (v.assistants.length ? table([V.colAssistant, V.colVisits].concat(v.keyEvents === null ? [] : [V.colEvents]), v.assistants.map(a => [a.name, a.visits].concat(v.keyEvents === null ? [] : [a.keyEvents]))) : '') +
+        (v.weeks.length > 1 ? table([V.colWeek, V.colVisits, V.colVis], v.weeks.slice(-12).map(w => [w.week, w.ai, rate[w.week] === undefined ? null : rate[w.week] + ' %'])) : '') +
+        '<p class="rp-small">' + esc(V.basis(v.loaded) + ' ' + V.notProof) + '</p></section>';
+    }
+
     function viewRuns() {
       const l = L(); const R = l.ui.runs;
       if (mode !== 'own') {
@@ -3235,7 +3278,7 @@
         '<button class="icon" aria-label="' + esc(l.ui.answers + ': ' + q.text) + '" data-tt="' + esc(l.ui.answers) + '" ' + click(() => openQuestion(q.id)) + '>' + ic('chevron', 14) + '</button></div>'; };
       const off = allQ().filter(q => !isActive(q));
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.runs) + '</h1><p>' + esc(R.sub) + '</p></div></div>' +
-        '<div class="panel">' + checkCard() + '</div>' +
+        '<div class="panel">' + checkCard() + '</div>' + visitsPanel() +
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.assistants) + '</h2><span class="sub">' + esc(R.assistantsSub) + '</span></div></div>' + connectPanel() + '</div>' +
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.listTitle(list.length)) + '</h2><span class="sub">' + esc(R.listSub) + '</span></div></div>' +
         '<div>' + list.map(row).join('') + off.map(row).join('') + '</div>' +

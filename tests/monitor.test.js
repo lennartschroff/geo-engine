@@ -770,3 +770,32 @@ describe('resultsCsv: every answer as one line for a spreadsheet', () => {
     assert.equal(csv.charCodeAt(0), 0xfeff);
   });
 });
+
+describe('parseVisits: visits from AI assistants in an analytics export', () => {
+  const GA4 = '# ----------------------------------------\n# Traffic acquisition: Session source\n# Start date: 20261207\n# ----------------------------------------\n' +
+    'Session source,Date,Engaged sessions,Sessions,Key events\n,,900,"1,650",40\n' +
+    'google,20261207,800,"1,200",30.00\nchatgpt.com,20261207,20,30,3.00\nchatgpt.com,20261214,30,50,4.00\nwww.perplexity.ai,20261214,10,20,0.00\n(direct),20261214,40,350,3.00\n';
+  test('GA4 with comment lines, a sum line, thousands and dates', () => {
+    const v = M.parseVisits(GA4);
+    assert.equal(v.total, 1650); assert.equal(v.ai, 100); assert.equal(v.keyEvents, 7);
+    assert.deepEqual(v.assistants.map(a => [a.id, a.visits, a.keyEvents]), [['chatgpt', 80, 7], ['perplexity', 20, 0]]);
+    assert.deepEqual(v.weeks, [{ week: '2026-W50', total: 1230, ai: 30 }, { week: '2026-W51', total: 420, ai: 70 }]);
+  });
+  test('German headers, semicolons, no date and no key events', () => {
+    const v = M.parseVisits('\ufeffSitzung – Quelle/Medium;Sitzungen mit Interaktionen;Sitzungen\r\nchatgpt.com / referral;3;5\r\ngemini.google.com / referral;1;2\r\ngoogle / organic;700;1.093\r\n');
+    assert.equal(v.total, 1100); assert.equal(v.ai, 7); assert.equal(v.keyEvents, null); assert.deepEqual(v.weeks, []);
+  });
+  test('ISO week column and other spellings of the source', () => {
+    const v = M.parseVisits('Referrer,ISO week of ISO year,Visits\nhttps://claude.ai/chat,202651,4\nutm_source=chatgpt.com,202651,6\nnotchatgpt.com,202651,9\n');
+    assert.equal(v.ai, 10); assert.deepEqual(v.weeks, [{ week: '2026-W51', total: 19, ai: 10 }]);
+  });
+  test('only the first table counts; a file without assistants is a valid zero', () => {
+    const v = M.parseVisits('Source,Sessions\nbing,10\n\n# next\nSource,Sessions\nchatgpt.com,99\n');
+    assert.equal(v.total, 10); assert.equal(v.ai, 0); assert.deepEqual(v.assistants, []);
+  });
+  test('an unknown or empty file gives a clear error', () => {
+    assert.deepEqual(M.parseVisits('name,price\na,1\n'), { error: 'columns' });
+    assert.deepEqual(M.parseVisits(''), { error: 'columns' });
+    assert.deepEqual(M.parseVisits('Source,Sessions\n'), { error: 'empty' });
+  });
+});

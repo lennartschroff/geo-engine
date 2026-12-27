@@ -1029,3 +1029,43 @@ def test_website_shows_before_after_against_the_demo_baseline_and_saves_a_new_on
         assert not errors, "\n".join(errors)
     finally:
         ctx.close()
+
+
+def test_analytics_export_shows_visits_from_assistants(browser, base_url, tmp_path):
+    """Checks page: an analytics CSV becomes one line on the overview and a table in the report."""
+    path = tmp_path / "traffic.csv"
+    path.write_text("# Traffic acquisition\nSession source,Date,Sessions,Key events\n"
+                    'google,20261207,"1,200",30\nchatgpt.com,20261207,30,3\nchatgpt.com,20261214,50,4\n',
+                    encoding="utf-8")
+    wrong = tmp_path / "wrong.csv"
+    wrong.write_text("name,price\na,1\n", encoding="utf-8")
+    checks = tmp_path / "monitoring_export.json"
+    checks.write_text(json.dumps({
+        "results": {"q1": {"competitor": "", "r": "a a a"}},
+        "answers": {"q1": [{"engine": "claude", "variant": 0, "model": "m", "date": "2026-12-16", "prompt": None,
+                            "text": "No idea.", "cited": [], "named": False}]},
+        "cited_sources": [], "trend": [0, 50], "competitors": [],
+        "trend_ci": [{"week": "2026-W50", "n": 2, "k": 0, "rate": 0, "lo": 0, "hi": 66},
+                     {"week": "2026-W51", "n": 2, "k": 1, "rate": 50, "lo": 9, "hi": 91}]}), encoding="utf-8")
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(4).click()  # Sources
+        page.locator("#src-monitoring-file").set_input_files(str(checks))
+        page.get_by_text("Data from 2026-12-16").wait_for()
+        page.get_by_role("button", name="Checks").first.click()
+        page.locator("#visits-file").set_input_files(str(wrong))
+        page.locator(".visits-panel [role=alert]").wait_for()
+        page.locator("#visits-file").set_input_files(str(path))
+        line = "Visits from AI assistants: 80 of 1280 (6.3 %), key events 7"
+        page.locator(".visits-panel").get_by_text(line).wait_for()
+        assert page.locator(".visits-panel [role=alert]").count() == 0
+        page.locator(".nav-item").nth(0).click()
+        page.locator(".visits-line").get_by_text(line).wait_for()
+        page.get_by_role("button", name="Report", exact=True).click()
+        section = page.locator(".rp-visits")
+        section.wait_for()
+        assert line in section.inner_text() and "50 %" in section.inner_text()
+        assert "not proof" in section.inner_text()
+        assert not errors, errors
+    finally:
+        ctx.close()

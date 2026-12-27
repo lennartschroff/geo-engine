@@ -94,6 +94,17 @@ python3 monitoring/radar.py              # show candidates; `probe --top 5` meas
 
 In the report, *CSV for Excel or Sheets* saves every answer as one line: date, ISO week, assistant, model, question, key question, brand named, rank, own site cited, competitors named and cited domains. It opens in Excel, Google Sheets and Looker Studio, so the numbers can go into the dashboard a team already uses. The answer texts stay out; they are in the backup and the report.
 
+## Visits from AI assistants
+
+Shows how many visits to your website come from ChatGPT, Perplexity, Gemini, Claude and Copilot, next to how often the assistants name you.
+
+1. In Google Analytics 4 open *Reports → Acquisition → Traffic acquisition* and choose *Session source* as the dimension.
+2. For numbers per week, add *Date* as the second dimension (or *ISO week of ISO year* in an exploration).
+3. Show as many rows as possible, since the export holds only the rows on screen, then *Share → Download file → CSV*.
+4. In the app, *Checks → Load analytics export (CSV)*.
+
+Files from other tools work when they have a source or referrer column and a sessions or visits column; German headers are read too. The file stays in the browser; only the sums are saved with your company, so they are part of the backup. The overview and the report then show the line. A rise next to a rise in visibility is a correlation, not proof, and visits without a passed-on origin are missing. The sources that count are in `AI_VISIT_SOURCES` in `app/monitor.js`.
+
 ## Report as PowerPoint
 
 `scripts/report_pptx.py` turns the results of one brand into a slide deck (16:9, Arial, native charts you can edit). It needs `pip install -r requirements.txt` (python-pptx) and makes no API calls and no network requests.

@@ -384,6 +384,16 @@ window.makeStrings = (b) => {
         comp: 'Who gets named', compSub: 'Answers that name each provider', src: 'What the assistants read', srcSub: 'Pages linked most often in the answers',
         next: 'What to do next', end: 'Thank you', endSub: 'Measured with the answers of ChatGPT, Claude and Gemini. Answers vary; the trend over several checks counts, not one answer.',
       },
+      visits: {
+        title: 'Visits from AI assistants', sub: 'From your own web analytics, so visibility stands next to a number you already report',
+        how: 'Google Analytics: Reports, Acquisition, Traffic acquisition; choose "Session source" as the dimension, add "Date" as the second one for weekly numbers, then download as CSV. Other tools work too if the file has a source and a sessions column. The file stays in this browser; only the sums are kept.',
+        load: 'Load analytics export (CSV)', again: 'Load a newer export', remove: 'Remove', saved: 'Visits saved', loaded: d => 'File loaded on ' + d + '.',
+        errors: { columns: 'This file has no source column together with a sessions column. Export "Traffic acquisition" with the dimension "Session source" as CSV.', empty: 'The file has the right columns but no rows with numbers.' },
+        line: (n, t, p) => 'Visits from AI assistants: ' + n + ' of ' + t + ' (' + p + ' %)', events: n => 'key events ' + n,
+        notProof: 'If visits and visibility rise together, that is a correlation, not proof that one caused the other.',
+        basis: d => 'From the analytics export loaded on ' + d + '. Visits whose origin the browser does not pass on are missing here, so the real number can be higher.',
+        colAssistant: 'Assistant', colVisits: 'Visits', colEvents: 'Key events', colWeek: 'Week', colVis: 'Answers naming the company',
+      },
       report: {
         open: 'Report', close: 'Back to the app', print: 'Print or save as PDF', hint: 'In the print dialog, choose "Save as PDF".',
         csv: 'CSV for Excel or Sheets', csvTip: 'Every answer as one line: date, assistant, question, named or not, sources. Opens in Excel, Google Sheets and Looker Studio.', csvDone: 'CSV saved',
@@ -1237,6 +1247,16 @@ window.makeStrings = (b) => {
         quote: 'Was die KI heute antwortet', quoteSub: (e, q) => e + ' auf „' + q + '“', instead: 'Stattdessen genannt', missing: b => b + ' kommt in dieser Antwort nicht vor.',
         comp: 'Wer genannt wird', compSub: 'Antworten, die den Anbieter nennen', src: 'Was die Assistenten lesen', srcSub: 'Am häufigsten verlinkte Seiten in den Antworten',
         next: 'Was jetzt zu tun ist', end: 'Vielen Dank', endSub: 'Gemessen mit den Antworten von ChatGPT, Claude und Gemini. Antworten schwanken; es zählt der Verlauf über mehrere Prüfungen, nicht die einzelne Antwort.',
+      },
+      visits: {
+        title: 'Besuche über KI-Assistenten', sub: 'Aus der eigenen Webanalyse: So steht die Sichtbarkeit neben einer Zahl, die ohnehin im Bericht ist',
+        how: 'Google Analytics: Berichte, Akquisition, Neu generierte Zugriffe; als Dimension „Sitzung – Quelle“ wählen, für Wochenwerte „Datum“ als zweite Dimension ergänzen und als CSV herunterladen. Andere Werkzeuge gehen auch, wenn die Datei eine Spalte für die Quelle und eine für Sitzungen hat. Die Datei bleibt in diesem Browser; gespeichert werden nur die Summen.',
+        load: 'Analytics-Export laden (CSV)', again: 'Neueren Export laden', remove: 'Entfernen', saved: 'Besuche gespeichert', loaded: d => 'Datei geladen am ' + d + '.',
+        errors: { columns: 'In dieser Datei fehlt eine Spalte für die Quelle oder für Sitzungen. Bitte „Neu generierte Zugriffe“ mit der Dimension „Sitzung – Quelle“ als CSV exportieren.', empty: 'Die Spalten stimmen, aber die Datei enthält keine Zeilen mit Zahlen.' },
+        line: (n, t, p) => 'Besuche über KI-Assistenten: ' + n + ' von ' + t + ' (' + p + ' %)', events: n => 'Schlüsselereignisse ' + n,
+        notProof: 'Steigen Besuche und Sichtbarkeit zusammen, ist das ein Zusammenhang, kein Beweis für eine Ursache.',
+        basis: d => 'Aus dem Analytics-Export, geladen am ' + d + '. Besuche, deren Herkunft der Browser nicht weitergibt, fehlen hier; die echte Zahl kann höher sein.',
+        colAssistant: 'Assistent', colVisits: 'Besuche', colEvents: 'Schlüsselereignisse', colWeek: 'Woche', colVis: 'Antworten, die die Firma nennen',
       },
       report: {
         open: 'Bericht', close: 'Zurück zur App', print: 'Drucken oder als PDF speichern', hint: 'Im Druckdialog „Als PDF speichern“ wählen.',

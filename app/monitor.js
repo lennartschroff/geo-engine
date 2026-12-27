@@ -1189,6 +1189,93 @@
     return history && !(q && q.key) ? out.filter(e => !settled(history[e], today)) : out;
   }
 
+  // ---------- Visits from AI assistants: a web analytics export (CSV) the visitor loads ----------
+  // Where a visit from an assistant shows up in the source column of Google Analytics
+  // and similar tools: the host, or the bare name some tools write instead.
+  const AI_VISIT_SOURCES = [
+    { id: 'chatgpt', name: 'ChatGPT', hosts: ['chatgpt.com', 'chat.openai.com', 'chatgpt'] },
+    { id: 'perplexity', name: 'Perplexity', hosts: ['perplexity.ai', 'perplexity'] },
+    { id: 'gemini', name: 'Gemini', hosts: ['gemini.google.com', 'bard.google.com', 'gemini'] },
+    { id: 'claude', name: 'Claude', hosts: ['claude.ai', 'claude'] },
+    { id: 'copilot', name: 'Copilot', hosts: ['copilot.microsoft.com', 'copilot'] },
+  ];
+  const VISIT_COLUMNS = {
+    source: /source|quelle|referr?er|verweis|herkunft/,
+    visits: /^(sessions|sitzungen|visits|besuche)$/,
+    keyEvents: /^(key events|schlüsselereignisse|wichtige ereignisse|conversions)$/,
+    isoWeek: /^iso.?(week|woche)/,
+    date: /^(date|datum|day|tag)$/,
+  };
+  function csvRows(text) {
+    const s = String(text || '').replace(/^\ufeff/, '');
+    const head = s.split(/\r?\n/).filter(x => x.trim() && x[0] !== '#').slice(0, 3).join('\n');
+    const sep = [',', ';', '\t'].reduce((a, b) => head.split(b).length > head.split(a).length ? b : a);
+    const out = []; let row = [], cell = '', quoted = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (quoted) { if (c === '"' && s[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; }
+      else if (c === '"' && !cell) quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); out.push(row); row = []; cell = ''; }
+      else if (c !== '\r') cell += c;
+    }
+    row.push(cell); out.push(row);
+    return out.map(r => r.map(x => x.trim()));
+  }
+  // 1,234 and 1.234 are thousands (visits are whole numbers); "12.00" and "3,0" are decimals.
+  function visitNumber(v) {
+    const t = String(v || '').replace(/[\s\u00a0']/g, '');
+    const n = /^\d{1,3}([.,]\d{3})+$/.test(t) ? Number(t.replace(/[.,]/g, '')) : Number(t.replace(',', '.'));
+    return t && isFinite(n) && n >= 0 ? Math.round(n) : null;
+  }
+  // Date or ISO week cell -> '2026-W51', '' when it is neither.
+  function visitWeek(v, isWeek) {
+    const t = String(v || '').trim();
+    if (isWeek) { const w = /^(\d{4})-?W?(\d{2})$/i.exec(t); return w && +w[2] >= 1 && +w[2] <= 53 ? w[1] + '-W' + w[2] : ''; }
+    const m = /^(\d{4})-?(\d{2})-?(\d{2})$/.exec(t), de = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t);
+    const p = m ? [m[1], m[2], m[3]] : de ? [de[3], de[2], de[1]] : null;
+    if (!p) return '';
+    const d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    return d.getUTCMonth() === +p[1] - 1 && d.getUTCDate() === +p[2] ? isoWeek(d) : '';
+  }
+  // "chatgpt.com / referral", "utm_source=chatgpt.com", "https://chatgpt.com/" -> 'chatgpt'; null for everything else.
+  function visitAssistant(source) {
+    const h = String(source || '').toLowerCase().split(' / ')[0].trim().replace(/^.*utm_source=/, '').replace(/^https?:\/\//, '').replace(/[\/?#&].*$/, '').replace(/^www\./, '');
+    const hit = AI_VISIT_SOURCES.find(a => a.hosts.some(x => h === x || (x.includes('.') && h.endsWith('.' + x))));
+    return hit ? hit.id : null;
+  }
+  /**
+   * Reads the export. -> { error: 'columns' | 'empty' } or, numbers only,
+   * { total, ai, keyEvents (null without that column), assistants: [{ id, name, visits, keyEvents }], weeks: [{ week, total, ai }] }.
+   * keyEvents counts those of visits from assistants. weeks is empty without a date or ISO week column.
+   */
+  function parseVisits(text) {
+    const rows = csvRows(text);
+    const norm = x => x.toLowerCase().replace(/\s+/g, ' ');
+    const col = (r, re) => r.findIndex(x => re.test(norm(x)));
+    // A GA4 file can hold several tables between "#" lines; the first with both columns counts.
+    const at = rows.findIndex(r => (r[0] || '')[0] !== '#' && col(r, VISIT_COLUMNS.source) !== -1 && col(r, VISIT_COLUMNS.visits) !== -1);
+    if (at === -1) return { error: 'columns' };
+    const c = {}; Object.keys(VISIT_COLUMNS).forEach(k => { c[k] = col(rows[at], VISIT_COLUMNS[k]); });
+    const by = {}, weeks = {}; let total = 0, ai = 0, events = 0, read = 0, dated = true;
+    for (const r of rows.slice(at + 1)) {
+      if (r.every(x => !x)) { if (read) break; continue; }
+      if (r[0][0] === '#') { if (read) break; continue; }
+      const source = r[c.source] || ''; const n = visitNumber(r[c.visits]);
+      if (!source || n === null || /^(grand total|totals?|gesamt\S*)$/i.test(source)) continue; // the tool's own sum line
+      read++; total += n;
+      const id = visitAssistant(source); const ev = c.keyEvents === -1 ? 0 : visitNumber(r[c.keyEvents]) || 0;
+      if (id) { const a = by[id] = by[id] || { visits: 0, keyEvents: 0 }; a.visits += n; a.keyEvents += ev; ai += n; events += ev; }
+      const w = c.isoWeek !== -1 ? visitWeek(r[c.isoWeek], true) : c.date !== -1 ? visitWeek(r[c.date], false) : '';
+      if (w) { const x = weeks[w] = weeks[w] || { week: w, total: 0, ai: 0 }; x.total += n; if (id) x.ai += n; } else dated = false;
+    }
+    if (!read) return { error: 'empty' };
+    const has = c.keyEvents !== -1;
+    return { total, ai, keyEvents: has ? events : null,
+      assistants: AI_VISIT_SOURCES.filter(a => by[a.id]).map(a => ({ id: a.id, name: a.name, visits: by[a.id].visits, keyEvents: has ? by[a.id].keyEvents : null })).sort((a, b) => b.visits - a.visits),
+      weeks: dated ? Object.keys(weeks).sort().map(k => weeks[k]) : [] };
+  }
+
   // ---------- Results as CSV (Excel, Google Sheets, Looker Studio) ----------
   // One line per answer, so a pivot table or a dashboard can group by week,
   // assistant or question. Original-wording answers only; the answer text stays out
@@ -1223,7 +1310,7 @@
   }
 
   return {
-    resultsCsv, CSV_COLUMNS, defaultPlan, occasionsFor, cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
+    parseVisits, AI_VISIT_SOURCES, resultsCsv, CSV_COLUMNS, defaultPlan, occasionsFor, cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, replacementQuestion, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
