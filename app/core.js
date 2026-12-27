@@ -1156,11 +1156,103 @@
     return { started, paused };
   }
 
+  // ---------- Comparable weeks (TASKS.md: warn when two weeks are not comparable) ----------
+  // weeks = the export's week_cells: [{week, models: {engine: [model]}, cells: {question: {engine: [mentioned, answers]}}}].
+  // A carried answer (settled, #99) is a cell like any other, so it counts as present. A seasonal
+  // question (#77) outside its season in a week is exempt from added / removed there.
+
+  /** Monday (ISO date) of an ISO week such as "2026-W49", or null. */
+  function isoWeekMonday(week) {
+    const m = /^(\d{4})-W(\d{2})$/.exec(String(week || ''));
+    if (!m) return null;
+    const jan4 = utcDay(+m[1], 1, 4);
+    return isoDay(addDays(jan4, -((jan4.getUTCDay() + 6) % 7) + (+m[2] - 1) * 7));
+  }
+
+  /** Question ids of the week that need no check: seasonal and closed on some day of it. */
+  function exemptQuestions(week, opts) {
+    const mon = isoWeekMonday(week);
+    const out = new Set();
+    if (!mon || !opts) return out;
+    (opts.questions || []).forEach(q => {
+      if (!q.season) return;
+      try {
+        for (let i = 0; i < 7; i++) if (!inSeason(q, addDays(asDay(mon), i), opts.occasions)) { out.add(q.id); break; }
+      } catch (e) { /* unknown occasion: no exemption */ }
+    });
+    return out;
+  }
+
+  const enginesOf = w => { const s = new Set(); Object.values(w.cells || {}).forEach(e => Object.keys(e).forEach(k => s.add(k))); return s; };
+  const sameList = (a, b) => (a || []).slice().sort().join('\u0000') === (b || []).slice().sort().join('\u0000');
+
+  /**
+   * Changes between each week and the one before: [{index, week, addedQuestions, removedQuestions,
+   * addedEngines, missingEngines, modelChanges: [{engine, from, to}], changed}], one per pair.
+   * opts = { questions: [{id, season?}], occasions }.
+   */
+  function weekChanges(weeks, opts) {
+    const out = [];
+    for (let i = 1; i < (weeks || []).length; i++) {
+      const a = weeks[i - 1], b = weeks[i];
+      const skip = new Set([...exemptQuestions(a.week, opts), ...exemptQuestions(b.week, opts)]);
+      const qa = Object.keys(a.cells || {}).filter(q => !skip.has(q)), qb = Object.keys(b.cells || {}).filter(q => !skip.has(q));
+      const ea = enginesOf(a), eb = enginesOf(b);
+      const modelChanges = [];
+      [...ea].filter(e => eb.has(e)).sort().forEach(e => {
+        const from = (a.models || {})[e], to = (b.models || {})[e];
+        if (from && from.length && to && to.length && !sameList(from, to)) modelChanges.push({ engine: e, from: from.slice().sort(), to: to.slice().sort() });
+      });
+      const c = {
+        index: i, week: b.week,
+        addedQuestions: qb.filter(q => !(q in a.cells)).sort(), removedQuestions: qa.filter(q => !(q in b.cells)).sort(),
+        addedEngines: [...eb].filter(e => !ea.has(e)).sort(), missingEngines: [...ea].filter(e => !eb.has(e)).sort(), modelChanges,
+      };
+      c.changed = !!(c.addedQuestions.length || c.removedQuestions.length || c.addedEngines.length || c.missingEngines.length || modelChanges.length);
+      out.push(c);
+    }
+    return out;
+  }
+
+  /** The newest changed pair with the counts the note shows, or null when every pair is comparable. */
+  function latestChange(changes) {
+    const c = (changes || []).filter(x => x.changed).pop();
+    return c ? {
+      index: c.index, week: c.week, questions: c.addedQuestions.length + c.removedQuestions.length,
+      engines: c.addedEngines.length + c.missingEngines.length, models: c.modelChanges.length,
+    } : null;
+  }
+
+  /**
+   * The weekly series on the questions and assistants every week has in common (a seasonal question only
+   * where it is in season): [{week, k, n}] plus the sets used. wilson(k, n) -> [lo, hi] adds the range.
+   * null when there is no overlap, so the caller shows everything.
+   */
+  function comparableTrend(weeks, opts, wilson) {
+    if (!weeks || !weeks.length) return null;
+    const exempt = weeks.map(w => exemptQuestions(w.week, opts));
+    const all = new Set();
+    weeks.forEach(w => Object.keys(w.cells || {}).forEach(q => all.add(q)));
+    const qs = new Set([...all].filter(q => weeks.every((w, i) => (w.cells || {})[q] || exempt[i].has(q))));
+    let es = null;
+    weeks.forEach(w => { const e = enginesOf(w); es = es ? new Set([...es].filter(x => e.has(x))) : e; });
+    if (!qs.size || !es.size) return null;
+    const series = weeks.map(w => {
+      let k = 0, n = 0;
+      qs.forEach(q => es.forEach(e => { const c = ((w.cells || {})[q] || {})[e]; if (c) { k += c[0]; n += c[1]; } }));
+      const [lo, hi] = n ? wilson(k, n) : [0, 0];
+      return { week: w.week, n, k, rate: n ? Math.round(100 * k / n) : 0, lo: Math.round(100 * lo), hi: Math.round(100 * hi) };
+    });
+    if (series.some(x => !x.n)) return null;
+    return { series, questions: [...qs].sort(), engines: [...es].sort() };
+  }
+
   /** Direction of a topic: momentum 0..1 (0.5 = steady), null = no data. */
   const radarTrend = m => m == null ? 'none' : m >= 0.6 ? 'up' : m <= 0.4 ? 'down' : 'flat';
 
   return {
     easter, seasonWindows, inSeason, seasonNextStart, seasonSpan, filterInSeason, seasonChanges,
+    isoWeekMonday, weekChanges, latestChange, comparableTrend,
     seededRandom, baselineRates, splitGroups, permutationTest, proofCompare, weekStart, PROOF_MIN_DAYS, PROOF_MIN_QUESTIONS,
     methodFacts, radarList, radarTrend, radarHorizon, RADAR_HORIZONS, RADAR_OPEN_AT,
     findMentions, highlightMentions, shareOfVoice, intervalsOverlap, engineChanges, textFromMarkdown, extractBlockCandidates,
