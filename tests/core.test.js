@@ -1017,3 +1017,20 @@ describe('comparable weeks', () => {
     assert.equal(CORE.comparableTrend(w, {}, wilson), null);
   });
 });
+
+describe('compareAudits (website check before / after)', () => {
+  const cases = require('./fixtures/audit_compare_cases.json');
+  for (const c of cases) {
+    test(c.name, () => assert.deepEqual(CORE.compareAudits(c.before, c.after), c.expected));
+  }
+  test('tolerance is a named constant and can be overridden', () => {
+    assert.equal(CORE.AUDIT_TOLERANCE, 3);
+    const a = { pages: [{ path: '/a', en: 'a', de: 'a', score: 50, missing: [] }], findings: [] };
+    const b = { pages: [{ path: '/a', en: 'a', de: 'a', score: 60, missing: [] }], findings: [] };
+    assert.equal(CORE.compareAudits(a, b).overall.verdict, 'better');
+    assert.equal(CORE.compareAudits(a, b, 10).overall.verdict, 'same');
+  });
+  test('missing audits count as empty', () => {
+    assert.equal(CORE.compareAudits(null, null).overall.after, 0);
+  });
+});

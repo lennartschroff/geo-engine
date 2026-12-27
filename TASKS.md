@@ -538,12 +538,13 @@ every user brings their own API key for anything that costs money, never yours.*
   The export records per week which questions, assistants and models were used; Impact and the
   report then say so next to the chart ("3 key questions changed since week 49") and compare only
   the overlapping questions by default. — *S*
-- [ ] **D12.** Website check before/after (idea 2026-12-15). Save one audit as the baseline; a later
+- [x] **D12.** Website check before/after (idea 2026-12-15). Save one audit as the baseline; a later
   audit shows what got better or worse: overall score, each page, each rule, pages that dropped out,
   new critical findings. Small changes within a tolerance count as noise, not as a change. This is
   the proof that our work moved something. In the app: "Save as baseline" and a comparison view on
   Website; on the developer path `audit_crawl.py --compare baseline.json`. Later, optional: the same
-  comparison as a GitHub Action that comments on a pull request. — *M*
+  comparison as a GitHub Action that comments on a pull request (not built; the baseline is not
+  yet part of `target.json`). — *M*
 - [ ] **D13.** Test research-backed writing rules (idea 2026-12-15). Wu et al., "What Generative
   Search Engines Like and How to Optimize Web Content Cooperatively" (ICLR 2026,
   arXiv:2510.11438) extract per-engine content preferences by comparing cited and uncited documents.

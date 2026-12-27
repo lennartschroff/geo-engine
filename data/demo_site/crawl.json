@@ -238,5 +238,64 @@
    "relative_time": [],
    "text": ""
   }
- ]
+ ],
+ "earlier": {
+  "_comment": "Invented earlier state of the same fictional site: the demo's saved baseline for the website check. scripts/build_demo_audit.py applies these changes to the pages above and scores the result.",
+  "date": "2026-10-13",
+  "crawler_access": {
+   "ClaudeBot": 403
+  },
+  "page_changes": {
+   "https://contoso-ai.example/en/llm-consulting/": {
+    "text": ""
+   },
+   "https://contoso-ai.example/en/retrieval-augmented-generation/": {
+    "schema_types": [
+     "WebPage"
+    ]
+   },
+   "https://contoso-ai.example/en/ai-agents/": {
+    "figures": 0
+   },
+   "https://contoso-ai.example/en/llm-observability/": {
+    "words": 540
+   },
+   "https://contoso-ai.example/en/enterprise-ai-adoption/": {
+    "words": 700
+   },
+   "https://contoso-ai.example/en/ai-governance-readiness/": {
+    "meta_description": ""
+   },
+   "https://contoso-ai.example/en/ai-agent-benchmarks/": {
+    "h1": [
+     "Agent benchmarks"
+    ]
+   }
+  },
+  "removed_pages": [
+   "https://contoso-ai.example/en/rag-cost-calculator/"
+  ],
+  "extra_pages": [
+   {
+    "url": "https://contoso-ai.example/en/old-pricing/",
+    "status": 200,
+    "title": "Pricing | Contoso AI",
+    "title_de": "Preise",
+    "meta_description": "",
+    "schema_types": [
+     "WebPage"
+    ],
+    "published": "",
+    "modified": "",
+    "h1": [],
+    "h2": [],
+    "h2_count": 1,
+    "question_headings": 0,
+    "words": 120,
+    "figures": 2,
+    "relative_time": [],
+    "text": ""
+   }
+  ]
+ }
 }
