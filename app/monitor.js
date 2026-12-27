@@ -1173,8 +1173,122 @@
     return '\ufeff' + [CSV_COLUMNS.join(',')].concat(lines).join('\r\n') + '\r\n';
   }
 
+  // ---------- Visits from AI assistants: a web-analytics export (CSV) ----------
+  // The visitor loads an export from Google Analytics 4 (Reports > Acquisition >
+  // Traffic acquisition, dimension "Session source", optionally "Date") or the same
+  // shape from another tool. Nothing is sent anywhere; only the sums are kept.
+  // The one list of referrer hosts that count as an AI assistant. A source matches
+  // when its host is the entry or a subdomain of it ("utm_source=chatgpt.com" too).
+  const AI_SOURCES = [
+    { id: 'chatgpt', name: 'ChatGPT', hosts: ['chatgpt.com', 'chat.openai.com'] },
+    { id: 'perplexity', name: 'Perplexity', hosts: ['perplexity.ai'] },
+    { id: 'gemini', name: 'Gemini', hosts: ['gemini.google.com', 'bard.google.com'] },
+    { id: 'claude', name: 'Claude', hosts: ['claude.ai'] },
+    { id: 'copilot', name: 'Copilot', hosts: ['copilot.microsoft.com'] },
+  ];
+  // Column names, English and German, compared in lower case.
+  const TRAFFIC_COLS = {
+    source: ['session source', 'session source / medium', 'session manual source', 'first user source', 'source', 'source / medium', 'referrer', 'referrer host', 'page referrer', 'sitzungsquelle', 'sitzungsquelle/-medium', 'sitzungsquelle / medium', 'erstnutzerquelle', 'quelle', 'quelle / medium', 'verweis', 'verweisquelle'],
+    visits: ['sessions', 'session', 'visits', 'visit', 'sitzungen', 'besuche', 'besuche gesamt'],
+    events: ['key events', 'key event', 'conversions', 'conversion', 'schlüsselereignisse', 'schlüsselereignis'],
+    date: ['date', 'day', 'datum', 'tag', 'year week', 'isoyearisoweek', 'jahr und woche', 'iso-jahr und iso-woche'],
+  };
+  function trafficError(code) { const e = new Error(code); e.code = code; return e; }
+  // Splits CSV text into rows; the delimiter (comma, semicolon or tab) is read from
+  // the first header line, quotes may hold delimiters and line breaks.
+  function csvRows(text, delim) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === delim) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    row.push(cell); rows.push(row);
+    return rows;
+  }
+  function trafficNumber(v) {
+    let t = String(v === undefined || v === null ? '' : v).replace(/[\s  ']/g, '').replace(/%$/, '');
+    if (!t) return 0;
+    if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, '');
+    else t = t.replace(',', '.');
+    const n = parseFloat(t);
+    return isFinite(n) ? n : 0;
+  }
+  // "chatgpt.com / referral", "https://www.perplexity.ai/search", "utm_source=chatgpt.com" -> the assistant id or ''.
+  function aiSourceId(value) {
+    let h = String(value || '').toLowerCase().trim().split(/\s+\/\s+/)[0].replace(/^utm_source=/, '').replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').split(/[\/?#:\s]/)[0];
+    if (!h) return '';
+    const hit = AI_SOURCES.find(a => a.hosts.some(d => h === d || h.endsWith('.' + d)));
+    return hit ? hit.id : '';
+  }
+  // A date cell as an ISO week ("2026-W48"), or '' when it is none of the known forms.
+  function trafficWeek(v) {
+    const t = String(v || '').trim();
+    let m = t.match(/^(\d{4})-?W?(\d{2})$/i);
+    if (m && /W/i.test(t) || (m && /^\d{6}$/.test(t) && +m[2] >= 1 && +m[2] <= 53)) return m[1] + '-W' + m[2];
+    let y, mo, d;
+    if ((m = t.match(/^(\d{4})-?(\d{2})-?(\d{2})/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) { mo = +m[1]; d = +m[2]; y = +m[3]; if (mo > 12) { const x = mo; mo = d; d = x; } }
+    else return '';
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    return isNaN(dt) || dt.getUTCMonth() !== mo - 1 ? '' : isoWeek(dt);
+  }
+  // Reads the export and returns numbers only:
+  // { total, events, ai: { visits, events }, by: { chatgpt: { visits, events } }, weeks: [{ week, total, ai, events, by: { id: visits } }] }.
+  // Throws an Error whose .code is 'empty' (no text) or 'columns' (no source or visits column found).
+  function parseTrafficCsv(text) {
+    const raw = String(text || '').replace(/^﻿/, '');
+    const lines = raw.split(/\r\n|\r|\n/).filter(l => l.trim() && l.trim()[0] !== '#');
+    if (!lines.length) throw trafficError('empty');
+    const first = lines[0];
+    const count = ch => first.split(ch).length - 1;
+    const delim = [',', ';', '\t'].reduce((best, ch) => count(ch) > count(best) ? ch : best, ',');
+    const rows = csvRows(lines.join('\n'), delim).filter(r => r.some(c => c.trim()));
+    // The header is the first row that has both a source and a visits column.
+    const find = (head, names) => head.findIndex(h => names.indexOf(h) !== -1);
+    const findPrefix = (head, names) => { const i = find(head, names); return i !== -1 ? i : head.findIndex(h => names.some(n => h.indexOf(n) === 0)); };
+    let at = -1, src = -1, vis = -1, ev = -1, dt = -1;
+    for (let i = 0; i < Math.min(rows.length, 20) && at === -1; i++) {
+      const head = rows[i].map(h => h.trim().toLowerCase());
+      const s = findPrefix(head, TRAFFIC_COLS.source), v = find(head, TRAFFIC_COLS.visits);
+      if (s !== -1 && v !== -1) { at = i; src = s; vis = v; ev = findPrefix(head, TRAFFIC_COLS.events); dt = find(head, TRAFFIC_COLS.date); }
+    }
+    if (at === -1) throw trafficError('columns');
+    const out = { total: 0, events: 0, ai: { visits: 0, events: 0 }, by: {}, weeks: [] };
+    const weeks = {};
+    rows.slice(at + 1).forEach(r => {
+      const label = String(r[src] || '').trim();
+      if (!label || /^(total|gesamt|gesamtsumme|summe|grand total)$/i.test(label)) return;
+      const n = trafficNumber(r[vis]); const e = ev !== -1 ? trafficNumber(r[ev]) : 0;
+      if (!isFinite(n)) return;
+      const id = aiSourceId(label);
+      out.total += n; out.events += e;
+      if (id) {
+        out.ai.visits += n; out.ai.events += e;
+        const b = out.by[id] = out.by[id] || { visits: 0, events: 0 }; b.visits += n; b.events += e;
+      }
+      const w = dt !== -1 ? trafficWeek(r[dt]) : '';
+      if (w) {
+        const x = weeks[w] = weeks[w] || { week: w, total: 0, ai: 0, events: 0, by: {} };
+        x.total += n; if (id) { x.ai += n; x.events += e; x.by[id] = (x.by[id] || 0) + n; }
+      }
+    });
+    if (!out.total) throw trafficError('columns');
+    const r = Math.round;
+    out.total = r(out.total); out.events = r(out.events); out.ai.visits = r(out.ai.visits); out.ai.events = r(out.ai.events);
+    Object.keys(out.by).forEach(k => { out.by[k].visits = r(out.by[k].visits); out.by[k].events = r(out.by[k].events); });
+    out.weeks = Object.keys(weeks).sort().map(k => { const x = weeks[k]; Object.keys(x.by).forEach(i => { x.by[i] = r(x.by[i]); }); x.total = r(x.total); x.ai = r(x.ai); x.events = r(x.events); return x; });
+    out.hasEvents = ev !== -1;
+    return out;
+  }
+
   return {
-    resultsCsv, CSV_COLUMNS, defaultPlan, occasionsFor, cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
+    parseTrafficCsv, aiSourceId, AI_SOURCES, resultsCsv, CSV_COLUMNS, defaultPlan, occasionsFor, cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, replacementQuestion, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,

@@ -744,3 +744,62 @@ describe('resultsCsv: every answer as one line for a spreadsheet', () => {
     assert.equal(csv.charCodeAt(0), 0xfeff);
   });
 });
+
+describe('parseTrafficCsv (web-analytics export)', () => {
+  const ga4 = [
+    '# ----------------------------------------',
+    '# Traffic acquisition: Session source',
+    '# Start date: 20261201',
+    '# End date: 20261214',
+    '# ----------------------------------------',
+    '',
+    'Session source,Date,Sessions,Engaged sessions,Key events',
+    'google,20261201,100,50,5',
+    'chatgpt.com,20261201,10,8,2',
+    'chatgpt.com,20261208,12,8,1',
+    'perplexity.ai,20261209,"1,234",1,0',
+    '(direct),20261209,5,1,0',
+  ].join('\n');
+  test('GA4 sample: comment lines skipped, assistants summed per assistant and per ISO week', () => {
+    const r = M.parseTrafficCsv(ga4);
+    assert.equal(r.total, 1361);
+    assert.deepEqual(r.ai, { visits: 1256, events: 3 });
+    assert.deepEqual(r.by.chatgpt, { visits: 22, events: 3 });
+    assert.deepEqual(r.by.perplexity, { visits: 1234, events: 0 });
+    assert.deepEqual(r.weeks.map(w => [w.week, w.total, w.ai]), [['2026-W49', 110, 10], ['2026-W50', 1251, 1246]]);
+    assert.equal(r.hasEvents, true);
+  });
+  test('German headers, semicolons, no date column', () => {
+    const r = M.parseTrafficCsv('﻿Sitzungsquelle;Sitzungen;Schlüsselereignisse\r\nclaude.ai;7;1\r\nBing;3;0\r\nGesamt;10;1\r\n');
+    assert.equal(r.total, 10);
+    assert.deepEqual(r.ai, { visits: 7, events: 1 });
+    assert.deepEqual(r.weeks, []);
+  });
+  test('other tools: referrer column, visits, German dates, no key events', () => {
+    const r = M.parseTrafficCsv('Referrer,Datum,Visits\nhttps://www.perplexity.ai/search?q=x,03.12.2026,4\nexample.org,03.12.2026,6\n');
+    assert.equal(r.by.perplexity.visits, 4);
+    assert.equal(r.hasEvents, false);
+    assert.equal(r.weeks[0].week, '2026-W49');
+  });
+  test('assistant hosts: subdomains, utm_source, source / medium; look-alikes do not count', () => {
+    const id = M.aiSourceId;
+    assert.equal(id('utm_source=chatgpt.com'), 'chatgpt');
+    assert.equal(id('chatgpt.com / referral'), 'chatgpt');
+    assert.equal(id('chat.openai.com'), 'chatgpt');
+    assert.equal(id('gemini.google.com'), 'gemini');
+    assert.equal(id('bard.google.com'), 'gemini');
+    assert.equal(id('copilot.microsoft.com'), 'copilot');
+    assert.equal(id('www.claude.ai'), 'claude');
+    assert.equal(id('notclaude.ai'), '');
+    assert.equal(id('google'), '');
+  });
+  test('year-week column (GA4 "Year week")', () => {
+    const r = M.parseTrafficCsv('Session source,Year week,Sessions\nclaude.ai,202648,3\n');
+    assert.equal(r.weeks[0].week, '2026-W48');
+  });
+  test('unknown file or empty text: clear error code', () => {
+    assert.throws(() => M.parseTrafficCsv('name,age\nAda,36'), { code: 'columns' });
+    assert.throws(() => M.parseTrafficCsv('# only comments\n'), { code: 'empty' });
+    assert.throws(() => M.parseTrafficCsv(''), { code: 'empty' });
+  });
+});
