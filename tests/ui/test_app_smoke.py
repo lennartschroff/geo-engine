@@ -272,7 +272,7 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         assert "Schmidt Bau" in page.locator(".gap-row").first.inner_text()
         # The monthly report compares with the previous check and lists what was published.
         page.locator(".nav-item").nth(0).click()
-        page.get_by_role("button", name="Report").click()
+        page.get_by_role("button", name="Report", exact=True).click()
         report = page.locator(".rp-page")
         report.get_by_text("Since the previous check").wait_for()
         assert "0 % in week 48, 50 % now" in report.inner_text()  # ranges overlap: not a clear change
@@ -374,7 +374,7 @@ def test_results_zip_with_older_answers_gives_before_after_for_a_published_page(
         page.locator(".nav-item").nth(4).click()  # Sources
         page.locator("#src-monitoring-file").set_input_files(str(path))
         page.get_by_text("Data from 2026-12-01").wait_for()
-        page.get_by_role("button", name="Report").click()
+        page.get_by_role("button", name="Report", exact=True).click()
         report = page.locator(".rp-page")
         report.get_by_text("What was published").wait_for()
         assert "Roof page (published 2026-11-25): before 0 of 1 → after 1 of 1" in report.inner_text()
@@ -959,7 +959,7 @@ def test_report_saves_every_answer_as_csv(browser, base_url):
     page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     try:
         page.goto(base_url)
-        page.get_by_role("button", name="Report").click()
+        page.get_by_role("button", name="Report", exact=True).click()
         with page.expect_download() as dl:
             page.get_by_role("button", name="CSV for Excel or Sheets").click()
         assert dl.value.suggested_filename.endswith(".csv")
