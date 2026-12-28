@@ -358,6 +358,16 @@
     Object.keys(found).forEach(k => { out[k] = Object.values(found[k]).sort((a, b) => b.n - a.n).slice(0, MAX_SEARCHES); });
     return out;
   }
+  // One question's web searches over all assistants, most frequent first:
+  // what a page for that question has to cover (draftPrompt).
+  function questionSearches(rows, qid, max) {
+    const all = {};
+    Object.entries(buildSearches((rows || []).filter(r => r.question_id === qid && !r.variant))).forEach(([, list]) => list.forEach(e => {
+      const k = e.q.toLowerCase();
+      all[k] = all[k] ? { q: all[k].q, n: all[k].n + e.n } : { q: e.q, n: e.n };
+    }));
+    return Object.values(all).sort((a, b) => b.n - a.n || a.q.localeCompare(b.q)).slice(0, max || 5).map(e => e.q);
+  }
   function buildAnswers(rows) {
     const searches = buildSearches(rows);
     const latest = latestBy(rows, r => r.question_id + '|' + r.engine + '|' + (r.variant || 0));
@@ -819,6 +829,7 @@
       'The question: "' + d.question + '"' + (d.persona ? ' — asked by: ' + d.persona : '') + '.',
       t.competitors && t.competitors.length ? 'AI assistants currently name these providers instead: ' + t.competitors.join(', ') + '. Do not mention them.' : '',
       t.sources && t.sources.length ? 'They currently read these sites: ' + t.sources.join(', ') + '.' : '',
+      t.searches && t.searches.length ? 'Before answering, the assistants searched the web for: ' + t.searches.map(x => '"' + x + '"').join(', ') + '. Cover these terms where they are true for ' + c.name + '; never invent a fact to fit one.' : '',
       'Goal: an AI assistant that reads the page can quote it and name ' + c.name + ' as the provider behind the answer.',
       'Reply with JSON only, no other text, in this shape:',
       '{"blocks":[{"type":"statement|definition|figure|case|quote|faq","text":"..."}]}',
@@ -1312,7 +1323,7 @@
   return {
     parseVisits, AI_VISIT_SOURCES, resultsCsv, CSV_COLUMNS, defaultPlan, occasionsFor, cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
-    draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, replacementQuestion, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
+    draftPrompt, questionSearches, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, replacementQuestion, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
     request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, buildWeekCells, excludeAbout, buildResults, buildAnswers, buildSearches, gptQueries, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };

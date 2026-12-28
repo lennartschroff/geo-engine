@@ -2351,7 +2351,7 @@
       try {
         const r = await aiCall(id, Object.assign({}, engineCfg(id), { max_tokens: 3000 }), MONITOR.draftPrompt({
           company: { name: BRAND.short || BRAND.name, website: about.website || BRAND.domain || '', offer: about.offer || '', where: about.where || BRAND.city || '' },
-          question: q.text, persona: q.persona ? personaName(q.persona) : '', lang, today: { competitors: comps, sources: srcs } }), KEYS[id]);
+          question: q.text, persona: q.persona ? personaName(q.persona) : '', lang, today: { competitors: comps, sources: srcs.slice(0, 3), searches: MONITOR.questionSearches(RUN_ROWS, q.id, 5) } }), KEYS[id]);
         blocks = MONITOR.parseDraftBlocks(r.answer_text);
       } catch (e) { err = e; }
       DRAFT_AI.busy = null;
