@@ -9,7 +9,7 @@ name: "Agent: proposals"
 
 on:
   schedule:
-    - cron: "0 5 * * *" # daily 06:00 Berlin (winter); the Monday check's results arrive the same morning
+    - cron: "43 5 * * *" # daily 06:43 Berlin (winter), after the check at 05:11; the Monday check's results arrive the same morning
   workflow_dispatch:
 
 concurrency:

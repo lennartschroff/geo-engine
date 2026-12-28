@@ -13,7 +13,7 @@ name: "Agent: answer page"
 
 on:
   schedule:
-    - cron: "0 9 * * 1" # Mondays 10:00 Berlin (winter), after the 06:00 check
+    - cron: "47 9 * * 1" # Mondays 10:47 Berlin (winter), after the morning check
   workflow_dispatch:
 
 concurrency:

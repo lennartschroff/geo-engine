@@ -36,7 +36,7 @@
 name: Scheduled monitoring
 on:
   schedule:
-    - cron: "0 5 * * *" # daily 05:00 UTC = 06:00 Berlin (07:00 in summer)
+    - cron: "11 4 * * *" # daily 04:11 UTC = 05:11 Berlin (06:11 in summer)
   workflow_dispatch:
     inputs:
       size:
