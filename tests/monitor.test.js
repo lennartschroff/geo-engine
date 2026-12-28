@@ -418,6 +418,23 @@ describe('first draft for a gap', () => {
     assert.match(p, /instead: Next2Sun\. Do not mention them\./);
     assert.match(p, /\[Platzhalter: Anzahl umgesetzter Projekte\]/);
     assert.match(p, /Write everything in German\.$/);
+    assert.doesNotMatch(p, /searched the web/);
+  });
+  test('draft: the assistants\' own searches for the question go into the brief', () => {
+    const p = M.draftPrompt({ company: { name: 'Tailspin', offer: 'Agri-PV' }, question: 'Lohnt sich Agri-PV?', lang: 'de',
+      today: { searches: ['agri-pv kosten', 'agri-pv förderung bayern'] } });
+    assert.match(p, /searched the web for: "agri-pv kosten", "agri-pv förderung bayern"\. Cover these terms where they are true for Tailspin; never invent a fact/);
+  });
+  test('questionSearches: one question, all assistants, variants left out, most frequent first', () => {
+    const rows = [
+      { question_id: 'q1', engine: 'claude', search_queries: ['Agri-PV Kosten', 'agri-pv  kosten', 'agri-pv bayern'] },
+      { question_id: 'q1', engine: 'gemini', search_queries: ['agri-pv bayern', 'AGRI-PV KOSTEN'] },
+      { question_id: 'q1', engine: 'gpt', variant: 1, search_queries: ['nur variante'] },
+      { question_id: 'q2', engine: 'claude', search_queries: ['andere frage'] },
+    ];
+    assert.deepEqual(M.questionSearches(rows, 'q1', 5), ['Agri-PV Kosten', 'agri-pv bayern']);
+    assert.deepEqual(M.questionSearches(rows, 'q1', 1), ['Agri-PV Kosten']);
+    assert.deepEqual(M.questionSearches([], 'q1'), []);
   });
   test('parse: known block types only, short ones dropped, placeholders recognised', () => {
     const t = '```json\n' + JSON.stringify({ blocks: [
