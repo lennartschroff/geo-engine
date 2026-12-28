@@ -15,6 +15,7 @@ import functools
 import http.server
 import json
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,14 @@ def browser():
         b = p.chromium.launch()
         yield b
         b.close()
+
+
+def wait_until(page, expression: str, timeout: int = 30000) -> None:
+    """Like page.wait_for_function, which the app's CSP (no unsafe-eval) breaks as soon as it has to look twice."""
+    deadline = time.monotonic() + timeout / 1000
+    while not page.evaluate(expression):
+        assert time.monotonic() < deadline, f"still not true after {timeout} ms: {expression}"
+        page.wait_for_timeout(50)
 
 
 def open_app(browser, base_url, mode: str, lang: str, viewport: dict, own: dict | None = None):
@@ -172,7 +181,7 @@ def test_website_creates_the_files_for_assistants(browser, base_url):
         text = out.inner_text()
         assert text.startswith("<script type=\"application/ld+json\">") or text.startswith("# ")
         page.locator("#ai-files").get_by_role("button", name="llms.txt").click()
-        page.wait_for_function("document.querySelector('.code-out').innerText.startsWith('# ')")
+        wait_until(page, "document.querySelector('.code-out').innerText.startsWith('# ')")
         assert "> [placeholder: " in page.locator(".code-out").inner_text()
         assert not errors, "\n".join(errors)
     finally:
@@ -187,7 +196,7 @@ def test_write_ticks_blocks_and_counts_them(browser, base_url):
         assert ticked >= 1
         box = page.locator(".wblock input:checked").first.get_attribute("id")
         page.locator(f"[id='{box}']").click()  # by id: after the re-render, :checked would match the next box
-        page.wait_for_function(f"!document.getElementById({json.dumps(box)}).checked")
+        wait_until(page, f"!document.getElementById({json.dumps(box)}).checked")
         assert page.locator(".wblock input:checked").count() == ticked - 1
         assert f"{ticked - 1} ticked" in page.locator(".wcol-h").first.inner_text()
         assert not errors, "\n".join(errors)
@@ -499,7 +508,7 @@ def test_service_worker_registers_and_app_loads_offline(browser, base_url):
     try:
         page.evaluate("navigator.serviceWorker.ready.then(() => true)")
         page.reload()  # now under the worker's control
-        page.wait_for_function("navigator.serviceWorker.controller !== null")
+        wait_until(page, "navigator.serviceWorker.controller !== null")
         ctx.set_offline(True)
         page.reload()
         page.wait_for_selector(".nav-item", state="attached")
@@ -785,7 +794,7 @@ def test_assistant_plan_decides_who_answers_and_goes_into_target_json(browser, b
         page.keyboard.press("Escape")
         page.locator(".nav-item").nth(3).click()
         page.get_by_role("button", name="Check now").click()
-        page.wait_for_function("document.querySelector('.check-done')", timeout=20000)
+        wait_until(page, "document.querySelector('.check-done') !== null", timeout=20000)
         assert "claude" not in asked
         n_questions = page.evaluate("JSON.parse(localStorage.getItem('geo-engine:own:v1')).questions.length")
         assert asked.count("gemini") == n_questions and asked.count("gpt") == n_questions - 1
@@ -823,7 +832,7 @@ def test_a_check_asks_gemini_with_google_search_and_falls_back_for_a_key_without
         page.reload()
         page.locator(".nav-item").nth(3).click()  # Checks
         page.get_by_role("button", name="Check now").click()
-        page.wait_for_function("!document.body.innerText.includes('Check running')", timeout=20000)
+        wait_until(page, "document.querySelector('.check-done') !== null", timeout=20000)
         assert seen[0] is True and seen[1] is False  # tried with search, then asked without
         assert page.evaluate("localStorage.getItem('geo-engine:gemini-search-off')")
         assert not any(seen[2:]), seen  # the rest of the check goes without search right away
@@ -864,7 +873,7 @@ def test_settled_answers_wait_by_themselves(browser, base_url):
         page.locator(".nav-item").nth(3).click()  # Checks
         assert "1 answer stays the same" in page.locator(".check-card").inner_text()
         page.get_by_role("button", name="Check now").click()
-        page.wait_for_function("document.querySelector('.check-done')", timeout=20000)
+        wait_until(page, "document.querySelector('.check-done') !== null", timeout=20000)
         assert asked == ["gemini"]
         assert not errors, "\n".join(errors)
     finally:
