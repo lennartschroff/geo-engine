@@ -46,7 +46,8 @@ jobs:
           if [[ "$head" != claude/* || "$repo" != "$REPO" ]]; then
             echo "Not an agent pull request; nothing to do."; exit 0
           fi
-          said=$(printf '%s' "$BODY" | tr '[:upper:]' '[:lower:]' | tr -d '.!,' | xargs)
+          # No xargs for trimming: it stops at an apostrophe ("the owner's yes").
+          said=$(printf '%s' "$BODY" | tr '[:upper:]' '[:lower:]' | tr -d ".!,\"'" | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')
           case "$said" in
             "merge"|"mergen"|"merge it"|"merge bitte"|"bitte mergen")
               gh pr comment "$PR" --repo "$REPO" --body "Wird übernommen, sobald alle Tests grün sind."

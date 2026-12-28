@@ -38,7 +38,8 @@ jobs:
           BODY: ${{ github.event.comment.body }}
           LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
         run: |
-          said=$(printf '%s' "$BODY" | tr '[:upper:]' '[:lower:]' | tr -d '.!,' | xargs)
+          # No xargs for trimming: it stops at an apostrophe ("the owner's yes").
+          said=$(printf '%s' "$BODY" | tr '[:upper:]' '[:lower:]' | tr -d ".!,\"'" | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')
           # A short yes counts too ("Super passt", "ja, passt", "passt danke"): at most
           # four words, one of them a yes word, no question and no "nicht"/"aber".
           approve=false
