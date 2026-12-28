@@ -1,0 +1,1041 @@
+[
+ {
+  "name": "improved page, rule fixed",
+  "before": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 43,
+     "missing": [
+      "faq",
+      "h1",
+      "case",
+      "qh"
+     ]
+    }
+   ],
+   "findings": []
+  },
+  "after": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 71,
+     "missing": [
+      "faq",
+      "case"
+     ]
+    }
+   ],
+   "findings": []
+  },
+  "expected": {
+   "tolerance": 3,
+   "overall": {
+    "before": 43,
+    "after": 71,
+    "delta": 28,
+    "verdict": "better"
+   },
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "before": 43,
+     "after": 71,
+     "delta": 28,
+     "verdict": "better"
+    }
+   ],
+   "added": [],
+   "removed": [],
+   "rules": [
+    {
+     "rule": "def",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "nums",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "qh",
+     "before": 0,
+     "after": 100,
+     "delta": 100,
+     "verdict": "better"
+    },
+    {
+     "rule": "faq",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "words",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "h1",
+     "before": 0,
+     "after": 100,
+     "delta": 100,
+     "verdict": "better"
+    },
+    {
+     "rule": "case",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    }
+   ],
+   "newCritical": [],
+   "resolvedCritical": []
+  }
+ },
+ {
+  "name": "worse page",
+  "before": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 71,
+     "missing": [
+      "faq",
+      "case"
+     ]
+    }
+   ],
+   "findings": []
+  },
+  "after": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 43,
+     "missing": [
+      "faq",
+      "h1",
+      "case",
+      "qh"
+     ]
+    }
+   ],
+   "findings": []
+  },
+  "expected": {
+   "tolerance": 3,
+   "overall": {
+    "before": 71,
+    "after": 43,
+    "delta": -28,
+    "verdict": "worse"
+   },
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "before": 71,
+     "after": 43,
+     "delta": -28,
+     "verdict": "worse"
+    }
+   ],
+   "added": [],
+   "removed": [],
+   "rules": [
+    {
+     "rule": "def",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "nums",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "qh",
+     "before": 100,
+     "after": 0,
+     "delta": -100,
+     "verdict": "worse"
+    },
+    {
+     "rule": "faq",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "words",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "h1",
+     "before": 100,
+     "after": 0,
+     "delta": -100,
+     "verdict": "worse"
+    },
+    {
+     "rule": "case",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    }
+   ],
+   "newCritical": [],
+   "resolvedCritical": []
+  }
+ },
+ {
+  "name": "within tolerance is no clear change",
+  "before": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 57,
+     "missing": [
+      "faq",
+      "h1",
+      "case"
+     ]
+    }
+   ],
+   "findings": []
+  },
+  "after": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 60,
+     "missing": [
+      "faq",
+      "h1"
+     ]
+    }
+   ],
+   "findings": []
+  },
+  "expected": {
+   "tolerance": 3,
+   "overall": {
+    "before": 57,
+    "after": 60,
+    "delta": 3,
+    "verdict": "same"
+   },
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "before": 57,
+     "after": 60,
+     "delta": 3,
+     "verdict": "same"
+    }
+   ],
+   "added": [],
+   "removed": [],
+   "rules": [
+    {
+     "rule": "def",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "nums",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "qh",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "faq",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "words",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "h1",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "case",
+     "before": 0,
+     "after": 100,
+     "delta": 100,
+     "verdict": "better"
+    }
+   ],
+   "newCritical": [],
+   "resolvedCritical": []
+  }
+ },
+ {
+  "name": "just beyond tolerance",
+  "before": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 57,
+     "missing": [
+      "faq",
+      "h1",
+      "case"
+     ]
+    }
+   ],
+   "findings": []
+  },
+  "after": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 61,
+     "missing": [
+      "faq",
+      "h1"
+     ]
+    }
+   ],
+   "findings": []
+  },
+  "expected": {
+   "tolerance": 3,
+   "overall": {
+    "before": 57,
+    "after": 61,
+    "delta": 4,
+    "verdict": "better"
+   },
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "before": 57,
+     "after": 61,
+     "delta": 4,
+     "verdict": "better"
+    }
+   ],
+   "added": [],
+   "removed": [],
+   "rules": [
+    {
+     "rule": "def",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "nums",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "qh",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "faq",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "words",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "h1",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "case",
+     "before": 0,
+     "after": 100,
+     "delta": 100,
+     "verdict": "better"
+    }
+   ],
+   "newCritical": [],
+   "resolvedCritical": []
+  }
+ },
+ {
+  "name": "new and removed pages",
+  "before": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 57,
+     "missing": [
+      "faq"
+     ]
+    },
+    {
+     "path": "/gone",
+     "en": "gone",
+     "de": "gone",
+     "score": 14,
+     "missing": [
+      "def",
+      "faq"
+     ]
+    }
+   ],
+   "findings": []
+  },
+  "after": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 57,
+     "missing": [
+      "faq"
+     ]
+    },
+    {
+     "path": "/new",
+     "en": "new",
+     "de": "new",
+     "score": 86,
+     "missing": [
+      "faq"
+     ]
+    }
+   ],
+   "findings": []
+  },
+  "expected": {
+   "tolerance": 3,
+   "overall": {
+    "before": 36,
+    "after": 72,
+    "delta": 36,
+    "verdict": "better"
+   },
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "before": 57,
+     "after": 57,
+     "delta": 0,
+     "verdict": "same"
+    }
+   ],
+   "added": [
+    {
+     "path": "/new",
+     "en": "new",
+     "de": "new",
+     "score": 86
+    }
+   ],
+   "removed": [
+    {
+     "path": "/gone",
+     "en": "gone",
+     "de": "gone",
+     "score": 14
+    }
+   ],
+   "rules": [
+    {
+     "rule": "def",
+     "before": 50,
+     "after": 100,
+     "delta": 50,
+     "verdict": "better"
+    },
+    {
+     "rule": "nums",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "qh",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "faq",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "words",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "h1",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "case",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    }
+   ],
+   "newCritical": [],
+   "resolvedCritical": []
+  }
+ },
+ {
+  "name": "new and resolved critical findings",
+  "before": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 57,
+     "missing": [
+      "faq"
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "f-old",
+     "priority": "high",
+     "en": [
+      "f-old title",
+      "d",
+      "t"
+     ],
+     "de": [
+      "f-old Titel",
+      "d",
+      "t"
+     ]
+    },
+    {
+     "id": "f-keep",
+     "priority": "high",
+     "en": [
+      "f-keep title",
+      "d",
+      "t"
+     ],
+     "de": [
+      "f-keep Titel",
+      "d",
+      "t"
+     ]
+    },
+    {
+     "id": "f-mid",
+     "priority": "mid",
+     "en": [
+      "f-mid title",
+      "d",
+      "t"
+     ],
+     "de": [
+      "f-mid Titel",
+      "d",
+      "t"
+     ]
+    }
+   ]
+  },
+  "after": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 57,
+     "missing": [
+      "faq"
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "f-keep",
+     "priority": "high",
+     "en": [
+      "f-keep title",
+      "d",
+      "t"
+     ],
+     "de": [
+      "f-keep Titel",
+      "d",
+      "t"
+     ]
+    },
+    {
+     "id": "f-new",
+     "priority": "high",
+     "en": [
+      "f-new title",
+      "d",
+      "t"
+     ],
+     "de": [
+      "f-new Titel",
+      "d",
+      "t"
+     ]
+    },
+    {
+     "id": "f-mid2",
+     "priority": "high",
+     "en": [
+      "f-mid2 title",
+      "d",
+      "t"
+     ],
+     "de": [
+      "f-mid2 Titel",
+      "d",
+      "t"
+     ]
+    },
+    {
+     "id": "f-low",
+     "priority": "low",
+     "en": [
+      "f-low title",
+      "d",
+      "t"
+     ],
+     "de": [
+      "f-low Titel",
+      "d",
+      "t"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "tolerance": 3,
+   "overall": {
+    "before": 57,
+    "after": 57,
+    "delta": 0,
+    "verdict": "same"
+   },
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "before": 57,
+     "after": 57,
+     "delta": 0,
+     "verdict": "same"
+    }
+   ],
+   "added": [],
+   "removed": [],
+   "rules": [
+    {
+     "rule": "def",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "nums",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "qh",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "faq",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "words",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "h1",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "case",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    }
+   ],
+   "newCritical": [
+    {
+     "id": "f-new",
+     "en": [
+      "f-new title",
+      "d",
+      "t"
+     ],
+     "de": [
+      "f-new Titel",
+      "d",
+      "t"
+     ]
+    },
+    {
+     "id": "f-mid2",
+     "en": [
+      "f-mid2 title",
+      "d",
+      "t"
+     ],
+     "de": [
+      "f-mid2 Titel",
+      "d",
+      "t"
+     ]
+    }
+   ],
+   "resolvedCritical": [
+    {
+     "id": "f-old",
+     "en": [
+      "f-old title",
+      "d",
+      "t"
+     ],
+     "de": [
+      "f-old Titel",
+      "d",
+      "t"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "half rounds up",
+  "before": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 14,
+     "missing": []
+    },
+    {
+     "path": "/b",
+     "en": "b",
+     "de": "b",
+     "score": 15,
+     "missing": []
+    }
+   ],
+   "findings": []
+  },
+  "after": {
+   "pages": [
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "score": 14,
+     "missing": []
+    },
+    {
+     "path": "/b",
+     "en": "b",
+     "de": "b",
+     "score": 14,
+     "missing": []
+    },
+    {
+     "path": "/c",
+     "en": "c",
+     "de": "c",
+     "score": 14,
+     "missing": []
+    }
+   ],
+   "findings": []
+  },
+  "expected": {
+   "tolerance": 3,
+   "overall": {
+    "before": 15,
+    "after": 14,
+    "delta": -1,
+    "verdict": "same"
+   },
+   "pages": [
+    {
+     "path": "/b",
+     "en": "b",
+     "de": "b",
+     "before": 15,
+     "after": 14,
+     "delta": -1,
+     "verdict": "same"
+    },
+    {
+     "path": "/a",
+     "en": "a",
+     "de": "a",
+     "before": 14,
+     "after": 14,
+     "delta": 0,
+     "verdict": "same"
+    }
+   ],
+   "added": [
+    {
+     "path": "/c",
+     "en": "c",
+     "de": "c",
+     "score": 14
+    }
+   ],
+   "removed": [],
+   "rules": [
+    {
+     "rule": "def",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "nums",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "qh",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "faq",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "words",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "h1",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "case",
+     "before": 100,
+     "after": 100,
+     "delta": 0,
+     "verdict": "same"
+    }
+   ],
+   "newCritical": [],
+   "resolvedCritical": []
+  }
+ },
+ {
+  "name": "empty audits",
+  "before": {
+   "pages": [],
+   "findings": []
+  },
+  "after": {
+   "pages": [],
+   "findings": []
+  },
+  "expected": {
+   "tolerance": 3,
+   "overall": {
+    "before": 0,
+    "after": 0,
+    "delta": 0,
+    "verdict": "same"
+   },
+   "pages": [],
+   "added": [],
+   "removed": [],
+   "rules": [
+    {
+     "rule": "def",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "nums",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "qh",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "faq",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "words",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "h1",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    },
+    {
+     "rule": "case",
+     "before": 0,
+     "after": 0,
+     "delta": 0,
+     "verdict": "same"
+    }
+   ],
+   "newCritical": [],
+   "resolvedCritical": []
+  }
+ }
+]

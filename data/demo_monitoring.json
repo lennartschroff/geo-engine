@@ -1,5 +1,5 @@
 {
- "_comment": "Simulated monitoring data for the demo. Result codes per engine (claude gpt gemini): c<n> = cited at position n, m<n> = mentioned at position n, a = absent.",
+ "_comment": "Simulated monitoring data for the demo. Result codes per engine (claude gpt gemini): c<n> = cited at position n, m<n> = mentioned at position n, a = absent. week_cells: invented per-week cells behind the trend; two key questions (q14, q15) join in week 9, so the app shows its 'not comparable' note.",
  "results": {
   "q1": {
    "competitor": "Competitor A",
@@ -76,7 +76,17 @@
      "contoso-ai.example",
      "ai-tools-directory.example"
     ],
-    "named": true
+    "named": true,
+    "searches": [
+     {
+      "q": "beste LLM Beratung Deutschland",
+      "n": 2
+     },
+     {
+      "q": "LLM Beratung Anbieter Vergleich",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gpt",
@@ -89,7 +99,13 @@
      "ai-tools-directory.example",
      "llm-ranking.example"
     ],
-    "named": true
+    "named": true,
+    "searches": [
+     {
+      "q": "LLM consulting companies Germany",
+      "n": 2
+     }
+    ]
    },
    {
     "engine": "gemini",
@@ -101,7 +117,17 @@
     "cited": [
      "llm-ranking.example"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "LLM Beratung Produktivbetrieb",
+      "n": 1
+     },
+     {
+      "q": "Beratung große Sprachmodelle Unternehmen",
+      "n": 1
+     }
+    ]
    }
   ],
   "q2": [
@@ -116,7 +142,13 @@
      "contoso-ai.example",
      "ai-tools-directory.example"
     ],
-    "named": true
+    "named": true,
+    "searches": [
+     {
+      "q": "RAG Pipeline aufbauen Schritt für Schritt",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gpt",
@@ -129,7 +161,17 @@
      "reddit.com",
      "ai-tools-directory.example"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "retrieval augmented generation pipeline architecture",
+      "n": 2
+     },
+     {
+      "q": "RAG chunking embeddings vector database",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gemini",
@@ -141,7 +183,13 @@
     "cited": [
      "reddit.com"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "RAG Pipeline Anleitung",
+      "n": 1
+     }
+    ]
    }
   ],
   "q3": [
@@ -156,7 +204,17 @@
      "llm-ranking.example",
      "ai-tools-directory.example"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "best consultancies production AI agents",
+      "n": 2
+     },
+     {
+      "q": "AI agent consulting case studies",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gpt",
@@ -168,7 +226,13 @@
     "cited": [
      "competitor-c.example"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "production AI agent consultancy",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gemini",
@@ -181,7 +245,13 @@
      "competitor-c.example",
      "llm-ranking.example"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "top AI agent consulting firms 2026",
+      "n": 1
+     }
+    ]
    }
   ],
   "q4": [
@@ -195,7 +265,13 @@
     "cited": [
      "wikipedia.org"
     ],
-    "named": false
+    "named": false,
+    "searches": [
+     {
+      "q": "KI-Agent Definition Unternehmen",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gpt",
@@ -208,7 +284,17 @@
      "wikipedia.org",
      "ai-tools-directory.example"
     ],
-    "named": true
+    "named": true,
+    "searches": [
+     {
+      "q": "was ist ein KI-Agent Unternehmen",
+      "n": 1
+     },
+     {
+      "q": "AI agent enterprise definition",
+      "n": 1
+     }
+    ]
    },
    {
     "engine": "gemini",
@@ -220,7 +306,13 @@
     "cited": [
      "ai-tools-directory.example"
     ],
-    "named": true
+    "named": true,
+    "searches": [
+     {
+      "q": "KI-Agent Unternehmenskontext Beispiele",
+      "n": 1
+     }
+    ]
    }
   ]
  },
@@ -1040,5 +1132,2483 @@
     "110"
    ]
   }
- }
+ },
+ "week_cells": [
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q14": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q15": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q14": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q15": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q14": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q15": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "models": {
+    "claude": [
+     "demo"
+    ],
+    "gpt": [
+     "demo"
+    ],
+    "gemini": [
+     "demo"
+    ]
+   },
+   "cells": {
+    "q1": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q2": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q3": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q4": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q5": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q6": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q7": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      1,
+      1
+     ]
+    },
+    "q8": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q9": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q10": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q11": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q12": {
+     "claude": [
+      0,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q13": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      1,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q14": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    },
+    "q15": {
+     "claude": [
+      1,
+      1
+     ],
+     "gpt": [
+      0,
+      1
+     ],
+     "gemini": [
+      0,
+      1
+     ]
+    }
+   }
+  }
+ ]
 }

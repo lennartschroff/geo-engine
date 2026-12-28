@@ -17,6 +17,8 @@ Also exported (all optional in the schema, so older exports still load):
   so the app can show it with brand/competitor mentions highlighted. Followed
   by the answers of the last checks (marked "older": true, short text), so a
   published page can show before / after; the app shows only the latest one.
+  Latest original answers also carry "searches": the assistant's own web
+  searches for that question, [{"q": text, "n": times}] (issue #64).
 - "competitors": the names used for highlighting and share of voice (D2).
 - "trend_ci": mention rate per ISO week with a 95% Wilson interval (D3);
 - "trend_engines": the same weekly series per assistant (engine id -> list), for the report;
@@ -24,6 +26,10 @@ Also exported (all optional in the schema, so older exports still load):
 - "site_audit": page scores and findings of the newest free website crawl
   (scripts/site_audit.py), with "audit_meta" carrying the real page count;
   without a crawl file both stay as before (0 pages).
+- "week_cells": per ISO week (same order as "trend_ci") which questions were
+  answered by which assistants with which models, as [mentioned, answers] per
+  question and assistant. The app warns when two weeks are not comparable and
+  then compares only the overlap (core.js weekChanges / comparableTrend).
 - "radar": Question Radar candidates, topic momentum and hit rate
   (monitoring/radar.py, TASKS.md Epic H), when there is anything on it.
 
@@ -59,6 +65,8 @@ ENGINE_ORDER = ["claude", "gpt", "gemini"]
 HISTORY_CHECKS = 8
 HISTORY_MAX_ROWS = 1500
 HISTORY_ANSWER_CHARS = 400
+# At most this many distinct search queries per question and assistant.
+MAX_SEARCHES = 12
 
 # Best-effort domain -> "kind" classification for cited_sources; an unlisted
 # domain is "portal". Same list as KNOWN_KINDS in app/monitor.js. [heuristic]
@@ -169,6 +177,33 @@ def build_trend(rows: list[sqlite3.Row]) -> list[dict]:
     return out
 
 
+def _row_get(row, key, default=None):
+    try:
+        return row[key]
+    except (KeyError, IndexError):
+        return default
+
+
+def build_week_cells(rows: list[sqlite3.Row]) -> list[dict]:
+    """Per ISO week (same weeks and order as build_trend) the cells the rate is
+    made of: {question_id: {engine: [mentioned, answers]}} and the models used
+    per assistant. Carried answers (assistant_plan.with_settled) count as cells
+    but name no model. Mirrors buildWeekCells in app/monitor.js."""
+    weeks: dict[str, dict] = {}
+    for row in rows:
+        iso = datetime.datetime.fromisoformat(row["timestamp"]).isocalendar()
+        w = weeks.setdefault(f"{iso.year}-W{iso.week:02d}", {"cells": {}, "models": {}})
+        cell = w["cells"].setdefault(row["question_id"], {}).setdefault(row["engine"], [0, 0])
+        cell[0] += int(row["mentioned"])
+        cell[1] += 1
+        model = _row_get(row, "model")
+        if model and model not in w["models"].setdefault(row["engine"], []):
+            w["models"][row["engine"]].append(model)
+    return [{"week": k, "models": {e: sorted(m) for e, m in sorted(v["models"].items())},
+             "cells": {q: dict(sorted(e.items())) for q, e in sorted(v["cells"].items())}}
+            for k, v in sorted(weeks.items())]
+
+
 def build_trend_engines(rows: list[sqlite3.Row]) -> dict[str, list[dict]]:
     """build_trend per assistant, so a report can compare each one with its
     previous check. Mirrors buildTrendEngines in app/monitor.js."""
@@ -177,8 +212,34 @@ def build_trend_engines(rows: list[sqlite3.Row]) -> dict[str, list[dict]]:
     return {e: build_trend([r for r in rows if r["engine"] == e]) for e in engines}
 
 
+def build_searches(rows: list[sqlite3.Row]) -> dict[tuple[str, str], list[dict]]:
+    """The assistants' own web searches per (question, engine): over all stored
+    rows (every run and wording), deduplicated ignoring case and spacing, with
+    how often each was run, most frequent first. Shown under the answers; they
+    tell what a page has to be written for. Mirrors buildSearches in app/monitor.js."""
+    counts: dict[tuple[str, str], dict[str, list]] = defaultdict(dict)
+    for row in rows:
+        if "search_queries" not in row.keys():
+            continue
+        try:
+            queries = json.loads(row["search_queries"] or "[]")
+        except ValueError:
+            continue
+        for query in queries if isinstance(queries, list) else []:
+            if not isinstance(query, str):
+                continue
+            text = " ".join(query.split())
+            if not text:
+                continue
+            entry = counts[(row["question_id"], row["engine"])].setdefault(text.lower(), [text, 0])
+            entry[1] += 1
+    return {key: [{"q": t, "n": n} for t, n in sorted(found.values(), key=lambda e: -e[1])[:MAX_SEARCHES]]
+            for key, found in counts.items()}
+
+
 def build_answers(rows: list[sqlite3.Row]) -> dict[str, list[dict]]:
     """Latest answer per (question, engine, variant), for the answer viewer."""
+    searches = build_searches(rows)
     latest: dict[tuple[str, str, int], sqlite3.Row] = {}
     for row in rows:
         variant = row["variant"] if "variant" in row.keys() else 0
@@ -196,6 +257,8 @@ def build_answers(rows: list[sqlite3.Row]) -> dict[str, list[dict]]:
             # Same fields as monitor.js buildAnswers: the app rebuilds rows from them.
             "cited": json.loads(row["cited_urls"] or "[]"), "named": bool(row["mentioned"]),
         })
+        if variant == 0 and searches.get((qid, engine)):
+            out[qid][-1]["searches"] = searches[(qid, engine)]
     return dict(out)
 
 
@@ -401,6 +464,7 @@ def main() -> int:
         "trend": [w["rate"] for w in trend],
         "trend_ci": trend,
         "trend_engines": build_trend_engines(for_trend),
+        "week_cells": build_week_cells(for_trend),
         "answers": merge_answers(latest_answers, build_history(rows, latest_answers)),
         "competitors": competitors,
         # Brand, topics and questions the results refer to, so the app can

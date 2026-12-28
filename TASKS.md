@@ -518,7 +518,7 @@ every user brings their own API key for anything that costs money, never yours.*
   summary, sections with the most important pages. Copy and download buttons, explain-on-hover
   on where each file goes. Builders in `app/core.js` with unit tests; UI test in `tests/ui/`;
   texts EN+DE in `app/i18n.js`. — *S–M*
-- [ ] **D9.** Show the assistants' own web searches (idea 2026-12-15). Before answering, an
+- [ ] **D9.** (Shown under Answers since 2026-12-27; left: the writing brief, #102.) Show the assistants' own web searches (idea 2026-12-15). Before answering, an
   assistant runs its own searches; those wordings tell us what a page has to match. `run.py`
   already collects them for Claude, GPT and grounded Gemini and stores them (`runs.search_queries`),
   but `export_monitoring.py` drops them, the app never shows them and the browser check
@@ -533,17 +533,18 @@ every user brings their own API key for anything that costs money, never yours.*
   (Gemini Flash-Lite first), only for answers with a mention. Measure first: hand-label about 30
   answers, compare, and show the cost estimate before switching it on. Show on Questions and in
   the report; mirror in `app/monitor.js`. — *M*
-- [ ] **D11.** Warn when two weeks aren't comparable (idea 2026-12-15). A trend misleads when the
+- [x] **D11.** Warn when two weeks aren't comparable (idea 2026-12-15). A trend misleads when the
   key questions changed in between, an assistant failed or was switched off, or the model changed.
   The export records per week which questions, assistants and models were used; Impact and the
   report then say so next to the chart ("3 key questions changed since week 49") and compare only
   the overlapping questions by default. — *S*
-- [ ] **D12.** Website check before/after (idea 2026-12-15). Save one audit as the baseline; a later
+- [x] **D12.** Website check before/after (idea 2026-12-15). Save one audit as the baseline; a later
   audit shows what got better or worse: overall score, each page, each rule, pages that dropped out,
   new critical findings. Small changes within a tolerance count as noise, not as a change. This is
   the proof that our work moved something. In the app: "Save as baseline" and a comparison view on
   Website; on the developer path `audit_crawl.py --compare baseline.json`. Later, optional: the same
-  comparison as a GitHub Action that comments on a pull request. — *M*
+  comparison as a GitHub Action that comments on a pull request (not built; the baseline is not
+  yet part of `target.json`). — *M*
 - [ ] **D13.** Test research-backed writing rules (idea 2026-12-15). Wu et al., "What Generative
   Search Engines Like and How to Optimize Web Content Cooperatively" (ICLR 2026,
   arXiv:2510.11438) extract per-engine content preferences by comparing cited and uncited documents.

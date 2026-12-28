@@ -38,6 +38,7 @@
       trend: Array.isArray(parsed.trend) && parsed.trend.length ? parsed.trend : (prev ? prev.trend : []),
       trend_ci: Array.isArray(parsed.trend_ci) ? parsed.trend_ci : [],
       trend_engines: parsed.trend_engines && typeof parsed.trend_engines === 'object' ? parsed.trend_engines : {},
+      week_cells: Array.isArray(parsed.week_cells) ? parsed.week_cells : [],
       answers: parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {},
       competitors: Array.isArray(parsed.competitors) ? parsed.competitors : [],
       // Question Radar (monitoring/radar.py); absent when nothing is on the radar yet.
@@ -877,7 +878,7 @@
       const counted = MONITOR.excludeAbout(out.runs, aboutIdsOf(all));
       const forTrend = MONITOR.withSettled(counted, all.brand && all.brand.domain);
       const t = MONITOR.buildTrend(forTrend);
-      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, trend_engines: MONITOR.buildTrendEngines(forTrend), cited_sources: MONITOR.buildCitedSources(counted, (all.brand && all.brand.domain) || '') });
+      Object.assign(demo, { trend: t.map(w => w.rate), trend_ci: t, trend_engines: MONITOR.buildTrendEngines(forTrend), week_cells: MONITOR.buildWeekCells(forTrend), cited_sources: MONITOR.buildCitedSources(counted, (all.brand && all.brand.domain) || '') });
     }
     return out;
   }
@@ -975,12 +976,12 @@
     // ---------- State ----------
     const saved = load();
     const state = Object.assign({
-      lang: 'en', tab: 'overview', scope: 'key', onlyGaps: false, srcFilter: 'all',
+      lang: 'en', tab: 'overview', scope: 'key', cmpAll: false, onlyGaps: false, srcFilter: 'all',
       libCat: 'all', libType: 'all', allBlocks: false, selectedQ: DEFAULT_Q,
       newQ: '', newOcc: '', newCat: DEFAULT_CAT, formMsg: '', copied: null,
       newBlockType: 'statement', newBlockText: '', newBlockCats: [], blockMsg: '', monitoringMsg: '', pagesMsg: '',
       importText: '', importSource: '', importCands: [], importMsg: '', polished: {}, polishedFrom: {}, factConfirm: {}, polishEdit: {}, rewrites: {}, rewriteOpen: null, aiFile: null, claims: {}, noteOpen: null, products: null,
-      active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, radarHidden: {}, radarTracked: {},
+      active: {}, custom: [], customBlocks: [], drafts: {}, auditDone: {}, baseline: null, radarHidden: {}, radarTracked: {},
       radarFilter: 'all', radarShowHidden: false, proof: null, proofStart: '',
       // Redesign: overlays, filters, sorting. Not persisted.
       drawerQ: null, palette: false, palQuery: '', palSel: 0, help: false, navOpen: false, qSel: -1, setup: false, setupOpen: null, resetAsk: false, report: false, reportEdit: false, deck: false, deckAt: 0, logoMsg: '', editBlock: null, pubFor: null,
@@ -998,6 +999,7 @@
         return {
           lang: lang === 'de' || lang === 'en' ? lang : browserLang(), active: v.active || {}, custom: Array.isArray(v.custom) ? v.custom : [],
           customBlocks: Array.isArray(v.customBlocks) ? v.customBlocks : [], drafts: v.drafts || {}, auditDone: v.auditDone || {},
+          baseline: v.baseline && Array.isArray(v.baseline.pages) ? v.baseline : null,
           // Unreviewed suggestions survive a reload, so review work isn't lost.
           importCands: Array.isArray(v.importCands) ? v.importCands : [], importSource: typeof v.importSource === 'string' ? v.importSource : '',
           polished: v.polished && typeof v.polished === 'object' ? v.polished : {}, polishedFrom: v.polishedFrom && typeof v.polishedFrom === 'object' ? v.polishedFrom : {}, factConfirm: v.factConfirm && typeof v.factConfirm === 'object' ? v.factConfirm : {},
@@ -1011,7 +1013,7 @@
     function persist() {
       try {
         window.localStorage.setItem('geo-engine:lang', state.lang);
-        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, importCands: state.importCands, importSource: state.importSource, polished: state.polished, polishedFrom: state.polishedFrom, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites, claims: state.claims, proof: state.proof }));
+        window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang: state.lang, active: state.active, custom: state.custom, customBlocks: state.customBlocks, drafts: state.drafts, auditDone: state.auditDone, baseline: state.baseline, importCands: state.importCands, importSource: state.importSource, polished: state.polished, polishedFrom: state.polishedFrom, factConfirm: state.factConfirm, radarHidden: state.radarHidden, radarTracked: state.radarTracked, rewrites: state.rewrites, claims: state.claims, proof: state.proof }));
       } catch (e) { /* storage unavailable – state stays in memory */ }
     }
     // fx names the one element that should play its entrance animation on
@@ -1155,7 +1157,19 @@
     // key-question figure (TASKS.md D3).
     function trendData(ctx) {
       const l = L();
-      const CI = Array.isArray(D.demo.trend_ci) && D.demo.trend_ci.length ? D.demo.trend_ci : null;
+      let CI = Array.isArray(D.demo.trend_ci) && D.demo.trend_ci.length ? D.demo.trend_ci : null;
+      // Weeks whose questions, assistants or models differ: say so, and by default compare only the overlap.
+      const WC = D.demo.week_cells;
+      let cmp = null;
+      if (Array.isArray(WC) && WC.length > 1 && WC.length === (CI ? CI.length : (D.demo.trend || []).length)) {
+        const opts = { questions: QUESTIONS, occasions: OCCASIONS };
+        const last = CORE.latestChange(CORE.weekChanges(WC, opts));
+        if (last) {
+          const comp = CORE.comparableTrend(WC, opts, MONITOR.wilson);
+          cmp = { last, week: Number(String(last.week || '').split('W').pop()) || last.index + 1, comp, applied: !!comp && !state.cmpAll };
+          if (cmp.applied) CI = comp.series.map((w, i) => Object.assign({}, w, { week: w.week || 'W' + (i + 1) }));
+        }
+      }
       const values = CI ? CI.map(w => w.rate) : D.demo.trend.length ? D.demo.trend.slice(0, -1).concat([ctx.nowPct]) : [ctx.nowPct];
       // "2026-W52" reads "KW52" in German, "W52" in English.
       const labels = values.map((_, i) => CI ? l.ui.week(Number(String(CI[i].week).split('W').pop()) || i + 1) : l.ui.week(i + 1));
@@ -1167,7 +1181,15 @@
         const piece = (D.demo.pieces || []).find(p => weekOf(p) === i + 1);
         return l.ui.trendTip(labels[i], v, CI ? CI[i].lo : null, CI ? CI[i].hi : null) + (piece ? '\n' + piece.mark + ': ' + piece[state.lang] : '');
       });
-      return { CI, values, labels, markers, tips };
+      return { CI, values, labels, markers, tips, cmp };
+    }
+    // Next to a chart: weeks that are not comparable, and the switch between the overlap and everything.
+    function cmpNote(T) {
+      if (!T.cmp) return '';
+      const c = L().ui.cmp, m = T.cmp;
+      return '<div class="cmp-note" data-cmp="note" role="note"><span>' + esc(c.note(m.week, m.last)) + ' ' +
+        esc(!m.comp ? c.none : m.applied ? c.only(m.comp.questions.length, m.comp.engines.length) : c.all) + '</span>' +
+        (m.comp ? '<button class="link" data-cmp="switch" ' + click(() => set({ cmpAll: !state.cmpAll })) + '>' + esc(m.applied ? c.showAll : c.showOverlap) + '</button>' : '') + '</div>';
     }
     // Date of the newest stored answer, else the audit date.
     function dataDate() {
@@ -1232,7 +1254,7 @@
 
       const trend = '<div class="panel"><div class="panel-h"><div><h2 data-x="trend">' + esc(l.ui.trendTitle) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div>' +
         '<button class="link" ' + click(() => set({ tab: 'impact' })) + '>' + esc(l.tabs.impact) + ic('arrow', 14) + '</button></div>' +
-        '<div class="panel-b">' + (first ? '<p class="trend-first"><span class="n">' + ctx.nowPct + '%</span><span class="muted">' + esc(l.ui.trendFirst) + '</span></p>' : CH.lineChart({ values: vals, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(vals[0], ctx.nowPct) }, { w: 660, h: 260 })) +
+        '<div class="panel-b">' + cmpNote(T) + (first ? '<p class="trend-first"><span class="n">' + ctx.nowPct + '%</span><span class="muted">' + esc(l.ui.trendFirst) + '</span></p>' : CH.lineChart({ values: vals, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(vals[0], ctx.nowPct) }, { w: 660, h: 260 })) +
         (Object.keys(T.markers).length ? '<div class="legend" style="margin-top:6px"><span>' + esc(l.ui.trendMarkers) + '</span></div>' : '') + '</div></div>';
 
       const engines = '<div class="panel"><div class="panel-h"><div><h2 data-x="engines">' + esc(l.ui.enginesTitle) + '</h2><span class="sub">' + esc(l.ui.enginesSub) + '</span></div></div>' +
@@ -1272,7 +1294,7 @@
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.overview) + ' · ' + esc(BRAND.short) + '</h1><p>' + esc(l.ui.overviewSub) + '</p></div>' +
         '<div class="actions">' + (INS ? '<button class="btn plain" ' + click(() => set({ report: true })) + '>' + ic('download', 15) + esc(l.ui.report.open) + '</button>' : '') +
         '<button class="btn" ' + click(() => set({ tab: 'write' })) + '>' + ic('write', 15) + esc(l.ui.actWrite) + '</button></div></div>' +
-        banner + nba + standsOut() + kpis +
+        banner + nba + standsOut() + kpis + visitsOverview() +
         '<div class="grid g-main">' + trend + engines + '</div>' +
         '<details class="more"><summary><span><b>' + esc(l.ui.moreTitle) + '</b><span class="s13 muted">' + esc(l.ui.moreSub) + '</span></span>' + ic('down', 16) + '</summary>' +
         productTable() + insights() + topics + heat + '</details></section>';
@@ -1333,7 +1355,7 @@
         (logo ? '<img class="rp-logo" src="' + esc(logo) + '" alt="' + esc(R.logoAlt(b)) + '">' : '') + '</header>' +
         '<section><div class="rp-stats">' + stat(pct(named, total) + ' %', R.sVis(named, total)) + (INS.site.cited ? stat(String(INS.site.cited), R.sSite(BRAND.domain, INS.site.named)) : '') +
         (FULL_ANSWERS && INS.counts.competitors[0] && INS.counts.competitors[0].answers ? stat(INS.counts.competitors[0].name, R.sComp(INS.counts.competitors[0].answers)) : '') + '</div></section>' +
-        reportProgress(R, b) +
+        reportProgress(R, b) + reportVisits() +
         (shown.length ? '<section><h2>' + esc(R.hFind) + '</h2><ol>' + shown.map(f => '<li>' + esc(findText(f)) + '</li>').join('') + '</ol></section>' : '') +
         reportNext(R, b) +
         (P.length ? '<section><h2>' + esc(R.hPersona) + '</h2><table><thead><tr><th>' + esc(R.colGroup) + '</th><th>' + esc(R.colNamed) + '</th></tr></thead><tbody>' +
@@ -1485,6 +1507,7 @@
         const p = T.CI[T.CI.length - 2], n = T.CI[T.CI.length - 1];
         since = R.since(p.week.slice(-2).replace(/^0/, ''), p.rate, n.rate, !CORE.intervalsOverlap(p, n));
       } else if (mode === 'own') since = R.sinceFirst;
+      if (T.cmp) since += (since ? ' ' : '') + l.ui.cmp.report(T.cmp.week);
       const chg = CORE.engineChanges(D.demo.trend_engines, ENGINES.map(e => e.id));
       const wk = x => x.week.slice(-2).replace(/^0/, '');
       const engTable = chg.length ? '<section><h2>' + esc(R.hEngines) + '</h2><table><thead><tr><th>' + esc(R.colAssistant) + '</th><th>' + esc(R.colPrev(wk(chg[0].prev))) +
@@ -1639,6 +1662,13 @@
     // ---------- Answer viewer (TASKS.md D1) ----------
     // Shown in the question drawer: each stored answer with brand and
     // competitor names highlighted.
+    // The assistant's own web searches before it answered: what a page has to be written for.
+    function searchList(list) {
+      if (!Array.isArray(list) || !list.length) return '';
+      const l = L();
+      return '<div class="searches"><span class="small muted">' + esc(l.ui.searchesTitle) + '</span><ul>' +
+        list.map(x => '<li>' + esc(x.q) + (x.n > 1 ? ' <span class="muted">×' + x.n + '</span>' : '') + '</li>').join('') + '</ul></div>';
+    }
     function answerItems(ans) {
       const l = L();
       const engineIdx = id => ENGINES.findIndex(e => e.id === id);
@@ -1651,7 +1681,7 @@
           '<span>· ' + esc(a.model === 'demo' ? l.answerDemo : a.model + ' · ' + a.date) + '</span></div>' +
           (a.variant > 0 && a.prompt ? '<div class="small" style="color:var(--fg2);margin-top:4px">' + esc(l.answerVariant) + ': ' + esc(a.prompt) + '</div>' : '') +
           (siteUnnamed ? '<div class="small" style="color:var(--amber);margin-top:4px">' + esc(l.ui.answerSiteUnnamed(BRAND.domain, BRAND.short)) + '</div>' : '') +
-          '<p>' + CORE.highlightMentions(a.text, BRAND_NAMES, COMPETITORS) + '</p></div>';
+          '<p>' + CORE.highlightMentions(a.text, BRAND_NAMES, COMPETITORS) + '</p>' + searchList(a.searches) + '</div>';
       }).join('') + '</div>';
     }
 
@@ -1914,6 +1944,7 @@
           ['high', 'mid', 'low'].map(pr => { const n = A.filter(a => a.priority === pr && !state.auditDone[a.id]).length; return n ? '<span style="display:flex;align-items:center;gap:8px"><span class="badge" style="background:' + prioCol[pr][0] + ';color:' + prioCol[pr][1] + '">' + esc(l.prio[pr]) + '</span><span class="num">' + n + '</span></span>' : ''; }).join('') +
           '</div></div></div>' : '') + '</div>' : '';
       const W = l.ui.site;
+      const compare = P.length ? auditComparePanel() : '';
       const sub = mode !== 'own' ? l.webSub(meta.date, meta.pages, meta.posts) : meta.source === 'ai' ? W.sub(meta.date, meta.pages, engineName(meta.engine)) : meta.date ? l.webSub(meta.date, meta.pages, meta.posts) : W.subNone;
       const devLoad = IS_LOCAL ? '<details class="site-dev"><summary class="s13 muted">' + esc(W.dev) + '</summary>' + ownHint('python scripts/audit_crawl.py --base https://yoursite.com\npython scripts/audit_findings.py\npython scripts/score_pages.py', l.webHint) + loadPageScoresCard('web-audit-file') + '</details>' : '';
       const emptyOwn = '<div class="empty">' + esc(W.empty) + '</div>';
@@ -1923,12 +1954,53 @@
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.webTitle) + '</h1><p>' + esc(sub) + '</p></div></div>' +
         (mode === 'own' ? siteCard() : '') +
         '<div class="kpis">' + stat(Math.max(meta.pages + meta.posts, P.length), meta.source === 'ai' ? l.ui.site.statPages : l.webStatPages) + stat(A.filter(a => a.priority === 'high' && !state.auditDone[a.id]).length, l.webStatHigh, 'var(--warn)') + stat(avg, l.webStatAvg) + stat(doneN + '/' + A.length, l.webStatDone) + '</div>' +
-        panels +
+        panels + compare +
         '<div class="panel"><div class="panel-h"><h2 data-x="webActions">' + esc(l.webActions) + '</h2></div>' + (rows ? '<div>' + rows + '</div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
         '<div class="panel"><div class="panel-h"><div><h2 data-x="webPages">' + esc(l.webPages) + '</h2><span class="sub">' + esc(l.webPagesSub) + '</span></div></div>' +
         (pages ? '<div class="scroll"><div style="min-width:760px">' + pages + '</div></div>' : '<div class="panel-b">' + (mode === 'own' ? emptyOwn : '<div class="empty">' + esc(l.noRows) + '</div>') + '</div>') + '</div>' +
         aiFilesPanel() +
         '<span class="small muted">' + esc(mode === 'own' ? (meta.source === 'ai' ? W.note : '') : l.webNote) + '</span>' + (mode === 'own' ? devLoad : '') + '</section>';
+    }
+
+    // ---------- Website check: baseline and before / after ----------
+    // The baseline is a saved copy of the page scores and findings (browser
+    // storage only). The demo ships an invented one (data/audit_baseline.json).
+    // The comparison itself is CORE.compareAudits (mirrored in scripts/audit_compare.py).
+    const activeBaseline = () => state.baseline || (mode !== 'own' && D.audit_baseline) || null;
+    function saveBaseline() {
+      const slim = p => ({ path: p.path, en: p.en, de: p.de, score: p.score, missing: p.missing || [] });
+      const find = f => ({ id: f.id, priority: f.priority, en: f.en, de: f.de });
+      set({ baseline: { date: new Date().toISOString().slice(0, 10), pages: D.pages.map(slim), findings: D.audit.map(find) } });
+      toast(L().ui.site.cmp.toastSaved);
+    }
+    function auditComparePanel() {
+      const C = L().ui.site.cmp; const lang = state.lang;
+      const base = activeBaseline();
+      if (!base) {
+        return '<div class="panel" id="audit-compare"><div class="panel-h"><div><h2>' + esc(C.title) + '</h2><span class="sub">' + esc(C.none) + '</span></div>' +
+          '<button class="btn sm" id="baseline-save" ' + click(saveBaseline) + '>' + esc(C.save) + '</button></div></div>';
+      }
+      const r = CORE.compareAudits(base, { pages: D.pages, findings: D.audit });
+      const col = { better: 'var(--st-cited)', worse: 'var(--warn)', same: 'var(--muted)' };
+      const arrow = { better: '▲', worse: '▼', same: '●' };
+      const verdict = v => '<span style="color:' + col[v] + ';font-weight:550" class="s13">' + arrow[v] + ' ' + esc(C.verdict[v]) + '</span>';
+      const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+      const row = (label, b, a, delta, v, unit) => '<div class="row" style="display:flex;gap:12px;align-items:center;justify-content:space-between"><span style="min-width:0;overflow-wrap:anywhere">' + esc(label) + '</span>' +
+        '<span style="display:flex;gap:12px;align-items:center;white-space:nowrap"><span class="mono s13">' + b + (unit || '') + ' → ' + a + (unit || '') + ' (' + signed(delta) + ')</span>' + verdict(v) + '</span></div>';
+      const changed = r.pages.filter(p => p.verdict !== 'same');
+      const quiet = r.pages.length - changed.length;
+      const list = (title, items) => items.length ? '<div class="panel-b" style="display:flex;flex-direction:column;gap:6px"><span class="s13" style="font-weight:600">' + esc(title) + '</span>' + items.join('') + '</div>' : '';
+      const crit = fs => fs.map(f => '<div class="s13">' + esc(f[lang][0]) + '</div>');
+      return '<div class="panel" id="audit-compare"><div class="panel-h"><div><h2>' + esc(C.title) + '</h2><span class="sub">' + esc(C.sub(base.date || '', r.tolerance)) + '</span></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm plain" id="baseline-save" ' + click(saveBaseline) + '>' + esc(C.saveNew) + '</button>' +
+        (state.baseline ? '<button class="btn sm plain" id="baseline-remove" ' + click(() => set({ baseline: null })) + '>' + esc(C.remove) + '</button>' : '') + '</div></div>' +
+        '<div class="panel-b" style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap" id="audit-compare-overall"><span class="s13 muted">' + esc(C.overall) + '</span><span class="num" style="font-size:24px">' + r.overall.before + ' → ' + r.overall.after + '</span>' + verdict(r.overall.verdict) + '<span class="s13 muted">' + signed(r.overall.delta) + '</span></div>' +
+        (changed.length ? list(C.pages, changed.map(p => row(p[lang], p.before, p.after, p.delta, p.verdict))) : '') +
+        (quiet ? '<div class="panel-b"><span class="s13 muted">' + esc(C.quiet(quiet)) + '</span></div>' : '') +
+        list(C.added, r.added.map(p => '<div class="s13">' + esc(p[lang]) + ' · <span class="mono">' + p.score + '</span></div>')) +
+        list(C.removed, r.removed.map(p => '<div class="s13">' + esc(p[lang]) + ' · <span class="mono">' + p.score + '</span></div>')) +
+        list(C.rules, r.rules.map(x => row(C.rule[x.rule], x.before, x.after, x.delta, x.verdict, '%'))) +
+        list(C.newCritical, crit(r.newCritical)) + list(C.resolvedCritical, crit(r.resolvedCritical)) + '</div>';
     }
 
     function loadPageScoresCard(inputId) {
@@ -2044,7 +2116,7 @@
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatDelta) + '</div><div class="mid"><span class="n ' + (totalDelta >= 0 ? '' : 'warn') + '">' + esc(l.pp(totalDelta)) + '</span></div></div>' +
         '<div class="kpi-tile"><div class="top">' + esc(l.impStatCount) + '</div><div class="mid"><span class="n">' + pieces.length + '</span><span style="display:flex;gap:4px">' + pieces.map(p => '<span class="mark">' + p.mark + '</span>').join('') + '</span></div></div></div>' +
         '<div class="panel"><div class="panel-h"><div><h2 data-x="impChart">' + esc(l.impChart) + '</h2><span class="sub">' + esc(l.ui.trendSub) + '</span></div></div><div class="panel-b">' +
-        (noise ? '<p class="s13 muted" style="margin:0 0 8px">' + esc(l.impNoise) + '</p>' : '') +
+        cmpNote(T) + (noise ? '<p class="s13 muted" style="margin:0 0 8px">' + esc(l.impNoise) + '</p>' : '') +
         CH.lineChart({ values: trend, labels: T.labels, ci: T.CI ? T.CI.map(c => ({ lo: c.lo, hi: c.hi })) : null, markers: T.markers, tips: T.tips, alt: T.CI ? l.impCiAlt(T.CI) : l.impAlt(trend[0], ctx.nowPct) }, { w: 1080, h: 300 }) +
         (Object.keys(T.markers).length ? '<div class="legend" style="margin-top:6px"><span>' + esc(l.ui.trendMarkers) + '</span></div>' : '') + '</div></div>' +
         '<div class="panel"><div class="panel-h"><h2 data-x="impPieces">' + esc(l.impPieces) + '</h2></div><div class="scroll"><div style="min-width:760px">' +
@@ -3149,6 +3221,49 @@
         '<div><button class="btn plain" ' + click(() => set({ tab: 'questions' })) + '>' + esc(R.demoSee) + ic('arrow', 14) + '</button></div></div></div>';
     }
 
+    // ---------- Visits from AI assistants, from the visitor's own analytics export (MONITOR.parseVisits) ----------
+    // Only the numbers are kept, in the own company data (so in the backup); the file goes nowhere.
+    async function loadVisits(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !own) return;
+      const V = L().ui.visits; let r;
+      try { r = MONITOR.parseVisits(new TextDecoder().decode(await file.arrayBuffer())); } catch (err) { r = { error: 'columns' }; }
+      if (r.error) { state.visitsMsg = r.error; render(); return; }
+      own.visits = Object.assign({ loaded: new Date().toISOString().slice(0, 10) }, r);
+      state.visitsMsg = null;
+      saveOwn(own); render(); toast(V.saved);
+    }
+    function visitsLine(v) {
+      const V = L().ui.visits; const p = v.total ? Math.round(1000 * v.ai / v.total) / 10 : 0;
+      return V.line(v.ai, v.total, p.toLocaleString(state.lang === 'de' ? 'de-DE' : 'en-GB')) + (v.keyEvents === null ? '' : ', ' + V.events(v.keyEvents));
+    }
+    const visitsBy = v => v.assistants.map(a => a.name + ' ' + a.visits).join(' · ');
+    function visitsPanel() {
+      const V = L().ui.visits; const v = own.visits;
+      return '<div class="panel visits-panel"><div class="panel-h"><div><h2>' + esc(V.title) + '</h2><span class="sub">' + esc(V.sub) + '</span></div></div><div class="panel-b" style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">' +
+        (v ? '<span class="s14"><b>' + esc(visitsLine(v)) + '</b></span>' + (v.ai ? '<span class="s13 muted">' + esc(visitsBy(v)) + '</span>' : '') + '<span class="small muted">' + esc(V.loaded(v.loaded)) + '</span>' : '<span class="s13 muted">' + esc(V.how) + '</span>') +
+        (state.visitsMsg ? '<span class="s13 warn" role="alert">' + esc(V.errors[state.visitsMsg]) + '</span>' : '') +
+        '<span style="display:flex;gap:8px;flex-wrap:wrap"><label for="visits-file" class="btn sm plain" style="cursor:pointer">' + ic('upload', 14) + esc(v ? V.again : V.load) + '</label><input id="visits-file" type="file" accept=".csv,text/csv" class="sr" ' + attr('change', loadVisits) + '>' +
+        (v ? '<button class="btn sm plain" ' + click(() => { delete own.visits; saveOwn(own); render(); }) + '>' + esc(V.remove) + '</button>' : '') + '</span></div></div>';
+    }
+    // Overview: one line, only once a file was loaded.
+    function visitsOverview() {
+      const v = mode === 'own' && own && own.visits; if (!v) return '';
+      const V = L().ui.visits;
+      return '<div class="callout visits-line"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">' + esc(visitsLine(v)) + '</span><span class="s13 muted">' + esc((v.ai ? visitsBy(v) + '. ' : '') + V.notProof) + '</span></div></div>';
+    }
+    // Report: per assistant, and per week next to the visibility of the same week.
+    function reportVisits() {
+      const v = mode === 'own' && own && own.visits; if (!v) return '';
+      const V = L().ui.visits; const rate = {}; (D.demo.trend_ci || []).forEach(w => { rate[w.week] = w.rate; });
+      const td = x => '<td>' + esc(x === null || x === undefined ? '–' : String(x)) + '</td>';
+      const table = (head, rows) => '<table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(td).join('') + '</tr>').join('') + '</tbody></table>';
+      return '<section class="rp-visits"><h2>' + esc(V.title) + '</h2><p>' + esc(visitsLine(v)) + '.</p>' +
+        (v.assistants.length ? table([V.colAssistant, V.colVisits].concat(v.keyEvents === null ? [] : [V.colEvents]), v.assistants.map(a => [a.name, a.visits].concat(v.keyEvents === null ? [] : [a.keyEvents]))) : '') +
+        (v.weeks.length > 1 ? table([V.colWeek, V.colVisits, V.colVis], v.weeks.slice(-12).map(w => [w.week, w.ai, rate[w.week] === undefined ? null : rate[w.week] + ' %'])) : '') +
+        '<p class="rp-small">' + esc(V.basis(v.loaded) + ' ' + V.notProof) + '</p></section>';
+    }
+
     function viewRuns() {
       const l = L(); const R = l.ui.runs;
       if (mode !== 'own') {
@@ -3163,7 +3278,7 @@
         '<button class="icon" aria-label="' + esc(l.ui.answers + ': ' + q.text) + '" data-tt="' + esc(l.ui.answers) + '" ' + click(() => openQuestion(q.id)) + '>' + ic('chevron', 14) + '</button></div>'; };
       const off = allQ().filter(q => !isActive(q));
       return '<section><div class="page-head"><div class="head"><h1>' + esc(l.tabs.runs) + '</h1><p>' + esc(R.sub) + '</p></div></div>' +
-        '<div class="panel">' + checkCard() + '</div>' +
+        '<div class="panel">' + checkCard() + '</div>' + visitsPanel() +
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.assistants) + '</h2><span class="sub">' + esc(R.assistantsSub) + '</span></div></div>' + connectPanel() + '</div>' +
         '<div class="panel"><div class="panel-h"><div><h2>' + esc(R.listTitle(list.length)) + '</h2><span class="sub">' + esc(R.listSub) + '</span></div></div>' +
         '<div>' + list.map(row).join('') + off.map(row).join('') + '</div>' +

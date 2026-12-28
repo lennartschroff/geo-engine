@@ -272,7 +272,7 @@ def test_own_brand_loads_the_github_results_zip(browser, base_url, tmp_path):
         assert "Schmidt Bau" in page.locator(".gap-row").first.inner_text()
         # The monthly report compares with the previous check and lists what was published.
         page.locator(".nav-item").nth(0).click()
-        page.get_by_role("button", name="Report").click()
+        page.get_by_role("button", name="Report", exact=True).click()
         report = page.locator(".rp-page")
         report.get_by_text("Since the previous check").wait_for()
         assert "0 % in week 48, 50 % now" in report.inner_text()  # ranges overlap: not a clear change
@@ -374,7 +374,7 @@ def test_results_zip_with_older_answers_gives_before_after_for_a_published_page(
         page.locator(".nav-item").nth(4).click()  # Sources
         page.locator("#src-monitoring-file").set_input_files(str(path))
         page.get_by_text("Data from 2026-12-01").wait_for()
-        page.get_by_role("button", name="Report").click()
+        page.get_by_role("button", name="Report", exact=True).click()
         report = page.locator(".rp-page")
         report.get_by_text("What was published").wait_for()
         assert "Roof page (published 2026-11-25): before 0 of 1 → after 1 of 1" in report.inner_text()
@@ -959,7 +959,7 @@ def test_report_saves_every_answer_as_csv(browser, base_url):
     page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     try:
         page.goto(base_url)
-        page.get_by_role("button", name="Report").click()
+        page.get_by_role("button", name="Report", exact=True).click()
         with page.expect_download() as dl:
             page.get_by_role("button", name="CSV for Excel or Sheets").click()
         assert dl.value.suggested_filename.endswith(".csv")
@@ -967,5 +967,105 @@ def test_report_saves_every_answer_as_csv(browser, base_url):
         assert lines[0].startswith("date,week,assistant,model,question_id,question")
         assert len(lines) > 1 and any(",Claude," in x or ",ChatGPT," in x or ",Gemini," in x for x in lines[1:])
         assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("lang,title", [("en", "Searched the web for"), ("de", "Im Web gesucht nach")])
+def test_questions_show_the_assistants_own_web_searches_under_the_answers(browser, base_url, lang, title):
+    ctx, page, errors = open_app(browser, base_url, "demo", lang, {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(1).click()  # Questions
+        page.locator(".row").first.click()  # opens the first question's drawer
+        searches = page.locator(".drawer .answer .searches")
+        searches.first.wait_for()
+        assert searches.count() == 3  # one per assistant
+        text = searches.first.inner_text()
+        assert title in text
+        assert "×2" in page.locator(".drawer .answers").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("lang,note,only,switch", [
+    ("en", "2 key questions changed", "Showing only the 13 questions and 3 assistants", "Show everything"),
+    ("de", "2 Kernfragen geändert", "nur die 13 Fragen und 3 Assistenten", "Alles zeigen"),
+])
+def test_impact_warns_when_weeks_are_not_comparable(browser, base_url, lang, note, only, switch):
+    ctx, page, errors = open_app(browser, base_url, "demo", lang, {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(5).click()  # Impact
+        box = page.locator("[data-cmp=note]")
+        box.wait_for()
+        text = box.inner_text()
+        assert note in text and "9" in text and only in text
+        box.locator("[data-cmp=switch]").click()
+        assert only not in page.locator("[data-cmp=note]").inner_text()
+        assert page.locator("[data-cmp=switch]").inner_text() != switch
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_website_shows_before_after_against_the_demo_baseline_and_saves_a_new_one(browser, base_url):
+    """The demo ships an invented baseline; saving the current audit as the baseline resets every change to none."""
+    ctx, page, errors = open_app(browser, base_url, "demo", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(6).click()  # Website
+        panel = page.locator("#audit-compare")
+        panel.wait_for()
+        assert "Before and after" in panel.inner_text()
+        overall = page.locator("#audit-compare-overall").inner_text()
+        assert "→" in overall and "Better" in overall
+        assert "Pages no longer found" in panel.inner_text() and "New pages" in panel.inner_text()
+        page.locator("#baseline-save").click()
+        page.locator("#baseline-remove").wait_for()
+        assert "No clear change" in page.locator("#audit-compare-overall").inner_text()
+        assert "Pages with a clear change" not in page.locator("#audit-compare").inner_text()
+        page.locator("#baseline-remove").click()
+        page.locator("#audit-compare-overall").wait_for()
+        assert "Better" in page.locator("#audit-compare-overall").inner_text()
+        assert not errors, "\n".join(errors)
+    finally:
+        ctx.close()
+
+
+def test_analytics_export_shows_visits_from_assistants(browser, base_url, tmp_path):
+    """Checks page: an analytics CSV becomes one line on the overview and a table in the report."""
+    path = tmp_path / "traffic.csv"
+    path.write_text("# Traffic acquisition\nSession source,Date,Sessions,Key events\n"
+                    'google,20261207,"1,200",30\nchatgpt.com,20261207,30,3\nchatgpt.com,20261214,50,4\n',
+                    encoding="utf-8")
+    wrong = tmp_path / "wrong.csv"
+    wrong.write_text("name,price\na,1\n", encoding="utf-8")
+    checks = tmp_path / "monitoring_export.json"
+    checks.write_text(json.dumps({
+        "results": {"q1": {"competitor": "", "r": "a a a"}},
+        "answers": {"q1": [{"engine": "claude", "variant": 0, "model": "m", "date": "2026-12-16", "prompt": None,
+                            "text": "No idea.", "cited": [], "named": False}]},
+        "cited_sources": [], "trend": [0, 50], "competitors": [],
+        "trend_ci": [{"week": "2026-W50", "n": 2, "k": 0, "rate": 0, "lo": 0, "hi": 66},
+                     {"week": "2026-W51", "n": 2, "k": 1, "rate": 50, "lo": 9, "hi": 91}]}), encoding="utf-8")
+    ctx, page, errors = open_app(browser, base_url, "own", "en", {"width": 1280, "height": 800})
+    try:
+        page.locator(".nav-item").nth(4).click()  # Sources
+        page.locator("#src-monitoring-file").set_input_files(str(checks))
+        page.get_by_text("Data from 2026-12-16").wait_for()
+        page.get_by_role("button", name="Checks").first.click()
+        page.locator("#visits-file").set_input_files(str(wrong))
+        page.locator(".visits-panel [role=alert]").wait_for()
+        page.locator("#visits-file").set_input_files(str(path))
+        line = "Visits from AI assistants: 80 of 1280 (6.3 %), key events 7"
+        page.locator(".visits-panel").get_by_text(line).wait_for()
+        assert page.locator(".visits-panel [role=alert]").count() == 0
+        page.locator(".nav-item").nth(0).click()
+        page.locator(".visits-line").get_by_text(line).wait_for()
+        page.get_by_role("button", name="Report", exact=True).click()
+        section = page.locator(".rp-visits")
+        section.wait_for()
+        assert line in section.inner_text() and "50 %" in section.inner_text()
+        assert "not proof" in section.inner_text()
+        assert not errors, errors
     finally:
         ctx.close()

@@ -18,6 +18,16 @@ python scripts/score_pages.py        # page scores   -> data/page_scores.json
 
 Load either result in the app under *Content → Website*.
 
+To see what changed after you improved the site, save a baseline and compare later (changes of up to 3 points count as no clear change):
+
+```bash
+python scripts/audit_crawl.py --base https://www.example.com --save-baseline baseline.json
+# ...improve the site, then:
+python scripts/audit_crawl.py --base https://www.example.com --compare baseline.json
+```
+
+In the app, *Website* has the same under "Before and after" (**Save as baseline**; kept in your browser only).
+
 
 ## Set it up for your own brand
 
@@ -83,6 +93,17 @@ python3 monitoring/radar.py              # show candidates; `probe --top 5` meas
 ## Results as CSV
 
 In the report, *CSV for Excel or Sheets* saves every answer as one line: date, ISO week, assistant, model, question, key question, brand named, rank, own site cited, competitors named and cited domains. It opens in Excel, Google Sheets and Looker Studio, so the numbers can go into the dashboard a team already uses. The answer texts stay out; they are in the backup and the report.
+
+## Visits from AI assistants
+
+Shows how many visits to your website come from ChatGPT, Perplexity, Gemini, Claude and Copilot, next to how often the assistants name you.
+
+1. In Google Analytics 4 open *Reports → Acquisition → Traffic acquisition* and choose *Session source* as the dimension.
+2. For numbers per week, add *Date* as the second dimension (or *ISO week of ISO year* in an exploration).
+3. Show as many rows as possible, since the export holds only the rows on screen, then *Share → Download file → CSV*.
+4. In the app, *Checks → Load analytics export (CSV)*.
+
+Files from other tools work when they have a source or referrer column and a sessions or visits column; German headers are read too. The file stays in the browser; only the sums are saved with your company, so they are part of the backup. The overview and the report then show the line. A rise next to a rise in visibility is a correlation, not proof, and visits without a passed-on origin are missing. The sources that count are in `AI_VISIT_SOURCES` in `app/monitor.js`.
 
 ## Report as PowerPoint
 

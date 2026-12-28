@@ -88,7 +88,13 @@
     }
     throw new Error('Unknown engine ' + engine);
   }
-  // parse(engine, responseJson) -> { answer_text, cited_urls }
+  // Queries of a web_search_call's action: one `query` and/or a `queries` list;
+  // other actions (open_page, find_in_page) carry none. Mirrors _gpt_search_queries in monitoring/run.py.
+  function gptQueries(action) {
+    if (!action || (action.type && action.type !== 'search')) return [];
+    return [...new Set([action.query].concat(action.queries || []).filter(q => typeof q === 'string' && q.trim()))];
+  }
+  // parse(engine, responseJson) -> { answer_text, cited_urls, search_queries }
   function parse(engine, r) {
     if (engine === 'claude') {
       const blocks = r.content || [];
@@ -99,6 +105,7 @@
           .flatMap(b => b.content.filter(x => x.type === 'web_search_result' && x.url).map(x => x.url)),
         usage: { input: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0), output: u.output_tokens || 0,
           searches: (u.server_tool_use && u.server_tool_use.web_search_requests) || 0 },
+        search_queries: blocks.filter(b => b.type === 'server_tool_use' && b.name === 'web_search' && b.input && b.input.query).map(b => b.input.query),
       };
     }
     if (engine === 'gemini') {
@@ -108,6 +115,7 @@
         answer_text: ((c.content && c.content.parts) || []).map(p => p.text || '').join(''),
         cited_urls: [...new Set((((c.groundingMetadata || {}).groundingChunks) || []).map(g => g.web && geminiSource(g.web.uri, g.web.title)).filter(Boolean))],
         usage: { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), searches: 0 },
+        search_queries: (((c.groundingMetadata || {}).webSearchQueries) || []).filter(q => typeof q === 'string' && q),
       };
     }
     if (engine === 'gpt') {
@@ -117,6 +125,7 @@
         answer_text: parts.map(p => p.text).join(''),
         cited_urls: parts.flatMap(p => (p.annotations || []).filter(a => a.type === 'url_citation' && a.url).map(a => a.url)),
         usage: { input: u.input_tokens || 0, output: u.output_tokens || 0, searches: (r.output || []).filter(o => o.type === 'web_search_call').length },
+        search_queries: (r.output || []).filter(o => o.type === 'web_search_call').flatMap(o => gptQueries(o.action)),
       };
     }
     throw new Error('Unknown engine ' + engine);
@@ -219,7 +228,7 @@
     return Object.assign({
       question_id: question.id, engine, model, timestamp: (when || new Date()).toISOString(),
       mentioned: m.mentioned ? 1 : 0, position: m.position, cited_urls: normalizeDomains(answer.cited_urls),
-      answer_text: answer.answer_text, variant: 0, question_text: prompt,
+      answer_text: answer.answer_text, variant: 0, question_text: prompt, search_queries: answer.search_queries || [],
     }, extra || {});
   }
 
@@ -264,6 +273,23 @@
     [...new Set(rows.map(r => r.engine))].sort((a, b) => engineIdx(a) - engineIdx(b) || (a < b ? -1 : 1))
       .forEach(e => { out[e] = buildTrend(rows.filter(r => r.engine === e)); });
     return out;
+  }
+  // The cells each weekly rate is made of (mirrors build_week_cells in export_monitoring.py):
+  // per ISO week {week, models: {engine: [model]}, cells: {question_id: {engine: [mentioned, answers]}}}.
+  function buildWeekCells(rows) {
+    const weeks = {};
+    (rows || []).forEach(r => {
+      const w = weeks[isoWeek(new Date(r.timestamp))] = weeks[isoWeek(new Date(r.timestamp))] || { cells: {}, models: {} };
+      const q = w.cells[r.question_id] = w.cells[r.question_id] || {};
+      const c = q[r.engine] = q[r.engine] || [0, 0];
+      c[0] += r.mentioned ? 1 : 0; c[1]++;
+      if (r.model) { const m = w.models[r.engine] = w.models[r.engine] || []; if (m.indexOf(r.model) === -1) m.push(r.model); }
+    });
+    const sortObj = (o, f) => Object.keys(o).sort().reduce((a, k) => { a[k] = f ? f(o[k]) : o[k]; return a; }, {});
+    return Object.keys(weeks).sort().map(k => ({
+      week: k, models: sortObj(weeks[k].models, m => m.slice().sort()),
+      cells: sortObj(weeks[k].cells, e => sortObj(e)),
+    }));
   }
   const engineIdx = e => { const i = ENGINE_ORDER.indexOf(e); return i === -1 ? 9 : i; };
   function latestBy(rows, keyFn) {
@@ -313,7 +339,27 @@
     });
     return out;
   }
+  // The assistants' own web searches per question and assistant, over all rows:
+  // deduplicated ignoring case and spacing, counted, most frequent first.
+  // Mirrors build_searches in scripts/export_monitoring.py.
+  const MAX_SEARCHES = 12;
+  function buildSearches(rows) {
+    const found = {};
+    (rows || []).forEach(r => {
+      (Array.isArray(r.search_queries) ? r.search_queries : []).forEach(q => {
+        const text = typeof q === 'string' ? q.split(/\s+/).filter(Boolean).join(' ') : '';
+        if (!text) return;
+        const per = found[r.question_id + '|' + r.engine] = found[r.question_id + '|' + r.engine] || {};
+        const e = per[text.toLowerCase()] = per[text.toLowerCase()] || { q: text, n: 0 };
+        e.n++;
+      });
+    });
+    const out = {};
+    Object.keys(found).forEach(k => { out[k] = Object.values(found[k]).sort((a, b) => b.n - a.n).slice(0, MAX_SEARCHES); });
+    return out;
+  }
   function buildAnswers(rows) {
+    const searches = buildSearches(rows);
     const latest = latestBy(rows, r => r.question_id + '|' + r.engine + '|' + (r.variant || 0));
     const out = {};
     Object.values(latest).sort((a, b) => a.question_id.localeCompare(b.question_id) || (a.variant || 0) - (b.variant || 0) || engineIdx(a.engine) - engineIdx(b.engine))
@@ -323,6 +369,8 @@
           text: r.answer_text.length > MAX_ANSWER_CHARS ? r.answer_text.slice(0, MAX_ANSWER_CHARS) + '…' : r.answer_text,
           cited: r.cited_urls || [], named: !!r.mentioned,
         });
+        const s = !r.variant && searches[r.question_id + '|' + r.engine];
+        if (s && s.length) out[r.question_id][out[r.question_id].length - 1].searches = s;
       });
     return out;
   }
@@ -571,6 +619,7 @@
       trend: trend.map(w => w.rate),
       trend_ci: trend,
       trend_engines: buildTrendEngines(forTrend),
+      week_cells: buildWeekCells(forTrend),
       answers: mergeAnswers(buildAnswers(rows), buildHistory(rows)),
       competitors: competitors || [],
     };
@@ -1140,6 +1189,93 @@
     return history && !(q && q.key) ? out.filter(e => !settled(history[e], today)) : out;
   }
 
+  // ---------- Visits from AI assistants: a web analytics export (CSV) the visitor loads ----------
+  // Where a visit from an assistant shows up in the source column of Google Analytics
+  // and similar tools: the host, or the bare name some tools write instead.
+  const AI_VISIT_SOURCES = [
+    { id: 'chatgpt', name: 'ChatGPT', hosts: ['chatgpt.com', 'chat.openai.com', 'chatgpt'] },
+    { id: 'perplexity', name: 'Perplexity', hosts: ['perplexity.ai', 'perplexity'] },
+    { id: 'gemini', name: 'Gemini', hosts: ['gemini.google.com', 'bard.google.com', 'gemini'] },
+    { id: 'claude', name: 'Claude', hosts: ['claude.ai', 'claude'] },
+    { id: 'copilot', name: 'Copilot', hosts: ['copilot.microsoft.com', 'copilot'] },
+  ];
+  const VISIT_COLUMNS = {
+    source: /source|quelle|referr?er|verweis|herkunft/,
+    visits: /^(sessions|sitzungen|visits|besuche)$/,
+    keyEvents: /^(key events|schlüsselereignisse|wichtige ereignisse|conversions)$/,
+    isoWeek: /^iso.?(week|woche)/,
+    date: /^(date|datum|day|tag)$/,
+  };
+  function csvRows(text) {
+    const s = String(text || '').replace(/^\ufeff/, '');
+    const head = s.split(/\r?\n/).filter(x => x.trim() && x[0] !== '#').slice(0, 3).join('\n');
+    const sep = [',', ';', '\t'].reduce((a, b) => head.split(b).length > head.split(a).length ? b : a);
+    const out = []; let row = [], cell = '', quoted = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (quoted) { if (c === '"' && s[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; }
+      else if (c === '"' && !cell) quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); out.push(row); row = []; cell = ''; }
+      else if (c !== '\r') cell += c;
+    }
+    row.push(cell); out.push(row);
+    return out.map(r => r.map(x => x.trim()));
+  }
+  // 1,234 and 1.234 are thousands (visits are whole numbers); "12.00" and "3,0" are decimals.
+  function visitNumber(v) {
+    const t = String(v || '').replace(/[\s\u00a0']/g, '');
+    const n = /^\d{1,3}([.,]\d{3})+$/.test(t) ? Number(t.replace(/[.,]/g, '')) : Number(t.replace(',', '.'));
+    return t && isFinite(n) && n >= 0 ? Math.round(n) : null;
+  }
+  // Date or ISO week cell -> '2026-W51', '' when it is neither.
+  function visitWeek(v, isWeek) {
+    const t = String(v || '').trim();
+    if (isWeek) { const w = /^(\d{4})-?W?(\d{2})$/i.exec(t); return w && +w[2] >= 1 && +w[2] <= 53 ? w[1] + '-W' + w[2] : ''; }
+    const m = /^(\d{4})-?(\d{2})-?(\d{2})$/.exec(t), de = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t);
+    const p = m ? [m[1], m[2], m[3]] : de ? [de[3], de[2], de[1]] : null;
+    if (!p) return '';
+    const d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    return d.getUTCMonth() === +p[1] - 1 && d.getUTCDate() === +p[2] ? isoWeek(d) : '';
+  }
+  // "chatgpt.com / referral", "utm_source=chatgpt.com", "https://chatgpt.com/" -> 'chatgpt'; null for everything else.
+  function visitAssistant(source) {
+    const h = String(source || '').toLowerCase().split(' / ')[0].trim().replace(/^.*utm_source=/, '').replace(/^https?:\/\//, '').replace(/[\/?#&].*$/, '').replace(/^www\./, '');
+    const hit = AI_VISIT_SOURCES.find(a => a.hosts.some(x => h === x || (x.includes('.') && h.endsWith('.' + x))));
+    return hit ? hit.id : null;
+  }
+  /**
+   * Reads the export. -> { error: 'columns' | 'empty' } or, numbers only,
+   * { total, ai, keyEvents (null without that column), assistants: [{ id, name, visits, keyEvents }], weeks: [{ week, total, ai }] }.
+   * keyEvents counts those of visits from assistants. weeks is empty without a date or ISO week column.
+   */
+  function parseVisits(text) {
+    const rows = csvRows(text);
+    const norm = x => x.toLowerCase().replace(/\s+/g, ' ');
+    const col = (r, re) => r.findIndex(x => re.test(norm(x)));
+    // A GA4 file can hold several tables between "#" lines; the first with both columns counts.
+    const at = rows.findIndex(r => (r[0] || '')[0] !== '#' && col(r, VISIT_COLUMNS.source) !== -1 && col(r, VISIT_COLUMNS.visits) !== -1);
+    if (at === -1) return { error: 'columns' };
+    const c = {}; Object.keys(VISIT_COLUMNS).forEach(k => { c[k] = col(rows[at], VISIT_COLUMNS[k]); });
+    const by = {}, weeks = {}; let total = 0, ai = 0, events = 0, read = 0, dated = true;
+    for (const r of rows.slice(at + 1)) {
+      if (r.every(x => !x)) { if (read) break; continue; }
+      if (r[0][0] === '#') { if (read) break; continue; }
+      const source = r[c.source] || ''; const n = visitNumber(r[c.visits]);
+      if (!source || n === null || /^(grand total|totals?|gesamt\S*)$/i.test(source)) continue; // the tool's own sum line
+      read++; total += n;
+      const id = visitAssistant(source); const ev = c.keyEvents === -1 ? 0 : visitNumber(r[c.keyEvents]) || 0;
+      if (id) { const a = by[id] = by[id] || { visits: 0, keyEvents: 0 }; a.visits += n; a.keyEvents += ev; ai += n; events += ev; }
+      const w = c.isoWeek !== -1 ? visitWeek(r[c.isoWeek], true) : c.date !== -1 ? visitWeek(r[c.date], false) : '';
+      if (w) { const x = weeks[w] = weeks[w] || { week: w, total: 0, ai: 0 }; x.total += n; if (id) x.ai += n; } else dated = false;
+    }
+    if (!read) return { error: 'empty' };
+    const has = c.keyEvents !== -1;
+    return { total, ai, keyEvents: has ? events : null,
+      assistants: AI_VISIT_SOURCES.filter(a => by[a.id]).map(a => ({ id: a.id, name: a.name, visits: by[a.id].visits, keyEvents: has ? by[a.id].keyEvents : null })).sort((a, b) => b.visits - a.visits),
+      weeks: dated ? Object.keys(weeks).sort().map(k => weeks[k]) : [] };
+  }
+
   // ---------- Results as CSV (Excel, Google Sheets, Looker Studio) ----------
   // One line per answer, so a pivot table or a dashboard can group by week,
   // assistant or question. Original-wording answers only; the answer text stays out
@@ -1174,10 +1310,10 @@
   }
 
   return {
-    resultsCsv, CSV_COLUMNS, defaultPlan, occasionsFor, cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
+    parseVisits, AI_VISIT_SOURCES, resultsCsv, CSV_COLUMNS, defaultPlan, occasionsFor, cleanPlan, cleanEngines, enginesFor, CADENCES, settled, historyFromRows, withSettled,
     radarScanPrompt, parseRadarScan, salvageArray, textId, DRIVERS, HORIZONS, RADAR_SCAN_TOKENS,
     draftPrompt, parseDraftBlocks, hasPlaceholder, BLOCK_TYPES, personaPrompt, parsePersonas, questionsPrompt, parseQuestions, siteDigest, questionIssues, checkQuestions, silentQuestions, replacementQuestion, STAGES, templatePersonas, templateQuestions, offerSubject, siteRoot, siteLinksPrompt, parseSiteLinks, chunk, samePage, siteNoTextFinding, sitePagesPrompt, parseSitePages, pageRewritePrompt, siteFindings, SITE_PAGES, LANG_NAMES,
     pieceEffect, personaStats, ownSiteUse, missedCompetitors, nameCounts, topSources, findings, brandAliases, redetect, ENGINE_ORDER, RETRY_WAITS, normalize, findFirstMention, detectMention, normalizeDomain, normalizeDomains,
-    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, excludeAbout, buildResults, buildAnswers, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
+    request, parse, geminiSource, callCost, isTransient, callEngine, makeRow, wilson, isoWeek, buildTrend, buildTrendEngines, buildWeekCells, excludeAbout, buildResults, buildAnswers, buildSearches, gptQueries, buildHistory, mergeAnswers, buildCitedSources, summarize, sourceGaps, isCompetitorSite, KNOWN_KINDS,
   };
 });

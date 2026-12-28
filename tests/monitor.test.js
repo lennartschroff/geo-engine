@@ -47,11 +47,12 @@ describe('provider requests and responses', () => {
     assert.equal(init.headers['x-api-key'], 'k');
     assert.equal(JSON.parse(init.body).tools[0].max_uses, 1);
     const out = M.parse('claude', { content: [
-      { type: 'server_tool_use' },
+      { type: 'server_tool_use', name: 'web_search', input: { query: 'brand tracking tools' } },
+      { type: 'server_tool_use', name: 'web_fetch', input: { url: 'https://x.org' } },
       { type: 'web_search_tool_result', content: [{ type: 'web_search_result', url: 'https://a.com/x' }] },
       { type: 'text', text: 'Hello ' }, { type: 'text', text: 'world' }],
       usage: { input_tokens: 1000, cache_read_input_tokens: 500, output_tokens: 200, server_tool_use: { web_search_requests: 2 } } });
-    assert.deepEqual(out, { answer_text: 'Hello world', cited_urls: ['https://a.com/x'], usage: { input: 1500, output: 200, searches: 2 } });
+    assert.deepEqual(out, { answer_text: 'Hello world', cited_urls: ['https://a.com/x'], usage: { input: 1500, output: 200, searches: 2 }, search_queries: ['brand tracking tools'] });
   });
   test('Claude web fetch: basic tool and a content cap on request', () => {
     const tools = cfg => JSON.parse(M.request('claude', Object.assign({ model: 'm', max_searches: 0 }, cfg), 'Q', 'k').init.body).tools;
@@ -70,13 +71,26 @@ describe('provider requests and responses', () => {
     assert.equal(init.headers['x-goog-api-key'], 'secret');
     assert.equal(JSON.parse(init.body).tools, undefined);
     const out = M.parse('gemini', { candidates: [{ content: { parts: [{ text: 'A' }, { text: 'B' }] },
-      groundingMetadata: { groundingChunks: [{ web: { uri: 'https://b.org' } }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 2 } });
-    assert.deepEqual(out, { answer_text: 'AB', cited_urls: ['https://b.org'], usage: { input: 10, output: 7, searches: 0 } });
+      groundingMetadata: { groundingChunks: [{ web: { uri: 'https://b.org' } }], webSearchQueries: ['geo tools', 'geo vs seo'] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 2 } });
+    assert.deepEqual(out, { answer_text: 'AB', cited_urls: ['https://b.org'], usage: { input: 10, output: 7, searches: 0 }, search_queries: ['geo tools', 'geo vs seo'] });
   });
   test('ChatGPT: output_text parts and url citations', () => {
-    const out = M.parse('gpt', { output: [{ type: 'web_search_call' }, { type: 'message', content: [
+    const out = M.parse('gpt', { output: [{ type: 'web_search_call', action: { type: 'search', query: 'llm visibility', queries: ['llm visibility', 'geo audit'] } },
+      { type: 'web_search_call', action: { type: 'open_page', url: 'https://x.org' } }, { type: 'message', content: [
       { type: 'output_text', text: 'Hi', annotations: [{ type: 'url_citation', url: 'https://c.net' }] }] }], usage: { input_tokens: 4, output_tokens: 3 } });
-    assert.deepEqual(out, { answer_text: 'Hi', cited_urls: ['https://c.net'], usage: { input: 4, output: 3, searches: 1 } });
+    assert.deepEqual(out, { answer_text: 'Hi', cited_urls: ['https://c.net'], usage: { input: 4, output: 3, searches: 2 }, search_queries: ['llm visibility', 'geo audit'] });
+  });
+  test('search queries are deduplicated and counted per question and assistant, on the latest original answer', () => {
+    const row = (engine, when, q, variant) => ({ question_id: 'q1', engine, model: 'm', timestamp: when, mentioned: 0, cited_urls: [], answer_text: 'a', variant: variant || 0, search_queries: q });
+    const rows = [row('claude', '2026-12-01T06:00:00Z', ['Geo tools', 'geo   audit']), row('claude', '2026-12-08T06:00:00Z', ['geo tools']),
+      row('claude', '2026-12-08T06:00:00Z', ['rephrased only'], 1), row('gpt', '2026-12-08T06:00:00Z', []), { question_id: 'q1', engine: 'gemini', timestamp: '2026-12-08T06:00:00Z', answer_text: 'x', cited_urls: [] }];
+    const a = M.buildAnswers(rows).q1;
+    assert.deepEqual(a.find(x => x.engine === 'claude' && !x.variant).searches, [{ q: 'Geo tools', n: 2 }, { q: 'geo audit', n: 1 }, { q: 'rephrased only', n: 1 }]);
+    assert.deepEqual(a.find(x => x.engine === 'claude' && x.variant).searches, undefined);
+    assert.equal(a.find(x => x.engine === 'gpt').searches, undefined);
+    assert.equal(a.find(x => x.engine === 'gemini').searches, undefined);
+    assert.deepEqual(M.makeRow({ id: 'q1' }, 'claude', 'm', 'Q', { answer_text: 'x', cited_urls: [], search_queries: ['a'] }, ['Brand'], []).search_queries, ['a']);
+    assert.deepEqual(M.makeRow({ id: 'q1' }, 'claude', 'm', 'Q', { answer_text: 'x', cited_urls: [] }, ['Brand'], []).search_queries, []);
   });
   test('call cost from reported tokens: model price, searches, Gemini paid unless marked free', () => {
     const u = { input: 1e6, output: 1e5, searches: 2 };
@@ -123,6 +137,18 @@ describe('summarize (same as export_monitoring.py)', () => {
     assert.deepEqual(Object.keys(s.trend_engines), ['claude', 'gemini']);
     assert.equal(s.trend_engines.claude[0].rate, 50);
     assert.equal(s.trend_engines.gemini[0].rate, 100);
+  });
+  test('week_cells: questions, assistants and models per week, like build_week_cells', () => {
+    const rows = [
+      row('q1', 'claude', 'GEO Engine.', [], '2026-12-01T10:00:00Z'),
+      row('q1', 'claude', 'Peec.', [], '2026-12-02T10:00:00Z'),
+      row('q2', 'gpt', 'GEO Engine.', [], '2026-12-08T10:00:00Z'),
+    ];
+    const w = M.summarize(rows, brand, ['Peec']).week_cells;
+    assert.deepEqual(w.map(x => x.week), ['2026-W49', '2026-W50']);
+    assert.deepEqual(w[0].cells, { q1: { claude: [1, 2] } });
+    assert.deepEqual(w[0].models, { claude: ['m'] });
+    assert.deepEqual(w[1].cells, { q2: { gpt: [1, 1] } });
   });
   test('questions about the brand stay out of rate and sources, not out of results', () => {
     const rows = [
@@ -742,5 +768,34 @@ describe('resultsCsv: every answer as one line for a spreadsheet', () => {
   });
   test('a byte order mark so Excel reads umlauts', () => {
     assert.equal(csv.charCodeAt(0), 0xfeff);
+  });
+});
+
+describe('parseVisits: visits from AI assistants in an analytics export', () => {
+  const GA4 = '# ----------------------------------------\n# Traffic acquisition: Session source\n# Start date: 20261207\n# ----------------------------------------\n' +
+    'Session source,Date,Engaged sessions,Sessions,Key events\n,,900,"1,650",40\n' +
+    'google,20261207,800,"1,200",30.00\nchatgpt.com,20261207,20,30,3.00\nchatgpt.com,20261214,30,50,4.00\nwww.perplexity.ai,20261214,10,20,0.00\n(direct),20261214,40,350,3.00\n';
+  test('GA4 with comment lines, a sum line, thousands and dates', () => {
+    const v = M.parseVisits(GA4);
+    assert.equal(v.total, 1650); assert.equal(v.ai, 100); assert.equal(v.keyEvents, 7);
+    assert.deepEqual(v.assistants.map(a => [a.id, a.visits, a.keyEvents]), [['chatgpt', 80, 7], ['perplexity', 20, 0]]);
+    assert.deepEqual(v.weeks, [{ week: '2026-W50', total: 1230, ai: 30 }, { week: '2026-W51', total: 420, ai: 70 }]);
+  });
+  test('German headers, semicolons, no date and no key events', () => {
+    const v = M.parseVisits('\ufeffSitzung – Quelle/Medium;Sitzungen mit Interaktionen;Sitzungen\r\nchatgpt.com / referral;3;5\r\ngemini.google.com / referral;1;2\r\ngoogle / organic;700;1.093\r\n');
+    assert.equal(v.total, 1100); assert.equal(v.ai, 7); assert.equal(v.keyEvents, null); assert.deepEqual(v.weeks, []);
+  });
+  test('ISO week column and other spellings of the source', () => {
+    const v = M.parseVisits('Referrer,ISO week of ISO year,Visits\nhttps://claude.ai/chat,202651,4\nutm_source=chatgpt.com,202651,6\nnotchatgpt.com,202651,9\n');
+    assert.equal(v.ai, 10); assert.deepEqual(v.weeks, [{ week: '2026-W51', total: 19, ai: 10 }]);
+  });
+  test('only the first table counts; a file without assistants is a valid zero', () => {
+    const v = M.parseVisits('Source,Sessions\nbing,10\n\n# next\nSource,Sessions\nchatgpt.com,99\n');
+    assert.equal(v.total, 10); assert.equal(v.ai, 0); assert.deepEqual(v.assistants, []);
+  });
+  test('an unknown or empty file gives a clear error', () => {
+    assert.deepEqual(M.parseVisits('name,price\na,1\n'), { error: 'columns' });
+    assert.deepEqual(M.parseVisits(''), { error: 'columns' });
+    assert.deepEqual(M.parseVisits('Source,Sessions\n'), { error: 'empty' });
   });
 });
