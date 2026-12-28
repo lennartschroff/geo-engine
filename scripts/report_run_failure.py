@@ -34,6 +34,9 @@ RATE_LIMIT_HINT = ("Der Anbieter hat zu viele Anfragen abgelehnt (429). Meist re
 # RESOURCE_EXHAUSTED is checked before the credit patterns. Status codes match only
 # as whole numbers, so an amount like "$4012" is not read as a 401.
 CAUSES = [
+    ("history", ("previous results:",),
+     "Die bisherigen Ergebnisse ließen sich nicht laden. Deshalb wurde nichts gefragt, nichts bezahlt und nichts "
+     "überschrieben. Meist reicht es, den Lauf neu zu starten."),
     ("rate limit", (r"resource_exhausted",), RATE_LIMIT_HINT),
     ("empty credit", ("credit balance", "insufficient_quota", "insufficient quota", "billing",
                        "exceeded your current quota", "payment required"),

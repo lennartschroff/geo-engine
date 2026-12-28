@@ -123,7 +123,10 @@ The crawl files stay out of git (`data/crawl-*.json`).
 ## 10. Lost history and backups
 
 The history (trend, before/after per page) lives in the `monitoring-results`
-artifact, which GitHub deletes after 90 days. When a run finds no previous
+artifact, which GitHub deletes after 90 days. Each run continues from the
+newest one (`scripts/restore_results.py`), also when that run failed for
+another client. If it exists but can't be downloaded, the run stops before
+asking anything, stores nothing and opens an issue: start it again. When a run finds no previous
 database although earlier runs stored one, it no longer starts at zero
 silently: the run shows a `::warning::` and a "history lost" line in its
 summary. A genuine first run (no earlier artifact ever) stays quiet. The

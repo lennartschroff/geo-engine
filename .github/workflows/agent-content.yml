@@ -51,7 +51,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          for id in $(gh run list --repo "$REPO" --workflow monitoring.yml --status success \
+          for id in $(gh run list --repo "$REPO" --workflow monitoring.yml --status completed \
                         --limit 30 --json databaseId -q '.[].databaseId'); do
             if gh run download "$id" --repo "$REPO" --name monitoring-results --dir results 2>/dev/null; then
               echo "Results from run $id"; exit 0

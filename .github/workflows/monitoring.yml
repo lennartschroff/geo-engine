@@ -112,23 +112,15 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Restore previous results database
+        id: restore
         if: steps.due.outputs.due == 'true' || steps.due.outputs.radar == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Non-due days also finish as "success" but upload nothing, so look
-          # back far enough to cover a monthly cadence.
-          for id in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow monitoring.yml --status success \
-                        --limit 60 --json databaseId -q '.[].databaseId'); do
-            if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name "$RESULTS" --dir prev 2>/dev/null; then
-              cp prev/runs.sqlite monitoring/runs.sqlite
-              # Last week's website crawl, so it runs at most once a week.
-              mkdir -p data && cp prev/crawl-*.json prev/site-checks-*.json data/ 2>/dev/null || true
-              echo "Restored database from run $id"
-              exit 0
-            fi
-          done
-          echo "No previous database found -- starting a new one."
+          # Newest stored database, also from a run that failed for another client.
+          # Can't be loaded: stop here, before anything is paid or stored.
+          set -o pipefail
+          python3 scripts/restore_results.py 2>&1 | tee run.log
 
       - name: Run monitoring
         if: steps.due.outputs.due == 'true'
@@ -176,7 +168,8 @@ jobs:
         run: python scripts/export_monitoring.py
 
       - name: Upload results
-        if: always() && (steps.due.outputs.due == 'true' || steps.due.outputs.radar == 'true') && hashFiles('monitoring/runs.sqlite') != ''
+        # Never without the restored history: the next run continues from this file.
+        if: always() && steps.restore.outcome == 'success' && hashFiles('monitoring/runs.sqlite') != ''
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.RESULTS }}
@@ -187,6 +180,16 @@ jobs:
             monitoring/site-checks-*.json
           retention-days: 90
           if-no-files-found: warn
+
+      - name: Monthly backup
+        # First check of a month (docs/WEEKLY_CHECKS.md, section 10). A public
+        # repository keeps artifacts 90 days at most.
+        if: steps.due.outputs.due == 'true' && steps.restore.outputs.backup_due == 'true' && hashFiles('monitoring/runs.sqlite') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.restore.outputs.backup_name }}
+          path: monitoring/runs.sqlite
+          retention-days: 400
 
       - name: Report a failed run as an issue
         if: failure()
