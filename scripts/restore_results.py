@@ -9,7 +9,8 @@ dropped that week's answers of all the others.
 If a stored database exists but can't be downloaded, it stops with an error.
 The check then asks nothing and stores nothing, so it neither costs money nor
 replaces the history with a shorter one. Starting the run again is enough.
-A damaged file is skipped with a warning. With no stored database at all,
+A damaged file is skipped with a warning; if all are damaged, it stops as well
+(restore a backup, docs/WEEKLY_CHECKS.md section 10). With no stored database at all,
 scripts/restore_history.py tells a first run from a lost history.
 
 Writes `backup_due` and `backup_name` for the monthly backup to $GITHUB_OUTPUT.
@@ -106,6 +107,8 @@ def restore(repo: str, stored: list[dict], own_run: str, root: Path, run: Run, s
                     shutil.copy(f, root / "data" / f.name)
             print(f"Restored the database of run {source} ({a['created_at'][:10]}).")
             return True
+    if live:
+        raise RestoreError("previous results: every stored database is damaged")
     return False
 
 

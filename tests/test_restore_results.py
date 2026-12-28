@@ -152,3 +152,9 @@ def test_workflow_stores_nothing_without_the_restored_history():
         assert "always()" not in steps[name]["if"]
     order = [list(steps).index(n) for n in ("Restore previous results database", "Run monitoring", "Upload results")]
     assert order == sorted(order)
+
+
+def test_only_damaged_databases_stop_the_run(go):
+    """An empty start would be stored as the newest database and replace the history."""
+    code, out, db = go(GitHub({NAME: [(2, "2026-12-21", None), (1, "2026-12-14", None)]}))
+    assert code == 1 and "::error::" in out and "damaged" in out and not db.exists()
