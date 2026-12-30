@@ -25,6 +25,7 @@ If a file `PRO.md` exists, read it first: it holds the plan for that repository 
 ## Rules
 - Write code, comments, commit messages and docs in English. Interface text lives in `app/i18n.js` in English and German.
 - The project's own API keys never go into code, commits or the web app; only local scripts and GitHub Actions read them (`.env` or repository secrets). In the app, visitors check with their own keys: those stay in their browser and go only to the provider. The CSP's `connect-src` allows exactly `api.anthropic.com`, `generativelanguage.googleapis.com` and `api.openai.com`; never add other hosts.
+- Visits are counted only on the answer pages (`app/guides/count.js`, GoatCounter by image request), never in the app. Load no third-party script on any page: all pages share one origin with the app, so it could read the visitors' API keys.
 - Never state facts about a real company that you can't source. Mark unknowns as `[placeholder]`.
 - Demo data stays fictional. Never use material from a real company's website as demo input.
 - Before runs with many API calls, show the cost estimate and ask. In one session, spend at most $2 on API calls without asking again; when an estimate turns out low, stop and ask instead of carrying on. The owner pays for every call (on 2026-12-05 tests burned about $8 and emptied the credit).
