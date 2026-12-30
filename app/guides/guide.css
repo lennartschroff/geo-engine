@@ -12,6 +12,7 @@ h2 { font-size: 22px; margin: 40px 0 10px; }
 p, li { color: var(--fg2); }
 .answer { padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); color: var(--fg); }
 .meta { color: var(--muted); font-size: 14px; }
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .faq dt { margin-top: 18px; font-weight: 600; color: var(--fg); }
 .faq dd { margin: 6px 0 0; color: var(--fg2); }
 .cta { display: inline-block; margin-top: 8px; padding: 11px 18px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
