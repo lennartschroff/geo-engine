@@ -75,7 +75,7 @@ jobs:
                yet. Prefer questions people ask before choosing a tool.
             2. Learn the format from the existing pages in app/guides/ (an English page and
                its German twin, hreflang links, Article and FAQPage JSON-LD, guide.css, the
-               same strict CSP meta tag, no scripts). Write both pages: answer first in the
+               same strict CSP meta tag, count.js as the only script, the same footer). Write both pages: answer first in the
                first two sentences, then steps or criteria, a figure, an example, and 3 FAQ
                entries. Write like a careful human editor, no filler, fixed years.
             3. Facts: only what this repository shows (README.md, docs/, the code, and the
