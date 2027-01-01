@@ -27,3 +27,20 @@ exits with 0.
   aliases in the client's setup.
 - A false hit means the alias is too generic: use a longer alias or the
   domain as an alias.
+
+## Cost per client and month
+
+What did the checks of each client cost, to set next to its price? Download the
+`monitoring-results-<client>` artifacts into one folder, one subfolder per
+artifact, and run:
+
+```
+python3 scripts/client_costs.py results/
+python3 scripts/client_costs.py results/ --csv > costs.csv
+```
+
+One row per client and month: answers and cost per assistant, the total and the
+average per week with a check. It is an estimate, not a bill: it prices the
+stored answers like the summary on the run page, with today's settings and
+prices, also for older months. Failed calls are not stored and not counted.
+No API calls, no network.
