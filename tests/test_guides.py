@@ -23,7 +23,8 @@ def test_guide_counts_without_third_party_code(page):
     assert rules["default-src"] == ["'self'"] and "connect-src" not in rules
     assert rules["img-src"] == ["'self'", "data:", COUNTER]
     assert re.findall(r'<script[^>]*\ssrc="([^"]+)"', html) == ["count.js"]
-    assert "GoatCounter" in re.search(r"<footer>(.*?)</footer>", html, re.S).group(1)
+    footer = re.search(r"<footer>(.*?)</footer>", html, re.S).group(1)
+    assert "GoatCounter" in footer and re.search(r"IP.[Aa]d", footer)  # says what is sent
 
 
 def test_counter_reads_no_app_data():
